@@ -101,6 +101,18 @@ def create_enrollment_token(
         }
 
 
+def token_allows_remote_exec(data_dir: Path, token: str) -> bool:
+    """Whether this enrollment token was created with Remote Exec, for an install link that does not say."""
+    if not token:
+        return False
+    h, now = _sha256_hex(token), time.time()
+    with _STATE_LOCK:
+        for t in _load_state_ro(data_dir).get("enroll_tokens", []):
+            if hmac.compare_digest(str(t.get("token_hash") or ""), h):
+                return bool(t.get("allow_remote_exec")) and float(t.get("expires_at", 0)) > now
+    return False
+
+
 MASS_TOKEN_MAX_TTL_SEC = 7 * 86400
 
 # "Never expires" (until revoked): 1 January 2100, so every expiry comparison keeps working.

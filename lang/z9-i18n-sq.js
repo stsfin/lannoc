@@ -7224,6 +7224,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Përditëso tani\" shfaqet këtu kur edhe agjenti i Windows punon në këtë kompjuter dhe lejohet të ekzekutojë komanda.",
   "bizOnlyHere": "Kompjuterët e tjerë nuk mund ta hapin këtë Z9 dhe agjentët në ta nuk mund të lidhen: ai përgjigjet vetëm në këtë kompjuter. Për ta ndryshuar këtë, ekzekutoni Z9-Setup nga GitHub dhe zgjidhni “Server for the whole network”.",
   "bizUseServer": "Për një ekip ose kompani, rekomandojmë fort instalimin e serverit nga GitHub, i cili mund të punojë si shërbim, ose versionin Docker.",
+  "hpFirewall": "Muri mbrojtës i Windows mund t'i bllokojë këto porta, sepse Z9 nuk lejohet ta ndryshojë këtë server. Lejojini vetë në murin mbrojtës.",
   "aiRoleReset": "Kthehu te teksti standard",
   "aiStyleLbl": "Si u shkruan IA klientëve",
   "aiStylePh": "Për shembull: Ne jemi Example IT. Shkruaj miqësisht dhe jo zyrtarisht. Thuaj \"kompjuter\", jo \"endpoint\".",

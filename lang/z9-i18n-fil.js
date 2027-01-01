@@ -6343,6 +6343,7 @@
       "updServiceNoAgent": "Lalabas dito ang \"I-update Ngayon\" kapag tumatakbo rin sa computer na ito ang Windows agent at pinapayagan itong magpatakbo ng mga command.",
       "bizOnlyHere": "Hindi mabubuksan ng ibang computer ang Z9 na ito, at hindi makakakonekta ang mga agent sa mga iyon: sa computer na ito lang ito sumasagot. Para baguhin iyon, patakbuhin ang Z9-Setup mula sa GitHub at piliin ang “Server for the whole network”.",
       "bizUseServer": "Para sa isang team o kumpanya, mahigpit naming inirerekomenda ang server installer mula sa GitHub, na puwedeng tumakbo bilang serbisyo, o ang bersyong Docker.",
+  "hpFirewall": "Maaaring hinaharangan ng Windows Firewall ang mga port na ito, dahil hindi pinapayagan ang Z9 na baguhin ang server na ito. Ikaw mismo ang magpahintulot sa mga ito sa firewall.",
   "aiRoleReset": "Ibalik ang karaniwang teksto",
   "aiStyleLbl": "Paano sumusulat ang AI sa mga customer",
   "aiStylePh": "Halimbawa: Kami ang Example IT. Sumulat nang palakaibigan at hindi pormal. Sabihin ang \"computer\", hindi \"endpoint\".",

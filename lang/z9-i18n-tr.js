@@ -6343,6 +6343,7 @@
       "updServiceNoAgent": "Windows ajanı da bu bilgisayarda çalıştığında ve komut çalıştırmasına izin verildiğinde burada \"Şimdi güncelle\" görünür.",
       "bizOnlyHere": "Diğer bilgisayarlar bu Z9'u açamaz ve üzerlerindeki ajanlar bağlanamaz: yalnızca bu bilgisayarda yanıt verir. Bunu değiştirmek için GitHub'daki Z9-Setup'ı çalıştırın ve “Server for the whole network” seçeneğini seçin.",
       "bizUseServer": "Bir ekip veya şirket için GitHub'daki, hizmet olarak çalışabilen sunucu kurulumunu veya Docker sürümünü önemle öneririz.",
+  "hpFirewall": "Z9'un bu sunucuyu değiştirmesine izin verilmediği için Windows Güvenlik Duvarı bu bağlantı noktalarını engelleyebilir. Güvenlik duvarında bunlara kendiniz izin verin.",
   "aiRoleReset": "Standart metne dön",
   "aiStyleLbl": "YZ müşterilere nasıl yazar",
   "aiStylePh": "Örneğin: Biz Example IT'yiz. Samimi ve resmi olmayan bir dille yaz. \"Uç nokta\" değil, \"bilgisayar\" de.",

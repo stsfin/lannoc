@@ -7233,6 +7233,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "«Oppdater nå» vises her når Windows-agenten også kjører på denne datamaskinen og har lov til å kjøre kommandoer.",
   "bizOnlyHere": "Andre datamaskiner kan ikke åpne denne Z9, og agenter på dem kan ikke koble til: den svarer bare på denne datamaskinen. Hvis du vil endre det, kjører du Z9-Setup fra GitHub og velger “Server for the whole network”.",
   "bizUseServer": "For et team eller en bedrift anbefaler vi på det sterkeste serverinstallasjonen fra GitHub, som kan kjøre som en tjeneste, eller Docker-versjonen.",
+  "hpFirewall": "Windows-brannmuren blokkerer kanskje disse portene, fordi Z9 ikke har lov til å endre denne serveren. Tillat dem selv i brannmuren.",
   "aiRoleReset": "Tilbake til standardteksten",
   "aiStyleLbl": "Slik skriver KI-en til kunder",
   "aiStylePh": "For eksempel: Vi er Example IT. Skriv vennlig og uformelt. Si «datamaskin», ikke «endepunkt».",

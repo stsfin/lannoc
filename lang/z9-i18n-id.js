@@ -6343,6 +6343,7 @@
       "updServiceNoAgent": "\"Perbarui Sekarang\" muncul di sini setelah agen Windows juga berjalan di komputer ini dan boleh menjalankan perintah.",
       "bizOnlyHere": "Komputer lain tidak dapat membuka Z9 ini, dan agen di komputer tersebut tidak dapat terhubung: Z9 ini hanya menjawab di komputer ini. Untuk mengubahnya, jalankan Z9-Setup dari GitHub dan pilih “Server for the whole network”.",
       "bizUseServer": "Untuk tim atau perusahaan, kami sangat menyarankan instalasi server dari GitHub, yang dapat berjalan sebagai layanan, atau versi Docker.",
+  "hpFirewall": "Windows Firewall mungkin memblokir port ini, karena Z9 tidak diizinkan mengubah server ini. Izinkan sendiri port tersebut di firewall.",
   "aiRoleReset": "Kembali ke teks standar",
   "aiStyleLbl": "Cara AI menulis kepada pelanggan",
   "aiStylePh": "Contoh: Kami adalah Example IT. Tulis dengan ramah dan santai. Katakan \"komputer\", bukan \"endpoint\".",

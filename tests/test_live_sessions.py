@@ -208,6 +208,20 @@ class FileManagerTests(LiveSessionCase):
         self.assertEqual((res["ok"], res["error_key"], res["pending"]), (False, "liveErrWaiting", True))
         self.assertEqual(fr.agent_sync(self.lin, {"session_id": self.sid})["requests"], [])
 
+    def test_a_write_says_whether_the_file_is_there(self):
+        for final in (False, True):
+            def endpoint():
+                req = fr.agent_sync(self.lin, {"session_id": self.sid, "wait": 5})["requests"][0]
+                fr.agent_sync(self.lin, {"session_id": self.sid, "results": [{"id": req["id"], "ok": True, **self.relay["handle"](req)}]})
+
+            path = self.files / f"syn-{final}.txt"
+            th = threading.Thread(target=endpoint)
+            th.start()
+            res = fr.request(self.sid, "write", {"path": str(path), "data_b64": b64(b"synthetic"), **({"final": True} if final else {})}, timeout=10)
+            th.join()
+            self.assertEqual((res["ok"], res["written"], res["complete"], path.exists()), (True, 9, final, final))
+            self.assertEqual(".lannoc-part" in res.get("note", ""), not final)
+
     def test_a_late_answer_is_not_kept(self):
         got = {}
 

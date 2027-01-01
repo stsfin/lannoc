@@ -7232,6 +7232,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Uppfæra núna“ birtist hér þegar Windows-fulltrúinn keyrir líka á þessari tölvu og má keyra skipanir.",
   "bizOnlyHere": "Aðrar tölvur geta ekki opnað þetta Z9 og útsendarar á þeim geta ekki tengst: það svarar aðeins á þessari tölvu. Til að breyta því skaltu keyra Z9-Setup frá GitHub og velja “Server for the whole network”.",
   "bizUseServer": "Fyrir teymi eða fyrirtæki mælum við eindregið með þjónsuppsetningunni frá GitHub, sem getur keyrt sem þjónusta, eða Docker-útgáfunni.",
+  "hpFirewall": "Eldveggur Windows gæti lokað á þessar gáttir, því Z9 má ekki breyta þessum þjóni. Leyfðu þær sjálf(ur) í eldveggnum.",
   "aiRoleReset": "Aftur í staðlaða textann",
   "aiStyleLbl": "Hvernig gervigreindin skrifar viðskiptavinum",
   "aiStylePh": "Til dæmis: Við erum Example IT. Skrifaðu vingjarnlega og óformlega. Segðu „tölva“, ekki „endastöð“.",

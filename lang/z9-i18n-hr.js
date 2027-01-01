@@ -6343,6 +6343,7 @@
       "updServiceNoAgent": "„Ažuriraj sada” se pojavljuje ovdje kada i Windows agent radi na ovom računalu i smije pokretati naredbe.",
       "bizOnlyHere": "Druga računala ne mogu otvoriti ovaj Z9, a agenti na njima ne mogu se povezati: odgovara samo na ovom računalu. Da biste to promijenili, pokrenite Z9-Setup s GitHuba i odaberite “Server for the whole network”.",
       "bizUseServer": "Za tim ili tvrtku izričito preporučujemo poslužiteljsku instalaciju s GitHuba, koja može raditi kao usluga, ili verziju za Docker.",
+  "hpFirewall": "Windows vatrozid možda blokira ove portove jer Z9 ne smije mijenjati ovaj poslužitelj. Sami ih dopustite u vatrozidu.",
   "aiRoleReset": "Natrag na standardni tekst",
   "aiStyleLbl": "Kako AI piše klijentima",
   "aiStylePh": "Na primjer: Mi smo Example IT. Piši prijateljski i neformalno. Reci „računalo”, a ne „krajnja točka”.",

@@ -7536,6 +7536,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Aggiorna ora\" appare qui quando anche l'agente Windows è in esecuzione su questo computer e può eseguire comandi.",
   "bizOnlyHere": "Gli altri computer non possono aprire questo Z9 e i loro agenti non possono connettersi: risponde solo su questo computer. Per cambiare, esegui Z9-Setup da GitHub e scegli “Server for the whole network”.",
   "bizUseServer": "Per un team o un’azienda consigliamo vivamente l’installazione server da GitHub, che può funzionare come servizio, o la versione Docker.",
+  "hpFirewall": "Windows Firewall potrebbe bloccare queste porte, perché Z9 non è autorizzato a modificare questo server. Consentile tu nel firewall.",
   "aiRoleReset": "Torna al testo standard",
   "aiStyleLbl": "Come scrive l'IA ai clienti",
   "aiStylePh": "Per esempio: Siamo Example IT. Scrivi in modo cordiale e informale. Di' \"computer\", non \"endpoint\".",

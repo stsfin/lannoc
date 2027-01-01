@@ -7224,6 +7224,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "このコンピューターで Windows エージェントも動作し、コマンドの実行が許可されると、ここに「今すぐ更新」が表示されます。",
   "bizOnlyHere": "ほかのコンピューターからこの Z9 を開くことはできず、そこにあるエージェントも接続できません。応答するのはこのコンピューター上だけです。変更するには、GitHub の Z9-Setup を実行し、“Server for the whole network” を選んでください。",
   "bizUseServer": "チームや会社で使う場合は、サービスとして実行できる GitHub のサーバー用インストーラー、または Docker 版を強くおすすめします。",
+  "hpFirewall": "Z9 にはこのサーバーを変更する許可がないため、Windows ファイアウォールがこれらのポートをブロックしている可能性があります。ファイアウォールで手動で許可してください。",
   "aiRoleReset": "標準の文章に戻す",
   "aiStyleLbl": "AI がお客様に書くときの文体",
   "aiStylePh": "例：私たちは Example IT です。親しみやすく、くだけた調子で書いてください。「エンドポイント」ではなく「パソコン」と書いてください。",

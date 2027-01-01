@@ -9,7 +9,42 @@ use std::time::Duration;
 /// The open decoy ports, each with the switch that ends its thread.
 static DECOYS: std::sync::Mutex<Vec<(DecoyPortSpec, std::sync::Arc<AtomicBool>)>> = std::sync::Mutex::new(Vec::new());
 /// What the server knows: the open ports, and those in use by another program.
-static DECOYS_TOLD: std::sync::Mutex<(Vec<u16>, Vec<u16>)> = std::sync::Mutex::new((Vec::new(), Vec::new()));
+static DECOYS_TOLD: std::sync::Mutex<(Vec<u16>, Vec<u16>, bool)> = std::sync::Mutex::new((Vec::new(), Vec::new(), false));
+
+/// The rule that lets the local network reach the decoy ports, for this program and these ports only. Returns whether
+/// the ports are left closed. `may_change`: this computer allows Z9 to change it.
+#[cfg(windows)]
+fn firewall_left_closed(ports: &[u16], may_change: bool) -> bool {
+    /// What the rule was last set to: nothing yet, so a rule of an earlier run is renewed or removed at the start.
+    static SET: std::sync::Mutex<Option<(Vec<u16>, bool)>> = std::sync::Mutex::new(None);
+    const RULE: &str = "name=Z9 decoy ports";
+    let Ok(mut set) = SET.lock() else { return false };
+    let want: &[u16] = if may_change { ports } else { &[] };
+    if let Some((_, open)) = set.as_ref().filter(|(had, _)| had == want) {
+        return !ports.is_empty() && !open;
+    }
+    let run = |args: &[&str]| std::process::Command::new("netsh").args(["advfirewall", "firewall"]).args(args).output();
+    let _ = run(&["delete", "rule", RULE]);
+    let mut open = false;
+    if !want.is_empty() {
+        let list = want.iter().map(u16::to_string).collect::<Vec<_>>().join(",");
+        let program = std::env::current_exe().map(|p| format!("program={}", p.display())).unwrap_or_default();
+        open = !program.is_empty()
+            && run(&["add", "rule", RULE, "dir=in", "action=allow", "protocol=TCP", &format!("localport={list}"), &program,
+                "remoteip=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,fe80::/10,fc00::/7"])
+                .map_or(false, |o| o.status.success());
+        if !open {
+            eprintln!("[lannoc-agent] decoy ports: the Windows firewall could not be opened for {list}");
+        }
+    }
+    *set = Some((want.to_vec(), open));
+    !ports.is_empty() && !open
+}
+
+#[cfg(not(windows))]
+fn firewall_left_closed(_ports: &[u16], _may_change: bool) -> bool {
+    false
+}
 
 /// The sockets of one decoy port. On Linux and macOS "[::]" hears IPv4 too, so the second one may be refused; Windows needs both.
 pub(super) fn open_listeners(port: u16, ipv6: bool) -> std::io::Result<Vec<TcpListener>> {
@@ -27,7 +62,7 @@ pub(super) fn open_listeners(port: u16, ipv6: bool) -> std::io::Result<Vec<TcpLi
 }
 
 /// Runs at every check-in: a port that stays keeps listening, and one that was in use is tried again.
-pub fn reconcile_decoy_ports(client: &Client, base: &str, token: &str, want: &[DecoyPortSpec]) {
+pub fn reconcile_decoy_ports(client: &Client, base: &str, token: &str, want: &[DecoyPortSpec], may_change: bool) {
     let (Ok(mut open), Ok(mut told)) = (DECOYS.lock(), DECOYS_TOLD.lock()) else {
         return;
     };
@@ -81,7 +116,8 @@ pub fn reconcile_decoy_ports(client: &Client, base: &str, token: &str, want: &[D
     }
     let mut bound: Vec<u16> = open.iter().map(|(s, _)| s.port).collect();
     bound.sort_unstable();
-    let now = (bound, failed.iter().map(|(p, _)| *p).collect::<Vec<u16>>());
+    let closed = firewall_left_closed(&bound, may_change);
+    let now = (bound, failed.iter().map(|(p, _)| *p).collect::<Vec<u16>>(), closed);
     if now == *told {
         return;
     }
@@ -89,7 +125,7 @@ pub fn reconcile_decoy_ports(client: &Client, base: &str, token: &str, want: &[D
     let sent = client
         .post(&report_url)
         .bearer_auth(token)
-        .json(&serde_json::json!({ "bound_ports": now.0, "failed_ports": in_use }))
+        .json(&serde_json::json!({ "bound_ports": now.0, "failed_ports": in_use, "firewall_closed": now.2 }))
         .send();
     if sent.map(|r| r.status().is_success()).unwrap_or(false) {
         *told = now;

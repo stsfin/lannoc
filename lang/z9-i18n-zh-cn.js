@@ -6343,6 +6343,7 @@
       "updServiceNoAgent": "当 Windows 代理也在此计算机上运行并获准执行命令时，此处会显示“立即更新”。",
       "bizOnlyHere": "其他计算机无法打开此 Z9，其上的代理也无法连接：它只在本机上响应。要更改这一点，请运行 GitHub 上的 Z9-Setup 并选择“Server for the whole network”。",
       "bizUseServer": "对于团队或公司，我们强烈建议使用 GitHub 上可作为服务运行的服务器安装程序，或 Docker 版本。",
+  "hpFirewall": "由于 Z9 无权更改此服务器，Windows 防火墙可能会阻止这些端口。请自行在防火墙中允许它们。",
   "aiRoleReset": "恢复标准文本",
   "aiStyleLbl": "AI 如何给客户写信",
   "aiStylePh": "例如：我们是 Example IT。请用友好、随意的语气书写。说“电脑”，不要说“端点”。",

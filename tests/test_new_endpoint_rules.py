@@ -106,6 +106,10 @@ class NewEndpointTests(unittest.TestCase):
         unit = rmm.generate_linux_installer_sh("http://192.0.2.1", "t").split("<<'UNIT'")[1].split("\nUNIT")[0].splitlines()
         self.assertIn("ReadWritePaths=/usr/local/bin /etc/lannoc-agent", unit)
         self.assertIn("ProtectSystem=full", unit)
+        # The settings of the update cache: whole folders, since a file is moved to its place from the one above.
+        more = [line for line in unit if line.startswith("ReadWritePaths=-")][0].split("=", 1)[1].split()
+        self.assertTrue({"-/etc/apt", "-/etc/dnf", "-/etc/yum.repos.d", "-/etc/zypp", "-/etc/pacman.d"} <= set(more))
+        self.assertTrue(all(p.startswith("-/") for p in more), "a folder that is not there must not stop the service")
 
     @unittest.skipUnless(SH, "needs sh")
     def test_the_linux_installer_stops_before_the_token_is_used(self):

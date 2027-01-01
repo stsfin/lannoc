@@ -7223,6 +7223,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Aġġorna Issa\" jidher hawn meta l-aġent tal-Windows ikun qed jaħdem ukoll fuq dan il-kompjuter u jkun jista' jħaddem kmandi.",
   "bizOnlyHere": "Kompjuters oħra ma jistgħux jiftħu dan iż-Z9, u l-aġenti fuqhom ma jistgħux jaqbdu: jirrispondi biss fuq dan il-kompjuter. Biex tibdel dan, ħaddem Z9-Setup minn GitHub u agħżel “Server for the whole network”.",
   "bizUseServer": "Għal tim jew kumpanija, nirrakkomandaw bil-qawwa l-installazzjoni tas-server minn GitHub, li tista’ taħdem bħala servizz, jew il-verżjoni Docker.",
+  "hpFirewall": "Il-Firewall tal-Windows jista' jimblokka dawn il-portijiet, għax Z9 mhux permess ibiddel dan is-server. Ippermettihom int stess fil-firewall.",
   "aiRoleReset": "Lura għat-test standard",
   "aiStyleLbl": "Kif tikteb l-AI lill-klijenti",
   "aiStylePh": "Pereżempju: Aħna Example IT. Ikteb b'mod ħabrieki u informali. Għid \"kompjuter\", mhux \"endpoint\".",

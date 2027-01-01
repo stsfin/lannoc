@@ -7224,6 +7224,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "Feicfear \"Nuashonraigh Anois\" anseo nuair a bheidh an gníomhaire Windows ag rith ar an ríomhaire seo freisin agus cead aige orduithe a rith.",
   "bizOnlyHere": "Ní féidir le ríomhairí eile an Z9 seo a oscailt, agus ní féidir leis na gníomhairí orthu ceangal: ní fhreagraíonn sé ach ar an ríomhaire seo. Chun é sin a athrú, rith Z9-Setup ó GitHub agus roghnaigh “Server for the whole network”.",
   "bizUseServer": "D’fhoireann nó do chomhlacht, molaimid go láidir an tsuiteáil freastalaí ó GitHub, ar féidir léi rith mar sheirbhís, nó an leagan Docker.",
+  "hpFirewall": "D'fhéadfadh Balla Dóiteáin Windows na poirt seo a bhlocáil, mar níl cead ag Z9 an freastalaí seo a athrú. Ceadaigh iad féin sa bhalla dóiteáin.",
   "aiRoleReset": "Ar ais chuig an téacs caighdeánach",
   "aiStyleLbl": "Conas a scríobhann an IS chuig custaiméirí",
   "aiStylePh": "Mar shampla: Is sinne Example IT. Scríobh go cairdiúil agus go neamhfhoirmiúil. Abair \"ríomhaire\", ní \"críochphointe\".",

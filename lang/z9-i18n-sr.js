@@ -7224,6 +7224,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Ažuriraj sada“ se pojavljuje ovde kada i Windows agent radi na ovom računaru i sme da pokreće komande.",
   "bizOnlyHere": "Drugi računari ne mogu da otvore ovaj Z9, a agenti na njima ne mogu da se povežu: odgovara samo na ovom računaru. Da biste to promenili, pokrenite Z9-Setup sa GitHub-a i izaberite “Server for the whole network”.",
   "bizUseServer": "Za tim ili firmu izričito preporučujemo serversku instalaciju sa GitHub-a, koja može da radi kao servis, ili Docker verziju.",
+  "hpFirewall": "Windows zaštitni zid možda blokira ove portove, jer Z9 ne sme da menja ovaj server. Sami ih dozvolite u zaštitnom zidu.",
   "aiRoleReset": "Nazad na standardni tekst",
   "aiStyleLbl": "Kako AI piše klijentima",
   "aiStylePh": "Na primer: Mi smo Example IT. Piši prijateljski i neformalno. Reci „računar“, a ne „krajnja tačka“.",

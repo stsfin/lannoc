@@ -7222,6 +7222,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "»Posodobi zdaj« se prikaže tukaj, ko se v tem računalniku izvaja tudi agent za Windows in sme izvajati ukaze.",
   "bizOnlyHere": "Drugi računalniki ne morejo odpreti tega Z9 in agenti na njih se ne morejo povezati: odgovarja samo na tem računalniku. Če želite to spremeniti, zaženite Z9-Setup z GitHuba in izberite “Server for the whole network”.",
   "bizUseServer": "Za ekipo ali podjetje močno priporočamo strežniško namestitev z GitHuba, ki lahko deluje kot storitev, ali različico za Docker.",
+  "hpFirewall": "Požarni zid Windows morda blokira ta vrata, ker Z9 ne sme spreminjati tega strežnika. Sami jih dovolite v požarnem zidu.",
   "aiRoleReset": "Nazaj na standardno besedilo",
   "aiStyleLbl": "Kako UI piše strankam",
   "aiStylePh": "Na primer: Smo Example IT. Piši prijazno in neformalno. Reci »računalnik«, ne »končna točka«.",

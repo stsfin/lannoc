@@ -9,7 +9,7 @@ Requests (one at a time per browser call):
   roots                      -> {"entries": [...]}           drives on Windows, "/" and the home folders elsewhere
   list   path                -> {"path", "entries": [{"name", "dir", "size", "mtime"}], "total"}   at most 5000 entries
   read   path offset length  -> {"data_b64", "size", "eof"}   at most CHUNK bytes per call
-  write  path offset data_b64 final -> {"written"}            written to "<path>.lannoc-part", renamed on final
+  write  path offset data_b64 final -> {"written", "complete"}  written to "<path>.lannoc-part", renamed on final
   mkdir  path                -> {}
 
 Copying is all this does: nothing is deleted or overwritten except the file being written (and only once the
@@ -386,6 +386,10 @@ def request(session_id: str, op: str, args: dict[str, Any], timeout: float = 40.
         # Bookkeeping for the audit trail: a transfer counts once, when it completes.
         if res.get("ok"):
             size = 0
+            if op == "write":
+                res["complete"] = req["final"]
+                if not req["final"]:
+                    res["note"] = f"Not there yet: the file is {req['path']}.lannoc-part until a part is sent with \"final\": true."
             if op == "read" and res.get("eof"):
                 size = int(res.get("size") or 0)
                 s["downloads"] += 1

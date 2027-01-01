@@ -7231,6 +7231,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "«Actualizar ahora» aparece aquí cuando el agente de Windows también se ejecuta en este equipo y puede ejecutar comandos.",
   "bizOnlyHere": "Otros equipos no pueden abrir este Z9 y los agentes instalados en ellos no pueden conectarse: solo responde en este equipo. Para cambiarlo, ejecuta Z9-Setup desde GitHub y elige “Server for the whole network”.",
   "bizUseServer": "Para un equipo de trabajo o una empresa, recomendamos encarecidamente la instalación de servidor de GitHub, que puede ejecutarse como servicio, o la versión de Docker.",
+  "hpFirewall": "Es posible que el Firewall de Windows bloquee estos puertos, porque Z9 no tiene permiso para cambiar este servidor. Permítalos usted en el firewall.",
   "aiRoleReset": "Volver al texto estándar",
   "aiStyleLbl": "Cómo escribe la IA a los clientes",
   "aiStylePh": "Por ejemplo: Somos Example IT. Escribe de forma amable e informal. Di «ordenador», no «endpoint».",

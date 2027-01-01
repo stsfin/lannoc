@@ -6343,6 +6343,7 @@
       "updServiceNoAgent": "„Actualizează acum” apare aici când agentul Windows rulează și el pe acest computer și are voie să execute comenzi.",
       "bizOnlyHere": "Alte computere nu pot deschide acest Z9, iar agenții de pe ele nu se pot conecta: răspunde doar pe acest computer. Pentru a schimba acest lucru, rulați Z9-Setup de pe GitHub și alegeți “Server for the whole network”.",
       "bizUseServer": "Pentru o echipă sau o firmă, recomandăm insistent instalarea pentru server de pe GitHub, care poate rula ca serviciu, sau versiunea Docker.",
+  "hpFirewall": "Paravanul de protecție Windows poate bloca aceste porturi, deoarece Z9 nu are voie să modifice acest server. Permiteți-le chiar dvs. în paravan.",
   "aiRoleReset": "Înapoi la textul standard",
   "aiStyleLbl": "Cum le scrie IA clienților",
   "aiStylePh": "De exemplu: Suntem Example IT. Scrie prietenos și informal. Spune „calculator”, nu „endpoint”.",

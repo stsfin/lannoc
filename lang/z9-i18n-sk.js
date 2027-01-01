@@ -7222,6 +7222,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Aktualizovať teraz“ sa tu zobrazí, keď v tomto počítači pobeží aj agent pre Windows a bude smieť spúšťať príkazy.",
   "bizOnlyHere": "Iné počítače tento Z9 neotvoria a agenti na nich sa nepripoja: odpovedá len na tomto počítači. Ak to chcete zmeniť, spustite Z9-Setup z GitHubu a vyberte “Server for the whole network”.",
   "bizUseServer": "Pre tím alebo firmu dôrazne odporúčame serverovú inštaláciu z GitHubu, ktorá môže bežať ako služba, alebo verziu pre Docker.",
+  "hpFirewall": "Brána Windows Firewall môže tieto porty blokovať, pretože Z9 nesmie tento server meniť. Povoľte ich v bráne sami.",
   "aiRoleReset": "Späť na štandardný text",
   "aiStyleLbl": "Ako AI píše zákazníkom",
   "aiStylePh": "Napríklad: Sme Example IT. Píš priateľsky a neformálne. Hovor „počítač“, nie „koncový bod“.",

@@ -7222,6 +7222,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "A „Frissítés most” akkor jelenik meg itt, ha a Windows-ügynök is fut ezen a gépen, és futtathat parancsokat.",
   "bizOnlyHere": "Más számítógépek nem tudják megnyitni ezt a Z9-et, és a rajtuk lévő ügynökök nem tudnak csatlakozni: csak ezen a számítógépen válaszol. Ha ezt módosítani szeretné, futtassa a Z9-Setup programot a GitHubról, és válassza a “Server for the whole network” lehetőséget.",
   "bizUseServer": "Csapatnak vagy cégnek nyomatékosan javasoljuk a GitHubról letölthető kiszolgálótelepítést, amely szolgáltatásként is futhat, vagy a Docker-változatot.",
+  "hpFirewall": "A Windows tűzfal blokkolhatja ezeket a portokat, mert a Z9 nem módosíthatja ezt a kiszolgálót. Engedélyezze őket Ön a tűzfalban.",
   "aiRoleReset": "Vissza az alapszöveghez",
   "aiStyleLbl": "Hogyan írjon az MI az ügyfeleknek",
   "aiStylePh": "Például: Mi vagyunk az Example IT. Írj barátságosan és közvetlenül. Azt írd: „számítógép”, ne azt: „végpont”.",

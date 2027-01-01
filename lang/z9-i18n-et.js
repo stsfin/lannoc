@@ -7533,6 +7533,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Uuenda kohe“ ilmub siia, kui selles arvutis töötab ka Windowsi agent ja see tohib käske käivitada.",
   "bizOnlyHere": "Teised arvutid ei saa seda Z9-t avada ja nendes olevad agendid ei saa ühendust: see vastab ainult selles arvutis. Selle muutmiseks käivitage GitHubist Z9-Setup ja valige “Server for the whole network”.",
   "bizUseServer": "Meeskonnale või ettevõttele soovitame tungivalt GitHubi serveripaigaldust, mis saab töötada teenusena, või Dockeri versiooni.",
+  "hpFirewall": "Windowsi tulemüür võib need pordid blokeerida, sest Z9 ei tohi seda serverit muuta. Lubage need tulemüüris ise.",
   "aiRoleReset": "Tagasi standardteksti juurde",
   "aiStyleLbl": "Kuidas AI klientidele kirjutab",
   "aiStylePh": "Näiteks: Oleme Example IT. Kirjuta sõbralikult ja vabalt. Ütle „arvuti“, mitte „lõppseade“.",

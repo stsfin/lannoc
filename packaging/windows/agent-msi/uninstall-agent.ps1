@@ -9,6 +9,7 @@ if ($Clean) {
     $cacheHost = (Get-ItemProperty -Path $RegPath -Name 'UpdateCacheHost').UpdateCacheHost
     if ($cacheHost -and (Get-ItemProperty -Path $DoKey -Name 'DOCacheHost').DOCacheHost -eq $cacheHost) { Remove-ItemProperty -Path $DoKey -Name 'DOCacheHost' }
     netsh.exe advfirewall firewall delete rule name='Z9 update cache' | Out-Null
+    netsh.exe advfirewall firewall delete rule name='Z9 decoy ports' | Out-Null
     Remove-Item -Path $RegPath, 'HKLM:\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\LANNOCAgent' -Recurse -Force
     foreach ($try in 1..10) {  # Windows frees the files of a stopped program a moment later
         Remove-Item -LiteralPath 'C:\ProgramData\LAN-NOC-Agent' -Recurse -Force

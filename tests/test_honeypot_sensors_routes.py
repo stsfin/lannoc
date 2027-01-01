@@ -39,6 +39,15 @@ class HoneypotSensorTests(LiveServerCase):
         self.assertIs(res["config"].get("acknowledged_risks"), True)
         self.assertIs(res.get("listening"), False)
 
+    def test_a_sensor_says_that_its_firewall_is_closed(self) -> None:
+        import z9_honeypot_sensors as hs
+        self.call("POST", P + "config", {"enabled": True, "acknowledged_risks": True, "sensor_ids": ["srv"]})
+        for said, kept in ((True, True), (False, None), ("yes", None)):
+            hs.report_sensor_status(self.d, "srv", [2222], [], said)
+            self.assertEqual(self.call("GET", P + "config")[1]["sensor_status"]["srv"].get("firewall_closed"), kept, said)
+        hs.report_sensor_status(self.d, "srv", [], [], True)
+        self.assertNotIn("firewall_closed", self.call("GET", P + "config")[1]["sensor_status"]["srv"], "no port is open")
+
     def test_bad_settings_are_refused(self) -> None:
         ok = {"enabled": True, "acknowledged_risks": True}
         for body in ({"enabled": True}, {"enabled": True, "acknowledged_risks": "false"}, {**ok, "sensor_ids": ["pc"]}, {**ok, "sensor_ids": ["nobody"]},

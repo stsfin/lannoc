@@ -7232,6 +7232,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Nu bijwerken\" verschijnt hier zodra de Windows-agent ook op deze computer draait en opdrachten mag uitvoeren.",
   "bizOnlyHere": "Andere computers kunnen deze Z9 niet openen en agents daarop kunnen geen verbinding maken: hij antwoordt alleen op deze computer. Voer Z9-Setup van GitHub uit en kies “Server for the whole network” om dat te wijzigen.",
   "bizUseServer": "Voor een team of bedrijf raden we de serverinstallatie van GitHub, die als service kan draaien, of de Docker-versie sterk aan.",
+  "hpFirewall": "Windows Firewall blokkeert deze poorten mogelijk, omdat Z9 deze server niet mag wijzigen. Sta ze zelf toe in de firewall.",
   "aiRoleReset": "Terug naar de standaardtekst",
   "aiStyleLbl": "Hoe de AI aan klanten schrijft",
   "aiStylePh": "Bijvoorbeeld: Wij zijn Example IT. Schrijf vriendelijk en informeel. Zeg \"computer\", niet \"endpoint\".",

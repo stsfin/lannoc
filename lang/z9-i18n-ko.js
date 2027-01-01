@@ -7229,6 +7229,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "이 컴퓨터에서 Windows 에이전트도 실행 중이고 명령 실행이 허용되면 여기에 \"지금 업데이트\"이(가) 표시됩니다.",
   "bizOnlyHere": "다른 컴퓨터에서는 이 Z9를 열 수 없고 그 컴퓨터의 에이전트도 연결할 수 없습니다. 이 컴퓨터에서만 응답합니다. 바꾸려면 GitHub의 Z9-Setup을 실행하고 “Server for the whole network”를 선택하세요.",
   "bizUseServer": "팀이나 회사에서 사용한다면 서비스로 실행할 수 있는 GitHub의 서버용 설치 프로그램이나 Docker 버전을 강력히 권장합니다.",
+  "hpFirewall": "Z9이 이 서버를 변경할 수 없으므로 Windows 방화벽이 이 포트를 차단할 수 있습니다. 방화벽에서 직접 허용하세요.",
   "aiRoleReset": "표준 문구로 되돌리기",
   "aiStyleLbl": "AI가 고객에게 글을 쓰는 방식",
   "aiStylePh": "예: 우리는 Example IT입니다. 친근하고 편안하게 써 주세요. \"엔드포인트\" 대신 \"컴퓨터\"라고 하세요.",
