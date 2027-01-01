@@ -7214,6 +7214,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "A „Frissítés most” akkor jelenik meg itt, ha a Windows-ügynök is fut ezen a gépen, és futtathat parancsokat.",
   "bizOnlyHere": "Más számítógépek nem tudják megnyitni ezt a Z9-et, és a rajtuk lévő ügynökök nem tudnak csatlakozni: csak ezen a számítógépen válaszol. Ha ezt módosítani szeretné, futtassa a Z9-Setup programot a GitHubról, és válassza a “Server for the whole network” lehetőséget.",
   "bizUseServer": "Csapatnak vagy cégnek nyomatékosan javasoljuk a GitHubról letölthető kiszolgálótelepítést, amely szolgáltatásként is futhat, vagy a Docker-változatot.",
+  "storeMoveErrBig": "Az áthelyezési fájl nagyobb lenne {mb} MB-nál. Másolja át kézzel az adatmappát a kézikönyv szerint.",
+  "setupMoveRestarting": "A Z9 az áthelyezett adatokkal indul. Ez egy percig is eltarthat.",
   "kbBody": "A cikk szövege",
   "edHeading": "Címsor",
   "edCode": "Parancsok vagy kód",

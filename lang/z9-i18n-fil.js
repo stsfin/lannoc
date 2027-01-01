@@ -6380,6 +6380,8 @@
       "updServiceNoAgent": "Lalabas dito ang \"I-update Ngayon\" kapag tumatakbo rin sa computer na ito ang Windows agent at pinapayagan itong magpatakbo ng mga command.",
       "bizOnlyHere": "Hindi mabubuksan ng ibang computer ang Z9 na ito, at hindi makakakonekta ang mga agent sa mga iyon: sa computer na ito lang ito sumasagot. Para baguhin iyon, patakbuhin ang Z9-Setup mula sa GitHub at piliin ang “Server for the whole network”.",
       "bizUseServer": "Para sa isang team o kumpanya, mahigpit naming inirerekomenda ang server installer mula sa GitHub, na puwedeng tumakbo bilang serbisyo, o ang bersyong Docker.",
+  "storeMoveErrBig": "Magiging mas malaki sa {mb} MB ang file ng paglipat. Kopyahin nang mano-mano ang folder ng data, ayon sa manwal.",
+  "setupMoveRestarting": "Nagsisimula ang Z9 gamit ang inilipat na data. Maaari itong tumagal ng isang minuto.",
   "kbBody": "Teksto ng artikulo",
   "edHeading": "Pamagat ng bahagi",
   "edCode": "Mga command o code",

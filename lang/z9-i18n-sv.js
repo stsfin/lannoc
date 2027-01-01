@@ -7528,6 +7528,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Uppdatera nu\" visas här när Windows-agenten också körs på den här datorn och får köra kommandon.",
   "bizOnlyHere": "Andra datorer kan inte öppna denna Z9, och agenter på dem kan inte ansluta: den svarar bara på den här datorn. Om du vill ändra det kör du Z9-Setup från GitHub och väljer “Server for the whole network”.",
   "bizUseServer": "För ett team eller företag rekommenderar vi starkt serverinstallationen från GitHub, som kan köras som en tjänst, eller Docker-versionen.",
+  "storeMoveErrBig": "Flyttfilen skulle bli större än {mb} MB. Kopiera datamappen för hand, så som handboken beskriver.",
+  "setupMoveRestarting": "Z9 startar med de flyttade uppgifterna. Det kan ta en minut.",
   "kbBody": "Artikelns text",
   "edHeading": "Rubrik",
   "edCode": "Kommandon eller kod",

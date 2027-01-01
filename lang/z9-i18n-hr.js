@@ -6380,6 +6380,8 @@
       "updServiceNoAgent": "„Ažuriraj sada” se pojavljuje ovdje kada i Windows agent radi na ovom računalu i smije pokretati naredbe.",
       "bizOnlyHere": "Druga računala ne mogu otvoriti ovaj Z9, a agenti na njima ne mogu se povezati: odgovara samo na ovom računalu. Da biste to promijenili, pokrenite Z9-Setup s GitHuba i odaberite “Server for the whole network”.",
       "bizUseServer": "Za tim ili tvrtku izričito preporučujemo poslužiteljsku instalaciju s GitHuba, koja može raditi kao usluga, ili verziju za Docker.",
+  "storeMoveErrBig": "Datoteka za premještanje bila bi veća od {mb} MB. Kopirajte mapu s podacima ručno, kako je opisano u priručniku.",
+  "setupMoveRestarting": "Z9 se pokreće s premještenim podacima. To može potrajati minutu.",
   "kbBody": "Tekst članka",
   "edHeading": "Naslov odjeljka",
   "edCode": "Naredbe ili kod",

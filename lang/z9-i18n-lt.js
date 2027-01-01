@@ -7528,6 +7528,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Atnaujinti dabar“ atsiranda čia, kai šiame kompiuteryje veikia ir „Windows“ agentas ir jam leidžiama vykdyti komandas.",
   "bizOnlyHere": "Kiti kompiuteriai negali atverti šio Z9, o juose esantys agentai negali prisijungti: jis atsako tik šiame kompiuteryje. Norėdami tai pakeisti, paleiskite Z9-Setup iš GitHub ir pasirinkite “Server for the whole network”.",
   "bizUseServer": "Komandai ar įmonei primygtinai rekomenduojame serverio diegimą iš GitHub, kuris gali veikti kaip paslauga, arba Docker versiją.",
+  "storeMoveErrBig": "Perkėlimo failas būtų didesnis nei {mb} MB. Nukopijuokite duomenų aplanką rankiniu būdu, kaip aprašyta vadove.",
+  "setupMoveRestarting": "Z9 paleidžiamas su perkeltais duomenimis. Tai gali užtrukti minutę.",
   "kbBody": "Straipsnio tekstas",
   "edHeading": "Antraštė",
   "edCode": "Komandos arba kodas",

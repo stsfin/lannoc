@@ -7216,6 +7216,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "このコンピューターで Windows エージェントも動作し、コマンドの実行が許可されると、ここに「今すぐ更新」が表示されます。",
   "bizOnlyHere": "ほかのコンピューターからこの Z9 を開くことはできず、そこにあるエージェントも接続できません。応答するのはこのコンピューター上だけです。変更するには、GitHub の Z9-Setup を実行し、“Server for the whole network” を選んでください。",
   "bizUseServer": "チームや会社で使う場合は、サービスとして実行できる GitHub のサーバー用インストーラー、または Docker 版を強くおすすめします。",
+  "storeMoveErrBig": "移行ファイルが{mb} MBを超えます。マニュアルの説明に従って、データフォルダーを手動でコピーしてください。",
+  "setupMoveRestarting": "移行したデータでZ9を起動しています。1分ほどかかることがあります。",
   "kbBody": "記事の本文",
   "edHeading": "見出し",
   "edCode": "コマンドまたはコード",

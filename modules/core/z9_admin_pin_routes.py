@@ -10,6 +10,7 @@ Business Mode accounts are in business_mode.py, single sign-on in z9_sso.py and 
 """
 from __future__ import annotations
 
+import base64
 import secrets
 import threading
 from typing import Any
@@ -21,6 +22,7 @@ from z9_break_glass import code_waiting, redeem_break_glass_token
 from z9_common import KeyedError
 from z9_guest_links import is_valid_guest_token
 from z9_my_account import MIN_PASSWORD
+from z9_server_move import put_aside, start_again
 
 _FIRST = threading.Lock()  # two people with the token make one account, not two
 
@@ -183,48 +185,28 @@ def _unlock(req: Any) -> None:
 
 
 def _setup_restore(req: Any) -> None:
-    """First-start restore from a move file (.z9bak): requires setupRequired and the one-time setup token."""
-    import base64
-    from z9_backup_offsite import open_snapshot_archive
-    from z9_common import append_audit
-    from z9_ha_snapshot import check_accounts
-    from z9_offsite_restore import apply_snapshot_bundle
+    """The first setup with the file of another Z9 (z9_server_move.py), in place of a first account."""
     si = req.service("sign_in")
     key = "setup:" + req.http._client_key()
     wait = si["throttle"].retry_after(key)
     if wait:
         raise _too_many(wait)
+    if not si["setup_required"]():  # before a large body is read for nothing
+        _check_first(si, key, {})
     body = _json_body(req)
     with _FIRST:
         _check_first(si, key, body)
-        raw_b64 = str(body.get("data") or "").strip()
-        if not raw_b64:
+        if not body.get("data"):
             raise KeyedError("storeMoveErrNoFile", "Choose a move file first.")
         try:
-            blob = base64.b64decode(raw_b64, validate=True)
+            blob = base64.b64decode(str(body["data"]), validate=True)
         except ValueError:
             raise KeyedError("standbyErrHaFile", "This is no copy from a Z9 server.") from None
-        passphrase = str(body.get("passphrase") or "")
-        if not passphrase:
-            raise KeyedError("storeMoveErrPass", "Choose a passphrase of at least 8 characters to protect the move file.", {"n": 8})
-        bundle = open_snapshot_archive(blob, passphrase)
-        if not bundle.get("accounts") or not check_accounts(bundle["accounts"]):
-            raise KeyedError("storeMoveErrNoAccounts", "This file contains no Z9 accounts. Export a move file from Z9 Control Center.")
-        done = apply_snapshot_bundle(req, bundle, restore_settings=True, restore_endpoints=True)
-        si["end_setup"]()
-        si["throttle"].success(key)
-        si["auth"].clear_tokens()
-        append_audit(req.data_dir, "first_setup_move_restored", actor="first-setup", detail=", ".join(done))
-        req.service("log")(f"First setup: moved from another Z9 server ({', '.join(done)})")
-        agents = (bundle.get("files") or {}).get("rmm_agents.json")
-        ep_count = len(agents.get("agents") or {}) if isinstance(agents, dict) else 0
-        req.send(200, {
-            "ok": True,
-            "restored": done,
-            "devices": len((bundle.get("topology") or {}).get("nodes") or []),
-            "endpoints": ep_count,
-            "accounts": len((bundle.get("accounts") or {}).get("users") or []),
-        })
+        found = put_aside(req.data_dir, blob, str(body.get("passphrase") or ""))
+    si["throttle"].success(key)
+    req.service("log")("First setup: the data of another Z9 server was loaded. Z9 starts again with it.")
+    req.send(200, {"ok": True, "restarting": True, **found})
+    start_again()
 
 
 def _route_setup_restore(req: Any) -> None:

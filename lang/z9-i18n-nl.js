@@ -7224,6 +7224,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Nu bijwerken\" verschijnt hier zodra de Windows-agent ook op deze computer draait en opdrachten mag uitvoeren.",
   "bizOnlyHere": "Andere computers kunnen deze Z9 niet openen en agents daarop kunnen geen verbinding maken: hij antwoordt alleen op deze computer. Voer Z9-Setup van GitHub uit en kies “Server for the whole network” om dat te wijzigen.",
   "bizUseServer": "Voor een team of bedrijf raden we de serverinstallatie van GitHub, die als service kan draaien, of de Docker-versie sterk aan.",
+  "storeMoveErrBig": "Het verhuisbestand zou groter zijn dan {mb} MB. Kopieer de gegevensmap met de hand, zoals in de handleiding staat.",
+  "setupMoveRestarting": "Z9 start met de verhuisde gegevens. Dit kan een minuut duren.",
   "kbBody": "Tekst van het artikel",
   "edHeading": "Kop",
   "edCode": "Opdrachten of code",

@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, say, stepUpHeaders, press, toast } = window.Z9Core;
+  const { t, esc, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, say, stepUpHeaders, press, toast, errorFrom, saveFile } = window.Z9Core;
   const ID = "settings-store-app-card";
   const MSG = "store-app-msg";
 
@@ -39,13 +39,13 @@
         const pass2El = bd.querySelector("#store-move-pass2");
         const msgEl = bd.querySelector("#store-move-msg");
         press(bd.querySelector("#store-move-export-btn"), async () => {
-          const pw = passEl.value.trim();
+          const pw = passEl.value;
           if (pw.length < 8) {
-            msgEl.textContent = "❌ " + t("storeMoveErrPass", "Choose a passphrase of at least 8 characters to protect the move file.");
+            msgEl.textContent = "❌ " + t("storeMoveErrPass", "Choose a passphrase of at least {n} characters to protect the move file.", { n: 8 });
             passEl.focus();
             return;
           }
-          if (pw !== pass2El.value.trim()) {
+          if (pw !== pass2El.value) {
             msgEl.textContent = "❌ " + t("setupErrMismatch", "The two passwords do not match.");
             pass2El.focus();
             return;
@@ -59,23 +59,9 @@
               headers: { ...headers, "Content-Type": "application/json" },
               body: JSON.stringify({ passphrase: pw }),
             });
-            if (!resp.ok) {
-              const err = await resp.json().catch(() => ({}));
-              msgEl.textContent = "❌ " + trMsg(err.error || `HTTP ${resp.status}`);
-              return;
-            }
-            const cd = resp.headers.get("Content-Disposition") || "";
-            const m = /filename="([^"]+)"/.exec(cd);
-            const filename = m ? m[1] : "z9-move-to-server.z9bak";
-            const blob = await resp.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            if (!resp.ok) throw errorFrom(await resp.json().catch(() => ({})), resp.status);
+            const name = /filename="([^"]+)"/.exec(resp.headers.get("Content-Disposition") || "");
+            saveFile(name ? name[1] : "z9-move-to-server.z9bak", await resp.blob());
             passEl.value = "";
             pass2El.value = "";
             msgEl.textContent = "✓ " + t("storeMoveExportDone", "Move file downloaded. Load it on your new server's first-start page.");

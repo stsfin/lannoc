@@ -6380,6 +6380,8 @@
       "updServiceNoAgent": "\"Perbarui Sekarang\" muncul di sini setelah agen Windows juga berjalan di komputer ini dan boleh menjalankan perintah.",
       "bizOnlyHere": "Komputer lain tidak dapat membuka Z9 ini, dan agen di komputer tersebut tidak dapat terhubung: Z9 ini hanya menjawab di komputer ini. Untuk mengubahnya, jalankan Z9-Setup dari GitHub dan pilih “Server for the whole network”.",
       "bizUseServer": "Untuk tim atau perusahaan, kami sangat menyarankan instalasi server dari GitHub, yang dapat berjalan sebagai layanan, atau versi Docker.",
+  "storeMoveErrBig": "File pemindahan akan lebih besar dari {mb} MB. Salin folder data secara manual, seperti dijelaskan dalam panduan.",
+  "setupMoveRestarting": "Z9 sedang dimulai dengan data yang dipindahkan. Ini bisa memakan waktu satu menit.",
   "kbBody": "Teks artikel",
   "edHeading": "Judul bagian",
   "edCode": "Perintah atau kode",

@@ -132,4 +132,19 @@ Must (-not (Get-Service Z9ControlCenter -ErrorAction SilentlyContinue)) "removin
 Must (-not (Get-NetFirewallRule -DisplayName "Z9 Control Center" -ErrorAction SilentlyContinue)) "and the firewall rule"
 Must (-not (Test-Path "$dir\Z9.exe")) "and the program"
 Must (Test-Path "$data\topology.json") "but not the data"
+
+Write-Host "=== a server with the data of the Microsoft Store version"
+Remove-Item $data -Recurse -Force
+$store = Join-Path $env:USERPROFILE "Z9 Control Center"
+Must (-not (Test-Path $store)) "no Store data yet"
+New-Item -ItemType Directory $store | Out-Null
+Copy-Item $map "$store\topology.json"
+Add-Content "$store\topology.json" ""   # not the map of the ordinary installation
+$wanted = (Get-FileHash "$store\topology.json").Hash
+Install-Server "/SERVER=1", "/PORT=18767", "/COPYSTORE=1"
+Must ((Get-FileHash "$data\topology.json").Hash -eq $wanted) "the map of the Store version was copied"
+Must ((Get-FileHash "$store\topology.json").Hash -eq $wanted) "and is still there"
+Must (Ping-Z9 "${ip}:18767") "and the server answers"
+Start-Process (Join-Path $dir "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+Remove-Item $store -Recurse -Force   # test-msix.ps1 begins without it
 Write-Host "=== all passed"

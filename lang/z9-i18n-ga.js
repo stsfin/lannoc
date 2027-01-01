@@ -7216,6 +7216,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "Feicfear \"Nuashonraigh Anois\" anseo nuair a bheidh an gníomhaire Windows ag rith ar an ríomhaire seo freisin agus cead aige orduithe a rith.",
   "bizOnlyHere": "Ní féidir le ríomhairí eile an Z9 seo a oscailt, agus ní féidir leis na gníomhairí orthu ceangal: ní fhreagraíonn sé ach ar an ríomhaire seo. Chun é sin a athrú, rith Z9-Setup ó GitHub agus roghnaigh “Server for the whole network”.",
   "bizUseServer": "D’fhoireann nó do chomhlacht, molaimid go láidir an tsuiteáil freastalaí ó GitHub, ar féidir léi rith mar sheirbhís, nó an leagan Docker.",
+  "storeMoveErrBig": "Bheadh an comhad aistrithe níos mó ná {mb} MB. Cóipeáil an fillteán sonraí de láimh, mar a mhínítear sa lámhleabhar.",
+  "setupMoveRestarting": "Tá Z9 ag tosú leis na sonraí aistrithe. D'fhéadfadh sé nóiméad a thógáil.",
   "kbBody": "Téacs an ailt",
   "edHeading": "Ceannteideal",
   "edCode": "Orduithe nó cód",

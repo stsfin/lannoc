@@ -7214,6 +7214,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Aktualizovať teraz“ sa tu zobrazí, keď v tomto počítači pobeží aj agent pre Windows a bude smieť spúšťať príkazy.",
   "bizOnlyHere": "Iné počítače tento Z9 neotvoria a agenti na nich sa nepripoja: odpovedá len na tomto počítači. Ak to chcete zmeniť, spustite Z9-Setup z GitHubu a vyberte “Server for the whole network”.",
   "bizUseServer": "Pre tím alebo firmu dôrazne odporúčame serverovú inštaláciu z GitHubu, ktorá môže bežať ako služba, alebo verziu pre Docker.",
+  "storeMoveErrBig": "Súbor na presun by bol väčší ako {mb} MB. Skopírujte priečinok s údajmi ručne podľa príručky.",
+  "setupMoveRestarting": "Z9 sa spúšťa s presunutými údajmi. Môže to trvať minútu.",
   "kbBody": "Text článku",
   "edHeading": "Nadpis",
   "edCode": "Príkazy alebo kód",

@@ -6380,6 +6380,8 @@
       "updServiceNoAgent": "當 Windows 代理程式也在這台電腦上執行並獲准執行命令時，此處會顯示「立即更新」。",
       "bizOnlyHere": "其他電腦無法開啟此 Z9，其上的代理程式也無法連線：它只在這台電腦上回應。若要變更，請執行 GitHub 上的 Z9-Setup 並選擇“Server for the whole network”。",
       "bizUseServer": "若供團隊或公司使用，我們強烈建議採用 GitHub 上可作為服務執行的伺服器安裝程式，或 Docker 版本。",
+  "storeMoveErrBig": "移轉檔案將超過 {mb} MB。請依照手冊說明手動複製資料資料夾。",
+  "setupMoveRestarting": "Z9 正在以移轉的資料啟動，可能需要一分鐘。",
   "kbBody": "文章內文",
   "edHeading": "標題",
   "edCode": "指令或程式碼",

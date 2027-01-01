@@ -7214,6 +7214,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "»Posodobi zdaj« se prikaže tukaj, ko se v tem računalniku izvaja tudi agent za Windows in sme izvajati ukaze.",
   "bizOnlyHere": "Drugi računalniki ne morejo odpreti tega Z9 in agenti na njih se ne morejo povezati: odgovarja samo na tem računalniku. Če želite to spremeniti, zaženite Z9-Setup z GitHuba in izberite “Server for the whole network”.",
   "bizUseServer": "Za ekipo ali podjetje močno priporočamo strežniško namestitev z GitHuba, ki lahko deluje kot storitev, ali različico za Docker.",
+  "storeMoveErrBig": "Datoteka za selitev bi bila večja od {mb} MB. Mapo s podatki kopirajte ročno, kot je opisano v priročniku.",
+  "setupMoveRestarting": "Z9 se zaganja s preseljenimi podatki. To lahko traja minuto.",
   "kbBody": "Besedilo članka",
   "edHeading": "Naslov razdelka",
   "edCode": "Ukazi ali koda",

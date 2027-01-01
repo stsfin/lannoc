@@ -6380,6 +6380,8 @@
       "updServiceNoAgent": "Windows ajanı da bu bilgisayarda çalıştığında ve komut çalıştırmasına izin verildiğinde burada \"Şimdi güncelle\" görünür.",
       "bizOnlyHere": "Diğer bilgisayarlar bu Z9'u açamaz ve üzerlerindeki ajanlar bağlanamaz: yalnızca bu bilgisayarda yanıt verir. Bunu değiştirmek için GitHub'daki Z9-Setup'ı çalıştırın ve “Server for the whole network” seçeneğini seçin.",
       "bizUseServer": "Bir ekip veya şirket için GitHub'daki, hizmet olarak çalışabilen sunucu kurulumunu veya Docker sürümünü önemle öneririz.",
+  "storeMoveErrBig": "Taşıma dosyası {mb} MB'tan büyük olurdu. Veri klasörünü kılavuzda anlatıldığı gibi elle kopyalayın.",
+  "setupMoveRestarting": "Z9 taşınan verilerle başlatılıyor. Bu bir dakika sürebilir.",
   "kbBody": "Makalenin metni",
   "edHeading": "Başlık",
   "edCode": "Komutlar veya kod",

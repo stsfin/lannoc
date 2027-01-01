@@ -7215,6 +7215,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Aġġorna Issa\" jidher hawn meta l-aġent tal-Windows ikun qed jaħdem ukoll fuq dan il-kompjuter u jkun jista' jħaddem kmandi.",
   "bizOnlyHere": "Kompjuters oħra ma jistgħux jiftħu dan iż-Z9, u l-aġenti fuqhom ma jistgħux jaqbdu: jirrispondi biss fuq dan il-kompjuter. Biex tibdel dan, ħaddem Z9-Setup minn GitHub u agħżel “Server for the whole network”.",
   "bizUseServer": "Għal tim jew kumpanija, nirrakkomandaw bil-qawwa l-installazzjoni tas-server minn GitHub, li tista’ taħdem bħala servizz, jew il-verżjoni Docker.",
+  "storeMoveErrBig": "Il-fajl tat-trasferiment ikun akbar minn {mb} MB. Ikkopja l-folder tad-data bl-idejn, kif jiddeskrivi l-manwal.",
+  "setupMoveRestarting": "Z9 qed jibda bid-data trasferita. Dan jista' jieħu minuta.",
   "kbBody": "It-test tal-artiklu",
   "edHeading": "Intestatura",
   "edCode": "Kmandi jew kodiċi",

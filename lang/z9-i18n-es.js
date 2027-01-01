@@ -7223,6 +7223,8 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "«Actualizar ahora» aparece aquí cuando el agente de Windows también se ejecuta en este equipo y puede ejecutar comandos.",
   "bizOnlyHere": "Otros equipos no pueden abrir este Z9 y los agentes instalados en ellos no pueden conectarse: solo responde en este equipo. Para cambiarlo, ejecuta Z9-Setup desde GitHub y elige “Server for the whole network”.",
   "bizUseServer": "Para un equipo de trabajo o una empresa, recomendamos encarecidamente la instalación de servidor de GitHub, que puede ejecutarse como servicio, o la versión de Docker.",
+  "storeMoveErrBig": "El archivo de traslado ocuparía más de {mb} MB. Copia la carpeta de datos a mano, como describe el manual.",
+  "setupMoveRestarting": "Z9 se está iniciando con los datos trasladados. Puede tardar un minuto.",
   "kbBody": "Texto del artículo",
   "edHeading": "Encabezado",
   "edCode": "Comandos o código",

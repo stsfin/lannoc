@@ -3,21 +3,27 @@ from __future__ import annotations
 
 import _paths  # noqa: F401
 import base64
+import io
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "packaging" / "windows") not in sys.path:
     sys.path.insert(0, str(ROOT / "packaging" / "windows"))
 
 import business_mode as bm  # noqa: E402
-from live_server import LiveServerCase  # noqa: E402
-from z9_backup_offsite import build_snapshot_archive, open_snapshot_archive  # noqa: E402
+import z9_server_move as move  # noqa: E402
 import z9_win_service  # noqa: E402
+from live_server import LiveServerCase  # noqa: E402
+from z9_account_pin import save_pin  # noqa: E402
+from z9_backup_offsite import encrypt_backup_bytes  # noqa: E402
 
 
 def _make_step_up(case: LiveServerCase) -> str:
@@ -26,6 +32,12 @@ def _make_step_up(case: LiveServerCase) -> str:
 
 
 class StoreMoveExportTests(LiveServerCase):
+    def setUp(self):
+        super().setUp()
+        store = mock.patch.dict(os.environ, {"Z9_STORE_APP": "1"})
+        store.start()
+        self.addCleanup(store.stop)
+
     def test_requires_auth_passphrase_and_step_up(self):
         # Unauthenticated
         st, _ = self.call("POST", "/api/store-app/move-export", {"passphrase": "move-secret-2027"}, token=False)
@@ -70,11 +82,13 @@ class StoreMoveExportTests(LiveServerCase):
         self.assertIn("z9-move-to-server-", disp)
         self.assertIn(".z9bak", disp)
 
-        bundle = open_snapshot_archive(raw, "Move-Secret-2027!")
-        ips = {n["ip"] for n in (bundle.get("topology") or {}).get("nodes") or []}
-        self.assertEqual(ips, {"192.0.2.10", "198.51.100.20"})
-        users = (bundle.get("accounts") or {}).get("users") or []
-        self.assertTrue(any(u.get("username") == "admin" for u in users))
+        found = move.put_aside(self.d, raw, "Move-Secret-2027!")
+        self.assertEqual((found["devices"], found["accounts"]), (2, 1))
+
+    def test_only_the_store_version_makes_one(self):
+        with mock.patch.dict(os.environ, {"Z9_STORE_APP": ""}):
+            st, _ = self.call("POST", "/api/store-app/move-export", {"passphrase": "Move-Secret-2027!"}, headers={"X-Z9-StepUp-Token": _make_step_up(self)})
+        self.assertEqual(st, 400)
 
     def test_setup_restore_refused_after_setup(self):
         st, _ = self.call(
@@ -89,120 +103,92 @@ class StoreMoveExportTests(LiveServerCase):
 class StoreMoveFirstSetupRestoreTests(LiveServerCase):
     first = None  # Start in first-setup mode (no accounts yet)
 
-    def _build_synthetic_move_file(self, passphrase: str) -> bytes:
-        with tempfile.TemporaryDirectory(prefix="z9_store_src_") as tmp:
-            src = Path(tmp)
-            old_env = os.environ.get("DATA_DIR")
-            try:
-                os.environ["DATA_DIR"] = str(src)
-                bm.forget_local_accounts()
-                bm.add_first_administrator({}, "storeadmin", "Store-Move-2027!")
-                (src / "settings.json").write_text(
-                    json.dumps({"siteName": "Synthetic Store Site", "security": {}}, indent=2),
-                    encoding="utf-8",
-                )
-                (src / "rmm_agents.json").write_text(
-                    json.dumps({"agents": {"ep-move-1": {"id": "ep-move-1", "hostname": "workstation-01", "ip": "203.0.113.15"}}}),
-                    encoding="utf-8",
-                )
-                topo = {
-                    "nodes": [
-                        {"id": "n-1", "name": "Store-Router", "ip": "192.0.2.42", "type": "router"},
-                        {"id": "n-2", "name": "Store-Switch", "ip": "198.51.100.42", "type": "switch"},
-                    ],
-                    "links": [{"source": "n-1", "target": "n-2"}],
-                }
-                _, blob = build_snapshot_archive(src, topo, passphrase=passphrase)
-                return blob
-            finally:
-                if old_env is None:
-                    os.environ.pop("DATA_DIR", None)
-                else:
-                    os.environ["DATA_DIR"] = old_env
-                bm.forget_local_accounts()
+    PASS = " Move-Archive-Pass-2027! "
 
-    def test_first_start_move_restore_end_to_end(self):
-        passphrase = "Move-Archive-Pass-2027!"
-        blob = self._build_synthetic_move_file(passphrase)
-        b64 = base64.b64encode(blob).decode("ascii")
-        setup_tok = (self.d / "setup-token.txt").read_text(encoding="utf-8").strip()
+    def _store(self) -> Path:
+        """The data folder of a synthetic Store version."""
+        tmp = tempfile.TemporaryDirectory(prefix="z9_store_src_")
+        self.addCleanup(tmp.cleanup)
+        src = Path(tmp.name)
+        with mock.patch.object(bm, "local_dir", lambda: src):
+            bm.add_first_administrator({}, "storeadmin", "Store-Move-2027!")
+        save_pin(src, "storeadmin", "482600")
+        some = {
+            "topology.json": {"nodes": [{"id": "n-1", "name": "Store-Router", "ip": "192.0.2.42"}, {"id": "n-2", "name": "Store-Switch", "ip": "198.51.100.42"}], "links": []},
+            "settings.json": {"siteName": "Synthetic Store Site", "security": {}},
+            "rmm_agents.json": {"agents": {"ep-move-1": {"id": "ep-move-1", "hostname": "workstation-01"}}},
+            "rmm_ed25519_key.json": {"private_hex": "a" * 64, "public_hex": "b" * 64},
+            "proxmox_hosts.json": {"hosts": ["synthetic"]},
+            "store-app.json": {"network": True}, "auth_sessions.json": {"old": 1},
+            "tls/tls_config.json": {"mode": "off"}, "backups/old.json": {"big": 1},
+        }
+        for name, data in some.items():
+            (src / name).parent.mkdir(exist_ok=True)
+            (src / name).write_text(json.dumps(data), encoding="utf-8")
+        (src / "z9.log").write_text("old", encoding="utf-8")
+        db = sqlite3.connect(src / "rmm_hot.db")
+        db.executescript("PRAGMA journal_mode=WAL; CREATE TABLE t (x); INSERT INTO t VALUES (7);")
+        self.addCleanup(db.close)
+        return src
 
-        # Negative: wrong setup token -> 401
-        st, _ = self.call(
-            "POST",
-            "/api/auth/setup-restore",
-            {"setupToken": "wrong-token", "data": b64, "passphrase": passphrase},
-            token=False,
-        )
-        self.assertEqual(st, 401)
-        self.sm._auth_throttle._state.clear()
+    def _load(self, blob: bytes, passphrase: str = PASS, token: str = "") -> tuple:
+        token = token or (self.d / "setup-token.txt").read_text(encoding="utf-8").strip()
+        return self.call("POST", "/api/auth/setup-restore", {"setupToken": token, "data": base64.b64encode(blob).decode(), "passphrase": passphrase}, token=False)
 
-        # Negative: empty file -> 400
-        st, body = self.call(
-            "POST",
-            "/api/auth/setup-restore",
-            {"setupToken": setup_tok, "data": "", "passphrase": passphrase},
-            token=False,
-        )
-        self.assertEqual(st, 400)
-        self.assertEqual(body.get("error_key"), "storeMoveErrNoFile")
+    def test_the_whole_folder_moves(self):  # after test_files_that_are_refused: the server of this class is set up by it
+        src = self._store()
+        blob = move.pack(src, (src / "topology.json", src / "settings.json"), self.PASS)
+        self.assertEqual(self._load(blob, token="wrong-token")[0], 401)
+        self.assertEqual(self._load(b"")[1]["error_key"], "storeMoveErrNoFile")
+        self.assertEqual(self._load(blob, "Wrong-Passphrase-999")[1]["error_key"], "offsiteErrOpen")
+        self.assertFalse((self.d / "move-in").exists())
 
-        # Negative: invalid base64 -> 400
-        st, _ = self.call(
-            "POST",
-            "/api/auth/setup-restore",
-            {"setupToken": setup_tok, "data": "!!!not-base64!!!", "passphrase": passphrase},
-            token=False,
-        )
-        self.assertEqual(st, 400)
+        with mock.patch("z9_admin_pin_routes.start_again") as again:
+            st, res = self._load(blob)
+        self.assertEqual((st, res.get("devices"), res.get("endpoints"), res.get("accounts")), (200, 2, 1, 1), res)
+        again.assert_called_once()
 
-        # Negative: wrong passphrase -> 400
-        st, _ = self.call(
-            "POST",
-            "/api/auth/setup-restore",
-            {"setupToken": setup_tok, "data": b64, "passphrase": "Wrong-Passphrase-999"},
-            token=False,
-        )
-        self.assertEqual(st, 400)
-        self.sm._auth_throttle._state.clear()
+        # What the next start does. A log that the old database left must not be written into the new one.
+        (self.d / "rmm_hot.db-wal").write_bytes(b"old")
+        main = (self.d / "topology.json", self.d / "settings.json")
+        self.assertTrue(move.take_in(self.d, main, ROOT))
+        self.assertFalse(move.take_in(self.d, main, ROOT))
+        for name in ("topology.json", "settings.json", "rmm_agents.json", "rmm_ed25519_key.json", "proxmox_hosts.json", "account_pins.json", "tls/tls_config.json"):
+            self.assertEqual((self.d / name).read_bytes(), (src / name).read_bytes(), name)
+        for name in ("store-app.json", "backups/old.json", "setup-token.txt", "move-in", "rmm_hot.db-wal"):
+            self.assertFalse((self.d / name).exists(), name)
+        db = sqlite3.connect(self.d / "rmm_hot.db")
+        self.assertEqual(db.execute("SELECT x FROM t").fetchone(), (7,))  # was only in the log of the database
+        db.close()
 
-        # Happy path: restore move file on first start
-        st, res = self.call(
-            "POST",
-            "/api/auth/setup-restore",
-            {"setupToken": setup_tok, "data": b64, "passphrase": passphrase},
-            token=False,
-        )
-        self.assertEqual(st, 200, res)
-        self.assertTrue(res.get("ok"))
-        self.assertEqual(res.get("devices"), 2)
-        self.assertEqual(res.get("endpoints"), 1)
-        self.assertEqual(res.get("accounts"), 1)
-        self.assertFalse((self.d / "setup-token.txt").exists())
-
-        # Second attempt is refused with 409 because setup is now complete
-        st, _ = self.call(
-            "POST",
-            "/api/auth/setup-restore",
-            {"setupToken": setup_tok, "data": b64, "passphrase": passphrase},
-            token=False,
-        )
-        self.assertEqual(st, 409)
-
-        # Sign in with the moved administrator account and verify topology
-        st, login = self.call(
-            "POST",
-            "/api/v34/business/login",
-            {"username": "storeadmin", "password": "Store-Move-2027!"},
-            token=False,
-        )
+        st, login = self.call("POST", "/api/v34/business/login", {"username": "storeadmin", "password": "Store-Move-2027!"}, token=False)
         self.assertEqual(st, 200, login)
-        new_tok = login["token"]
+        self.assertEqual(self._load(blob, token="x")[0], 409)
 
-        st, topo = self.call("GET", "/api/topology", headers={"X-Z9-Token": new_tok}, token=False)
-        self.assertEqual(st, 200, topo)
-        ips = {n["ip"] for n in topo.get("nodes") or []}
-        self.assertEqual(ips, {"192.0.2.42", "198.51.100.42"})
+    def _packed(self, files: dict[str, bytes]) -> bytes:
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as zf:
+            for name, data in files.items():
+                zf.writestr(name, data)
+        return encrypt_backup_bytes(out.getvalue(), self.PASS)
+
+    def test_files_that_are_refused(self):
+        src = self._store()
+        topo, accounts = (src / "topology.json").read_bytes(), bm.local_accounts_file(src)
+        for bad in ("../evil.json", "/evil.json", "C:/evil.json", "a/../../evil.json", "move-in/x.json", "setup-token.txt"):
+            st, res = self._load(self._packed({"topology.json": topo, "accounts.db": accounts, bad: b"{}"}))
+            self.assertEqual((st, res.get("error_key")), (400, "standbyErrHaFile"), bad)
+        for files, key in (({"topology.json": topo}, "storeMoveErrNoAccounts"), ({"topology.json": topo, "accounts.db": b"no database"}, "storeMoveErrNoAccounts"),
+                           ({"topology.json": b"[]", "accounts.db": accounts}, "standbyErrHaFile"), ({"accounts.db": accounts}, "standbyErrHaFile")):
+            self.assertEqual(self._load(self._packed(files))[1].get("error_key"), key, list(files))
+        self.assertEqual(self._load(encrypt_backup_bytes(b"no zip", self.PASS))[1].get("error_key"), "standbyErrHaFile")
+        self.assertEqual([p.name for p in self.d.glob("move-in*")], [])
+
+    def test_too_much_data_is_said(self):
+        src = self._store()
+        with mock.patch.object(move, "MAX_FILE", 100), self.assertRaises(move.KeyedError) as said:
+            move.pack(src, (src / "topology.json", src / "settings.json"), self.PASS)
+        self.assertEqual(said.exception.refusal()["error_key"], "storeMoveErrBig")
 
 
 class StoreSameComputerCopyTests(unittest.TestCase):

@@ -91,7 +91,7 @@ end;
 function StoreData: String;
 begin
   Result := ExpandConstant('{param:STOREDATA|}');
-  if Result = '' then Result := ExpandConstant('{userprofile}\Z9 Control Center');
+  if Result = '' then Result := GetEnv('USERPROFILE') + '\Z9 Control Center';
 end;
 
 function HasStoreData: Boolean;
@@ -135,7 +135,7 @@ begin
   StoreCopyPage := CreateInputOptionPage(WherePage.ID, 'Microsoft Store data found',
     'Move your existing Z9 Control Center data to the new server.',
     'This installer found a map from the Microsoft Store version in:' + #13#10 + StoreData + #13#10 + #13#10
-    + 'Copying it brings your map, accounts, settings and endpoints to the server. Your Store data folder stays untouched as a backup.',
+    + 'Quit the Store version first. Copying brings your map, accounts, settings and endpoints to the server. Your Store data folder stays untouched as a backup.',
     False, False);
   StoreCopyPage.Add('Copy map, accounts and settings from the Microsoft Store version');
   StoreCopyPage.Values[0] := True;

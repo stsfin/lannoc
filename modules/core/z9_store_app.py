@@ -8,13 +8,17 @@ from __future__ import annotations
 import os
 import socket
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
 import z9_windows_network
-from z9_common import KeyedError, read_json, url_host, write_json
+from z9_common import KeyedError, append_audit, read_json, url_host, write_json
 from z9_http_server import OwnPortHTTPServer
 from z9_listen import ANYONE
+from z9_msp_fleet_data import customer_scope
+from z9_rmm_endpoint_tools import confirmed_actor
+from z9_server_move import pack
 from z9_windows_startup import startup
 
 HERE = "127.0.0.1"
@@ -105,26 +109,23 @@ def _route_save(req: Any) -> None:
 
 
 def _route_move_export(req: Any) -> None:
-    """Export one encrypted move file (.z9bak) with map, accounts, settings, endpoints and keys for a new server's first start."""
-    from z9_backup_offsite import build_snapshot_archive
-    from z9_common import append_audit
-    from z9_msp_fleet_data import customer_scope
-    from z9_rmm_endpoint_tools import confirmed_actor
+    """The file that takes this Z9 to another server, see z9_server_move.py."""
     if customer_scope(req) is not None or not req.is_admin():
         req.send(403, {"ok": False, "error_key": "standbyErrAdmin", "error": "The copy holds everything: only an administrator who sees every customer can take or load it."})
         return
     body = req.body()
-    passphrase = str(body.get("passphrase") or "").strip()
+    if not is_store_app():
+        raise ValueError("Only the Microsoft Store version has these settings")
+    passphrase = str(body.get("passphrase") or "")
     if len(passphrase) < 8:
         raise KeyedError("storeMoveErrPass", "Choose a passphrase of at least 8 characters to protect the move file.", {"n": 8})
     actor = confirmed_actor(req, body)
     if not actor:
         return
-    fname, blob = build_snapshot_archive(req.data_dir, req.topology(), passphrase=passphrase)
-    stem = fname.removeprefix("z9-backup-").removeprefix("lannoc-backup-").removesuffix(".z9-backup.enc").removesuffix(".enc")
-    move_name = f"z9-move-to-server-{stem}.z9bak"
-    append_audit(req.data_dir, "server_move_exported", actor=actor, detail=f"{move_name} ({len(blob)} bytes)")
-    req.send_bytes(200, "application/octet-stream", blob, {"Content-Disposition": f'attachment; filename="{move_name}"'})
+    blob = pack(req.data_dir, req.service("primary_paths"), passphrase)
+    name = f"z9-move-to-server-{time.strftime('%Y%m%d-%H%M%S')}.z9bak"
+    append_audit(req.data_dir, "server_move_exported", actor=actor, detail=f"{name} ({len(blob)} bytes)")
+    req.send_bytes(200, "application/octet-stream", blob, {"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 ROUTES = [

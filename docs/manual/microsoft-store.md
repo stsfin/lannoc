@@ -55,18 +55,23 @@ Open *Settings → Security & API → Microsoft Store App* and click **Move to a
 ### On another computer, Linux or Docker
 
 1. In the Store version, open *Settings → Security & API → Microsoft Store App → Move to a server…*.
-2. Under **On another computer**, enter a passphrase (at least 8 characters) and confirm with your PIN or password. Z9 downloads a single encrypted `.z9bak` move file containing your map, accounts, settings, endpoints, tickets, knowledge base, pictures and secret keys.
-3. Start the new Z9 server (Windows service, Linux or Docker) and open its first-start page.
-4. Click **Moving from another Z9?** to switch from creating a new account to loading your move file, choose the `.z9bak` file, enter the passphrase and the server's one-time setup token, and restore.
-5. Sign in with your moved administrator account.
+2. Under **On another computer**, enter a passphrase of at least 8 characters and confirm with your PIN or password. Z9 downloads one encrypted `.z9bak` file with its whole data folder: map, accounts and PINs, settings, endpoints, tickets, articles, pictures, certificates and keys. Left out are sessions, logs, older backups and the two switches of the Store version.
+3. Quit the Store version, so that two servers don't read the same mailbox or send the same alerts.
+4. Start the new Z9 server (Windows service, Linux or Docker) and open its first-start page.
+5. Click **Moving from another Z9?**, choose the file, and enter its passphrase and the setup token of the new server.
+6. Z9 starts again with the moved data. This can take a minute. Then sign in with your old account.
+
+The new server needs the same version as the Store version, or a newer one. Only a server without an account takes the file.
+
+The file can have 90 MB at most. With more data, quit Z9 on both computers and copy the content of `%USERPROFILE%\Z9 Control Center` into the data folder of the new server.
 
 ### What is left to do afterwards
 
-- Point existing RMM agents and paired phones to the new server address.
+- Point existing RMM agents and paired phones to the new server address. The agents keep trusting Z9, because its signing key moves along.
 - Check that your map, accounts and endpoints work on the new server.
 - Uninstall the Microsoft Store version under *Windows settings → Apps* so nobody opens the old copy by mistake.
 
-*Note*: The move-file export and first-start restore are covered by automated server tests; running the Windows installer copy step against a live Microsoft Store installation has not yet been tested end-to-end on real Windows hardware.
+Neither way has been tried with a real Microsoft Store installation yet. Both are tested with synthetic data.
 
 ## Uninstalling
 

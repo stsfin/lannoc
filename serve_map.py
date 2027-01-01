@@ -383,9 +383,12 @@ def _detect_build_meta() -> tuple[str, str]:
 
 
 APP_BUILD_BRANCH, APP_BUILD_SHA = _detect_build_meta()
+import z9_server_move as _server_move  # noqa: E402
+
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
+_server_move.take_in(DATA_DIR, (TOPOLOGY_PATH, SETTINGS_PATH), APP_DIR)  # before anything reads them
 SEED_TOPOLOGY_PATH = APP_DIR / "topology.seed.json"
 # Synthetic demo data (the demo map now, interactive feature demos later). Never real networks.
 DEMO_DIR = APP_DIR / "modules" / "demo"
@@ -5804,7 +5807,8 @@ class Z9Handler(BaseHTTPRequestHandler):
     def _read_json_body(self, allow_empty: bool = True) -> Any:
         length = int(self.headers.get("Content-Length", "0") or "0")
         path_only = (self.path or "").split("?", 1)[0]
-        max_len = 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") \
+        max_len = 128 * 1024 * 1024 if path_only == "/api/auth/setup-restore" \
+            else 64 * 1024 * 1024 if path_only in ("/api/v63/ha/sync-snapshot", "/api/v63/ha/push-receive") \
             else 32 * 1024 * 1024 if path_only in ("/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/reply", "/api/v60/wiki/save") else 16 * 1024 * 1024  # files and pictures
         if length < 0 or length > max_len:
             raise ValueError("Invalid Content-Length")

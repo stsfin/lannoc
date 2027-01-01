@@ -331,9 +331,10 @@
             const s = String(fr.result || "");
             resolve(s.includes(",") ? s.split(",", 2)[1] : s);
           };
-          fr.onerror = () => reject(new Error("Could not read file."));
+          fr.onerror = () => reject(fr.error);
           fr.readAsDataURL(file);
-        });
+        }).catch(() => "");
+        if (!data) { btn.disabled = false; return wrong("setup-move-file", "storeMoveErrNoFile"); }
         const resp = await fetch("/api/auth/setup-restore", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -355,6 +356,14 @@
           endpoints: res.endpoints ?? 0,
           accounts: res.accounts ?? 0,
         });
+        show("", "setupMoveRestarting");
+        // Z9 starts again with the moved data. If it then answers only at another address (HTTPS), the button comes after a while.
+        for (let i = 0; i < 45; i++) {
+          await new Promise((r) => setTimeout(r, 2000));
+          const now = await fetch("/api/auth/status", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+          if (now && now.setupRequired === false) break;
+        }
+        show("", "");
         $("setup-move-done").hidden = false;
       } catch (err) {
         show("err", "setupErrNoServer");

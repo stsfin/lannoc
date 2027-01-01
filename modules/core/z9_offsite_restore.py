@@ -57,63 +57,6 @@ def _with_own_key(data_dir: Path, data: Any, old_key: str) -> Any:
         return change(data)
 
 
-def apply_snapshot_bundle(req: Any, bundle: dict[str, Any], *, restore_settings: bool = True, restore_endpoints: bool = True) -> list[str]:
-    """Restore map, settings, accounts, endpoints, extra state files, and images from a validated snapshot bundle."""
-    settings = bundle["files"].get("settings.json")
-    settings = settings if isinstance(settings, dict) else None
-    agents = bundle["files"].get("rmm_agents.json")
-    agents = agents if isinstance(agents, dict) and isinstance(agents.get("agents"), dict) else None
-    images = bundle.get("images") if isinstance(bundle.get("images"), dict) else {}
-    files, done = {"topology.json": bundle["topology"]}, ["map"]
-    if restore_settings and settings is not None:
-        req.service("update_and_apply_settings")(lambda cur: put_settings_back(cur, settings))
-        done.append("settings")
-    if restore_endpoints and agents is not None:
-        files["rmm_agents.json"] = agents
-        done.append("endpoints")
-    skeys = bundle.get("secret_keys") if isinstance(bundle.get("secret_keys"), dict) else {}
-    extra = {n: _with_own_key(req.data_dir, bundle["files"][n], str(skeys.get(KEY_FILENAME) or ""))
-             for n in _EXTRA_STATE_FILES if n in bundle["files"] and (n in _WITH_THE_MAP or restore_endpoints)}
-    if "rmm_agents.json" in files:
-        files["rmm_agents.json"] = _with_own_key(req.data_dir, agents, str(skeys.get(KEY_FILENAME) or ""))
-    if "v57_enterprise.json" in extra:
-        files["v57_enterprise.json"] = extra.pop("v57_enterprise.json")
-        done.append("v57_enterprise")
-    load_into(req, {"files": files})
-    if restore_settings and bundle.get("accounts") and load_accounts(req, bundle["accounts"]):
-        done.append("accounts")
-    for fname, data in extra.items():
-        if fname == "laps_escrow_v30.json":  # the passwords changed since the backup must not be replaced by older ones
-            from z9_laps import restore_laps_escrow
-            if restore_laps_escrow(req.data_dir, data, str(skeys.get("laps_master.key") or "")):
-                done.append("laps_escrow_v30")
-            continue
-        if fname == "z9_psa_ext.json" and skeys.get(_PSA_KEY):  # only this file is encrypted with it: they belong together
-            _write_key(Path(req.data_dir) / _PSA_KEY, str(skeys[_PSA_KEY]))
-        write_json(req.data_dir / fname, data)
-        done.append(fname.removesuffix(".json"))
-    pictures = bundle.get("ticket_pictures") if "v57_enterprise.json" in files and isinstance(bundle.get("ticket_pictures"), dict) else {}
-    articles = bundle.get("wiki_images") if "runbook_wiki.json" in extra and isinstance(bundle.get("wiki_images"), dict) else {}
-    for folder, some in (("images", images), ("ticket_pictures", pictures), ("wiki_images", articles)):
-        if not some:
-            continue
-        img_dir = Path(req.data_dir) / folder
-        img_dir.mkdir(parents=True, exist_ok=True)
-        restored_imgs = 0
-        for name, b64 in some.items():
-            clean = Path(str(name)).name
-            if not clean or clean != name or clean.startswith("."):
-                continue
-            try:
-                (img_dir / clean).write_bytes(base64.b64decode(str(b64), validate=True))
-                restored_imgs += 1
-            except (OSError, ValueError) as exc:
-                print(f"[offsite restore] image not restored: {clean}: {exc}", file=sys.stderr, flush=True)
-        if restored_imgs:
-            done.append(f"{folder}({restored_imgs})")
-    return done
-
-
 def _route_restore(req: Any) -> None:
     body = req.body()
     if customer_scope(req) is not None or not req.is_admin():
@@ -148,7 +91,53 @@ def _route_restore(req: Any) -> None:
     actor = confirmed_actor(req, body)
     if not actor:
         return
-    done = apply_snapshot_bundle(req, bundle, restore_settings=bool(body.get("settings")), restore_endpoints=bool(body.get("endpoints")))
+    files, done = {"topology.json": bundle["topology"]}, ["map"]
+    if body.get("settings") and settings is not None:
+        req.service("update_and_apply_settings")(lambda cur: put_settings_back(cur, settings))
+        done.append("settings")
+    if body.get("endpoints") and agents is not None:
+        files["rmm_agents.json"] = agents
+        done.append("endpoints")
+    skeys = bundle.get("secret_keys") if isinstance(bundle.get("secret_keys"), dict) else {}
+    extra = {n: _with_own_key(req.data_dir, bundle["files"][n], str(skeys.get(KEY_FILENAME) or ""))
+             for n in _EXTRA_STATE_FILES if n in bundle["files"] and (n in _WITH_THE_MAP or body.get("endpoints"))}
+    if "rmm_agents.json" in files:
+        files["rmm_agents.json"] = _with_own_key(req.data_dir, agents, str(skeys.get(KEY_FILENAME) or ""))
+    if "v57_enterprise.json" in extra:
+        files["v57_enterprise.json"] = extra.pop("v57_enterprise.json")
+        done.append("v57_enterprise")
+    load_into(req, {"files": files})
+    if body.get("settings") and bundle.get("accounts") and load_accounts(req, bundle["accounts"]):
+        done.append("accounts")
+    for fname, data in extra.items():
+        if fname == "laps_escrow_v30.json":  # the passwords changed since the backup must not be replaced by older ones
+            from z9_laps import restore_laps_escrow
+            if restore_laps_escrow(req.data_dir, data, str(skeys.get("laps_master.key") or "")):
+                done.append("laps_escrow_v30")
+            continue
+        if fname == "z9_psa_ext.json" and skeys.get(_PSA_KEY):  # only this file is encrypted with it: they belong together
+            _write_key(Path(req.data_dir) / _PSA_KEY, str(skeys[_PSA_KEY]))
+        write_json(req.data_dir / fname, data)
+        done.append(fname.removesuffix(".json"))
+    pictures = bundle.get("ticket_pictures") if "v57_enterprise.json" in files and isinstance(bundle.get("ticket_pictures"), dict) else {}
+    articles = bundle.get("wiki_images") if "runbook_wiki.json" in extra and isinstance(bundle.get("wiki_images"), dict) else {}
+    for folder, some in (("images", images), ("ticket_pictures", pictures), ("wiki_images", articles)):
+        if not some:
+            continue
+        img_dir = Path(req.data_dir) / folder
+        img_dir.mkdir(parents=True, exist_ok=True)
+        restored_imgs = 0
+        for name, b64 in some.items():
+            clean = Path(str(name)).name
+            if not clean or clean != name or clean.startswith("."):
+                continue
+            try:
+                (img_dir / clean).write_bytes(base64.b64decode(str(b64), validate=True))
+                restored_imgs += 1
+            except (OSError, ValueError) as exc:
+                print(f"[offsite restore] image not restored: {clean}: {exc}", file=sys.stderr, flush=True)
+        if restored_imgs:
+            done.append(f"{folder}({restored_imgs})")
     append_audit(req.data_dir, "offsite_backup_restored", actor=actor, detail=", ".join(done))
     req.send(200, {"ok": True, "restored": done})
 

@@ -2344,7 +2344,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/store-app` | `always` | `read` | Sign-in | Get |
 | `POST` | `/api/store-app` | `always` | `settings` | Administrator | Save |
-| `POST` | `/api/store-app/move-export` | `always` | `settings` | Administrator; confirmation | Export one encrypted move file (.z9bak) with map, accounts, settings, endpoints and keys for a new server's first start. |
+| `POST` | `/api/store-app/move-export` | `always` | `settings` | Administrator; confirmation | The file that takes this Z9 to another server, see z9_server_move.py. |
 
 ## `z9_storm_watch` (2)
 

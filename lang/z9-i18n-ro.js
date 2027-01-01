@@ -6380,6 +6380,8 @@
       "updServiceNoAgent": "„Actualizează acum” apare aici când agentul Windows rulează și el pe acest computer și are voie să execute comenzi.",
       "bizOnlyHere": "Alte computere nu pot deschide acest Z9, iar agenții de pe ele nu se pot conecta: răspunde doar pe acest computer. Pentru a schimba acest lucru, rulați Z9-Setup de pe GitHub și alegeți “Server for the whole network”.",
       "bizUseServer": "Pentru o echipă sau o firmă, recomandăm insistent instalarea pentru server de pe GitHub, care poate rula ca serviciu, sau versiunea Docker.",
+  "storeMoveErrBig": "Fișierul de mutare ar depăși {mb} MB. Copiați manual folderul de date, așa cum descrie manualul.",
+  "setupMoveRestarting": "Z9 pornește cu datele mutate. Poate dura un minut.",
   "kbBody": "Textul articolului",
   "edHeading": "Titlu de secțiune",
   "edCode": "Comenzi sau cod",
