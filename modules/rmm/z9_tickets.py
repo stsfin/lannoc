@@ -147,6 +147,7 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         "requester_email": str(body.get("requester_email") or "").strip().lower()[:254],
         "mail_ids": [str(x)[:300] for x in body.get("mail_ids") or []][-30:] if isinstance(body.get("mail_ids"), list) else [],
         "notes": [],
+        **({"no_mail": True} if body.get("no_mail") is True else {}),  # Z9 tells this customer nothing by itself
         "created_by": actor,
         "created_at": now_dt.isoformat(),
         "updated_at": now_dt.isoformat(),
@@ -206,6 +207,8 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
             target["site"] = str(body["site"] or "").strip()[:80]
         if "requester_email" in body:
             target["requester_email"] = str(body["requester_email"] or "").strip().lower()[:254]
+        if "no_mail" in body:
+            target["no_mail"] = body["no_mail"] is True
         if "assignee" in body:
             target["assignee"] = str(body["assignee"] or "").strip()[:80]
         if "title" in body and str(body["title"]).strip():

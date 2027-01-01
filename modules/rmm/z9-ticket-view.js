@@ -64,6 +64,7 @@
           ${tk.customer_name && !tk.customer_id ? `<div class="hint" data-i18n-skip style="margin:-6px 0 0">${esc(tk.customer_name)}</div>` : ""}
           ${field(t("commonSite", "Site"), select("site", Desk.siteOptions(tk.customer_id, tk.site || "")))}
           ${field(t("tktRequester", "E-mail address of the customer"), `<input type="email" data-field="requester_email" maxlength="254" value="${esc(tk.requester_email || "")}" />`)}
+          ${Desk.quiet.side(tk)}
           ${tk.agent_id || tk.hostname ? fact(t("commonRmmColEndpoint", "Endpoint"), tk.agent_id ? `<button type="button" class="btn xs" data-agent="${esc(tk.agent_id)}" data-i18n-skip>${ico("monitor", 12)} ${esc(tk.hostname || tk.agent_id)}</button>` : esc(tk.hostname)) : ""}
           ${fact(t("tktVia", "How it came in"), `<span style="display:inline-flex;gap:5px;align-items:center">${ico(way[0], 13)}${esc(way[1])}</span>`)}
           ${fact(t("tktLast", "Last contact"), esc(when(tk.last_contact_at)))}
@@ -137,6 +138,7 @@
     }));
     Desk.people.bind(box, text, d);
     Desk.pending.bind(box, tk, d);
+    Desk.quiet.bind(box, tk);
     Desk.tags.bind(box, tk, d);
     Desk.checklist.bind(box, tk, d);
     Desk.links.bind(box, tk, d);

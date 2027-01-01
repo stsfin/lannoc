@@ -4,7 +4,13 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **Own Texts for E-mails to Customers**: change what Z9 writes when a ticket is opened or completed, under *Settings → Email*, with the number, the title and the customer's name filled in. See [the manual](docs/manual/tickets-by-email.md#texts-of-the-e-mails-to-customers).
+- **Ticket Number After a Call**: Z9 can also send the customer the number when a technician enters the ticket. It is off until you turn it on.
+- **Tickets Without Notifications**: a checkbox on a new ticket, and later at its side, keeps Z9 from sending the customer anything by itself.
+
 ### Fixed
+- **Language of the Last E-mail**: the e-mail about a completed ticket went out in the language of the server. It now has the language of the customer, like the one with the ticket number.
 - **Sign-In Page Stayed on "Loading…"**: if the browser did not load the page anew after the sign-in, the sign-in page stayed in front. After 2.5 seconds Z9 now goes on without the reload.
 - **Map on Small Screens**: at 1280 × 800 the buttons at the bottom of the map lay on each other and on the devices. They now move out of each other's way, and only two links between floors are shown, with the rest behind a button.
 - **Arabic and Urdu**: in the side menu the icons lay on the names, and the arrows of closed groups pointed the wrong way.

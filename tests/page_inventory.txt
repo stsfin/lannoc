@@ -56,6 +56,7 @@ api /api/mail/settings
 api /api/mail/test
 api /api/mail/tickets
 api /api/mail/tickets/check
+api /api/mail/tickets/texts
 api /api/map/mobile-devices
 api /api/mcp/config
 api /api/network-devices
@@ -1821,6 +1822,7 @@ id settings-scanner-card
 id settings-snmp-card
 id settings-speedtest-card
 id settings-ssh-devices-card
+id settings-ticket-texts-card
 id settings-ticket-writing-card
 id settings-topo-backups-card
 id settings-truenas-card

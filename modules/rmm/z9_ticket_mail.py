@@ -24,8 +24,9 @@ from z9_mail_sender import SERVICE, mail_ready, send_report_email
 from z9_page_text import fmt_text, resolve_report_lang
 from z9_report_files import number_or
 from z9_rmm_customers import list_customers
+from z9_ticket_mail_texts import text_for
 from z9_ticket_signature import signed
-from z9_tickets import _ticket_owner, _ticket_scope, create_ticket, final_ticket, list_tickets, update_ticket
+from z9_tickets import _ticket_owner, _ticket_scope, create_ticket, final_ticket, list_tickets, update_ticket, way_in
 
 _ADDRESS = re.compile(r"[^@\s<>\",;:()]+@[^@\s<>\",;:()]+\.[^@\s<>\",;:()]+")
 # Everybody can have an address there: the same domain does not mean the same company.
@@ -139,8 +140,7 @@ def take(data_dir: Path | str, settings: dict[str, Any], raw: bytes) -> str:
         "customer_name": (customer or {}).get("name") or got["name"] or sender,
     }, actor=f"mail:{sender}")
     if made.get("ok") and cfg.get("confirm") and not got["automatic"] and mail_ready(mail):
-        text = fmt_text(lang, "tktMailGotIt", "We have received your message. Its number is {id}. To add something, reply to this e-mail.", id=made["ticket"]["id"])
-        _mail_ticket(data_dir, settings, made["ticket"], sender, text, auto=True, answers=got["id"])
+        _mail_ticket(data_dir, settings, made["ticket"], sender, text_for(data_dir, settings, "received", made["ticket"]), auto=True, answers=got["id"])
     return "ticket"
 
 
@@ -215,25 +215,36 @@ def maybe_check(data_dir: Path | str, settings: dict[str, Any], log: Callable[[s
 
 
 # --- out ------------------------------------------------------------------------------------------------------------------------
+def _for_technicians(ticket: dict[str, Any]) -> str:
+    facts = [str(ticket.get(k) or "") for k in ("customer_name", "site", "hostname", "requester_email", "priority")]
+    return "\n".join([" · ".join(dict.fromkeys(x for x in facts if x)), "", str(ticket.get("description") or "")])
+
+
+def _customer_hears(cfg: dict[str, Any], event: str, ticket: dict[str, Any]) -> str:
+    """Which text goes to the customer now, or ""."""
+    if not ticket.get("requester_email") or ticket.get("no_mail"):
+        return ""
+    if event == "created":  # by a technician. A customer who wrote gets theirs in take()
+        return "logged" if cfg.get("tellLogged") and way_in(ticket.get("source")) in ("phone", "call", "person") else ""
+    return "done" if cfg.get("tellDone") and ticket.get("close_reason") not in ("spam", "duplicate") else ""
+
+
 def tell(data_dir: Path | str, read_settings: Callable[[], dict[str, Any]], event: str, ticket: dict[str, Any], log: Callable[[str], Any]) -> None:
-    """Called by the ticket desk: a new ticket goes to the technicians, a finished one to whoever asked. Sends in the background."""
+    """Called by the ticket desk: a new ticket goes to the technicians, and the customer hears of a new or a finished one. In the background."""
     def _run() -> None:
         try:
             settings = read_settings()
             cfg = _config(settings)
-            tell_done = cfg.get("tellDone") and ticket.get("close_reason") not in ("spam", "duplicate")
-            to = str(cfg.get("notify") or "") if event == "created" else str(ticket.get("requester_email") or "") if tell_done else ""
-            if not to or not mail_ready(account(settings)):
+            if not mail_ready(account(settings)):
                 return
-            lang = resolve_report_lang(settings)
-            if event == "created":
-                facts = [str(ticket.get(k) or "") for k in ("customer_name", "site", "hostname", "requester_email", "priority")]
-                text = "\n".join([" · ".join(dict.fromkeys(x for x in facts if x)), "", str(ticket.get("description") or "")])
-            else:
-                text = fmt_text(lang, "tktMailDone", "Your request {id} has been completed. If something is still missing, reply to this e-mail.", id=ticket["id"])
-            res = _mail_ticket(data_dir, settings, ticket, to, text, auto=True)
-            if not res.get("ok"):
-                log(f"E-mail about {ticket['id']} could not be sent: {res.get('error')}")
+            mails = [(str(cfg["notify"]), _for_technicians(ticket))] if event == "created" and cfg.get("notify") else []
+            kind = _customer_hears(cfg, event, ticket)
+            if kind:
+                mails.append((str(ticket["requester_email"]), text_for(data_dir, settings, kind, ticket)))
+            for to, text in mails:
+                res = _mail_ticket(data_dir, settings, ticket, to, text, auto=True)
+                if not res.get("ok"):
+                    log(f"E-mail about {ticket['id']} could not be sent: {res.get('error')}")
         except Exception as exc:
             log(f"E-mail about a ticket could not be sent: {exc}")
 
@@ -276,7 +287,7 @@ def _route_settings(req: Any) -> None:
         "ok": True,
         "tickets": {
             "enabled": bool(cfg.get("enabled")), "who": "known" if cfg.get("who") == "known" else "all", "confirm": bool(cfg.get("confirm", True)),
-            "tellDone": bool(cfg.get("tellDone")), "notify": str(cfg.get("notify") or ""), "imapHost": str(cfg.get("imapHost") or ""),
+            "tellLogged": bool(cfg.get("tellLogged")), "tellDone": bool(cfg.get("tellDone")), "notify": str(cfg.get("notify") or ""), "imapHost": str(cfg.get("imapHost") or ""),
             "imapPort": number_or(cfg.get("imapPort"), 993), "imapUser": str(cfg.get("imapUser") or ""), "hasPassword": bool(cfg.get("imapPassword")),
         },
         "service": SERVICE.get(provider, ""), "mayRead": can_read(mail), "ready": mail_ready(mail),
@@ -309,7 +320,7 @@ def _route_settings_save(req: Any) -> None:
             raise KeyedError("tktMailErrImap", "Enter the IMAP server, the user name and the password of the mailbox.")
         cur["ticketMail"] = {
             "enabled": body.get("enabled") is True, "who": "known" if body.get("who") == "known" else "all", "confirm": body.get("confirm") is True,
-            "tellDone": body.get("tellDone") is True, "notify": ", ".join(x for x in notify if x), "imapHost": host, "imapPort": port, "imapUser": user, "imapPassword": password,
+            "tellLogged": body.get("tellLogged") is True, "tellDone": body.get("tellDone") is True, "notify": ", ".join(x for x in notify if x), "imapHost": host, "imapPort": port, "imapUser": user, "imapPassword": password,
         }
 
     req.update_settings(_mut)

@@ -25,6 +25,7 @@ GET /api/images/*
 GET /api/mac-lookup
 GET /api/mail/settings
 GET /api/mail/tickets
+GET /api/mail/tickets/texts
 GET /api/map/mobile-devices
 GET /api/mcp
 GET /api/mcp/config
@@ -493,6 +494,7 @@ POST /api/mail/settings
 POST /api/mail/test
 POST /api/mail/tickets
 POST /api/mail/tickets/check
+POST /api/mail/tickets/texts
 POST /api/map/mobile-devices
 POST /api/mcp
 POST /api/mcp/config

@@ -577,6 +577,7 @@ import z9_ticket_dashboard as _z9_ticket_dashboard_mod  # noqa: E402
 import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
+import z9_ticket_mail_texts as _z9_ticket_mail_texts_mod  # noqa: E402
 import z9_alert_routes as _z9_alert_routes_mod  # noqa: E402
 import z9_asus_sync as _z9_asus_sync_mod  # noqa: E402
 import z9_network_devices as _z9_network_devices_mod  # noqa: E402
@@ -992,6 +993,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ticket_tags_mod,
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
+    _z9_ticket_mail_texts_mod,
     _z9_ticket_ai_mod,
     _z9_ticket_ai_own_mod,
     _z9_ticket_ai_wiki_mod,
@@ -1439,6 +1441,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/mail/test",
     "/api/mail/tickets",
     "/api/mail/tickets/check",
+    "/api/mail/tickets/texts",
     "/api/reports/settings",
     "/api/reports/send",
     "/api/mac-cache/clear",

@@ -46,7 +46,19 @@ From then on Z9 looks into the inbox every minute. Use a mailbox of its own for 
 | *Who may open tickets* | Everybody, or only customers whose address or domain is saved |
 | *Notify these addresses of new tickets* | Technicians get an e-mail about each new ticket. If they reply to it, the reply becomes a note and does not go to the customer |
 | *Send the customer the ticket number* | A short confirmation for each new ticket |
+| *Also when a technician enters the ticket* | For tickets with *They called*, *We called* or *In person*, if they have an e-mail address |
 | *Tell the customer when the ticket is completed* | A short e-mail when the ticket is set to *Resolved* or *Closed*. Not when it is closed as spam or as a duplicate |
+
+### Texts of the e-mails to customers
+
+On the card *Texts of the E-mails to Customers* you can change what Z9 writes by itself: when an e-mail opens a ticket, when a technician enters one, and when a ticket is completed.
+
+- Put the cursor where you want the number, the title or the customer's name, and press its button. Z9 fills them in. If it knows no name, it leaves it out: *Hello {name},* becomes *Hello,*.
+- *Preview* shows the e-mail with a sample ticket.
+- *Text of Z9* brings the original text back. Press *Save* afterwards.
+- As long as you don't change a text, each customer gets it in their own language. Your own text goes to everybody as you wrote it.
+
+For a single ticket, tick *Don't send notifications to the customer* when you enter it, or later at its side. Z9 then sends neither the number nor the e-mail at the end. Answers that you send yourself still go out.
 
 ### What is left out
 
@@ -88,6 +100,7 @@ The text of the ticket goes to the AI server that you have set up. For *pages th
 | Tickets | `v57_enterprise.json` |
 | Summaries | `ticket_ai.json` |
 | Your own writing tools | `settings.json` (`ticketWriting`) |
+| Your own texts of the e-mails to customers | `settings.json` (`ticketMailTexts`) |
 
 ## Permissions
 

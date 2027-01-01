@@ -144,6 +144,7 @@ Press *New ticket*.
    - *We write an e-mail*: the ticket starts with an e-mail from you. Z9 sends the title and the description to the customer. If that fails, the ticket is kept and the text waits in its field for another try.
 2. Choose the **customer** and the **site**. You need them later for billing. If you choose the endpoint first, Z9 fills in its customer and site.
 3. Enter a title and a description, and choose the priority and who gets the ticket.
+4. Tick *Don't send notifications to the customer* if Z9 should send them nothing by itself. Which e-mails that are is set under [Tickets by email](tickets-by-email.md#turning-e-mails-into-tickets). You can change it later at the side of the ticket.
 
 Beside the form are the open tickets of the customer. Look there first, so that nobody opens the same ticket twice.
 

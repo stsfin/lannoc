@@ -6,7 +6,7 @@
   const { t, esc, ico, toast, trMsg, askServer, serverText, drawCard, press } = window.Z9Core;
   const Desk = window.Z9TicketDesk;
   const { S, custOptions } = window.Z9RmmStore;
-  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", priority: "medium", assignee: "", checklist: "" };
+  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", priority: "medium", assignee: "", checklist: "", no_mail: false };
   let typed = null; // what stands on the page
 
   // The ways a technician can choose. "email": the ticket starts with an e-mail from us.
@@ -36,6 +36,7 @@
           ${d.templates.length ? field(t("tktList", "Checklist"), select("checklist", `<option value="">—</option>${Desk.checklist.templateOptions(d, typed.checklist)}`)) : ""}
           ${field(t("flowBlkCfgTitle", "Title"), input("title", 'maxlength="180"'), true)}
           ${field(t("bizUserGroupDescPh", "Description"), `<textarea data-new="description" rows="8" maxlength="4000">${esc(typed.description)}</textarea>`, true)}
+          <div style="grid-column:1/-1">${Desk.quiet.check(typed.no_mail)}</div>
           ${sends && !d.canMail ? `<div class="hint" style="grid-column:1/-1;margin:0;color:var(--amber)">${esc(t("tktMailErrSetUp", "E-mail is not set up yet (Settings, Email)."))}</div>` : ""}
           <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
             <button type="button" class="btn xs" data-discard ${draftText().trim() ? "" : "hidden"}>${esc(t("tktDiscard", "Discard text"))}</button>
@@ -60,6 +61,7 @@
       }
       if (["customer_id", "site", "agent_id", "source"].includes(name)) { redraw(); box.querySelector(`[data-new="${name}"]`)?.focus(); }
     }));
+    box.querySelector("[data-quiet]").addEventListener("change", (e) => { typed.no_mail = e.target.checked; });
     const forget = () => { typed = null; Desk.drafts.delete("new"); };
     box.querySelector("[data-back]").addEventListener("click", () => d.go("list"));
     box.querySelectorAll("[data-open-tkt]").forEach((b) => b.addEventListener("click", () => d.go("ticket", b.dataset.openTkt)));
