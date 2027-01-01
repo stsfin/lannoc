@@ -41,7 +41,7 @@ Both keep the service, its port and the data. If *Update Now* doesn't finish, th
 
 ## From an installation that only you use
 
-The installer copies the map, accounts and settings of an ordinary per-user installation to the server, once, if the server has no map yet. If it finds data from the [Microsoft Store version](microsoft-store.md) in `%USERPROFILE%\Z9 Control Center` instead, it offers to copy that to the server too (`/COPYSTORE=1` for silent installs). The old data stays as it is. Afterwards, point agents and phones to the server address and remove the old program under *Windows settings → Apps*, so that nobody opens it by mistake.
+The installer copies the map, accounts and settings of an ordinary per-user installation to the server, once, if the server has no map yet. If it finds data of the [Microsoft Store version](microsoft-store.md) in `%USERPROFILE%\Z9 Control Center`, it asks whether to copy that instead (`/COPYSTORE=1` for silent installs). Only one of the two is copied. The old data stays as it is. Afterwards, point agents and phones to the server address and remove the old program under *Windows settings → Apps*, so that nobody opens it by mistake.
 
 To move from the Microsoft Store version to a server on **another** computer, see [Moving from the Store version to a server](microsoft-store.md#moving-from-the-store-version-to-a-server).
 
