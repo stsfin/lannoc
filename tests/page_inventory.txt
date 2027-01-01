@@ -580,6 +580,7 @@ api /api/v57/tickets/bulk
 api /api/v57/tickets/checklist
 api /api/v57/tickets/checklist-template
 api /api/v57/tickets/create
+api /api/v57/tickets/dashboard
 api /api/v57/tickets/delete
 api /api/v57/tickets/link
 api /api/v57/tickets/merge
@@ -1956,6 +1957,7 @@ id tkt-all
 id tkt-bulk-close
 id tkt-bulk-who
 id tkt-clear
+id tkt-days
 id tkt-list-new
 id tkt-list-use
 id tkt-mail-${id}

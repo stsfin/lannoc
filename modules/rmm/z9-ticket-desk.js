@@ -31,7 +31,12 @@
   const me = () => window.Z9UserMenu.account();
   const isMine = (tk) => Boolean(tk.assignee && me()) && [me().username, me().displayName].some((n) => String(n || "").toLowerCase() === tk.assignee.toLowerCase());
   const inQueue = (tk, q = queue) => (q === "all" ? true : q === "mine" ? isMine(tk) && !isDone(tk) : q === "unassigned" ? !tk.assignee && !isDone(tk) : (tk.status || "open") === q);
-  const queues = () => [["all", t("tktAll", "All tickets")], ["mine", t("tktMine", "My tickets")], ["unassigned", t("unassignedWord", "Unassigned")], ...Object.entries(STATES())];
+  const queues = () => [["dashboard", t("epPageTabOverview", "Overview")], ["all", t("tktAll", "All tickets")], ["mine", t("tktMine", "My tickets")], ["unassigned", t("unassignedWord", "Unassigned")], ...Object.entries(STATES())];
+
+  // The buttons of the queues, with how many tickets are in each.
+  const nav = (d) => `<nav aria-label="${esc(t("tktQueue", "Queue"))}" style="display:flex;flex-wrap:wrap;gap:4px">
+    ${queues().map(([id, label]) => `<button type="button" class="btn xs ${id === queue ? "primary" : ""}" data-queue="${id}" ${id === queue ? 'aria-current="page"' : ""} style="gap:6px"><span>${esc(label)}</span>${id === "dashboard" ? "" : `<span style="opacity:.75">${d.tickets.filter((tk) => inQueue(tk, id)).length}</span>`}</button>`).join("")}</nav>`;
+  const bindNav = (box, d, left = () => {}) => box.querySelectorAll("[data-queue]").forEach((b) => b.addEventListener("click", () => { queue = b.dataset.queue; left(); d.again(true); }));
 
   // A helpdesk that is connected writes as psa:<its name>, and somebody from outside as mail:<address>, portal:<name> or tray:<user>.
   const FROM = { mail: "mail", portal: "globe", tray: "monitor" };
@@ -95,7 +100,7 @@
     const tickets = (d.tickets || []).filter((tk) => isPicked(tk.customer_id, S.siteFilter && tk.site ? tk.site : undefined));
     if (place.view === "ticket" && !(d.tickets || []).some((tk) => tk.id === place.id)) place = { view: "list", id: "" };
     const go = (view, id = "") => { place = { view, id }; box.scrollIntoView({ block: "start" }); return again(true); };
-    views[place.view](box, { tickets, all: d.tickets || [], people, tools: d.ai || {}, canMail: d.can_mail, templates: d.checklist_templates || [], again, go, id: place.id, customer: S.customers.find((c) => c.id === S.custFilter) }, fresh);
+    await views[place.view === "list" && queue === "dashboard" ? "dashboard" : place.view](box, { tickets, all: d.tickets || [], people, tools: d.ai || {}, canMail: d.can_mail, templates: d.checklist_templates || [], again, go, id: place.id, customer: S.customers.find((c) => c.id === S.custFilter) }, fresh);
     tellSubpage();
   }
 
@@ -109,9 +114,8 @@
   window.addEventListener("beforeunload", (e) => { if ([...drafts.values()].some((x) => x.trim())) e.preventDefault(); });
 
   window.Z9TicketDesk = {
-    render, views, drafts, STATES, PRIORITIES, REASONS, WAYS, wayIcon, who, isOutside, isMine, isDone, inQueue, matches, queues, assigneeOptions, siteOptions, options, askReason,
+    render, views, drafts, STATES, PRIORITIES, REASONS, WAYS, wayIcon, who, isOutside, isMine, isDone, inQueue, matches, nav, bindNav, assigneeOptions, siteOptions, options, askReason,
     getQueue: () => queue,
-    setQueue: (q) => { queue = q; },
     change: (change) => postJson("/api/v57/tickets/update", change),
     place: () => place,
     openAt: (p) => { wanted = p; }, // for the next box

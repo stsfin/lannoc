@@ -23,6 +23,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Your Own E-mail Signature**: write it in the menu with your name under *Profile*. It goes below the e-mails that you send to customers from a ticket.
 - **Alerts for New Tickets**: open pages, paired phones and browsers now tell of new tickets. Turn them off under *My account → Notifications*. While Z9 is closed, they reach administrators only.
 - **What's New in the Microsoft Store**: each release now sends its own text. Until now the Store showed the text of 6.0.4 for every version.
+- **Overview of the Ticket Desk**: your own numbers beside the average, such as the time until the first answer and tickets over their time limit. Below are how tickets came in, and what happened last.
 - **Links to Tickets**: a button on a ticket copies its address, to send to a colleague. Whoever opens it signs in first and then sees the ticket, if the account may.
 - **QR Scanner in a Small Window**: in the Android app, the scanner for pairing and for labels no longer fills the screen, and it turns with the phone.
 - **Checklists in Tickets**: a ticket can have a list of steps to tick off, with who did it and when. Build templates, such as for a new employee, and add them to any ticket, or let new tickets and flows get them by themselves. See [the manual](docs/manual/ticket-desk.md#checklists).

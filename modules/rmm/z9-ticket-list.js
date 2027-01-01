@@ -38,7 +38,6 @@
   }
 
   Desk.views.list = (box, d, fresh) => {
-    const queue = Desk.getQueue();
     const rows = d.tickets.filter((tk) => Desk.inQueue(tk) && matches(tk)).sort(inOrder);
     const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
     page = Math.min(page, pages);
@@ -49,9 +48,7 @@
     const ways = Object.entries(Desk.WAYS()).filter(([id]) => id === way || d.tickets.some((tk) => tk.way_in === id));
     drawCard(box, `
       <div style="display:flex;flex-direction:column;gap:10px">
-        <nav aria-label="${esc(t("tktQueue", "Queue"))}" style="display:flex;flex-wrap:wrap;gap:4px">
-          ${Desk.queues().map(([id, label]) => `<button type="button" class="btn xs ${id === queue ? "primary" : ""}" data-queue="${id}" ${id === queue ? 'aria-current="page"' : ""} style="gap:6px"><span>${esc(label)}</span><span style="opacity:.75">${d.tickets.filter((tk) => Desk.inQueue(tk, id)).length}</span></button>`).join("")}
-        </nav>
+        ${Desk.nav(d)}
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <input id="tkt-search" type="search" value="${esc(words)}" placeholder="${esc(t("tktSearch", "Search number, title, customer or person…"))}" style="flex:1;min-width:200px;max-width:420px" />
             <select id="tkt-way" aria-label="${esc(t("tktVia", "How it came in"))}"><option value="">${esc(t("tktVia", "How it came in"))}: ${esc(t("epListFltAll", "All"))}</option>${ways.map(([id, [, name]]) => `<option value="${id}" ${id === way ? "selected" : ""}>${esc(name)}</option>`).join("")}</select>
@@ -75,7 +72,7 @@
     const redraw = () => Desk.views.list(box, d, true);
     const $ = (id) => box.querySelector(`#tkt-${id}`);
     const on = (sel, run) => box.querySelectorAll(sel).forEach((el) => el.addEventListener("click", () => run(el)));
-    on("[data-queue]", (b) => { Desk.setQueue(b.dataset.queue); page = 1; picked.clear(); d.again(true); });
+    Desk.bindNav(box, d, () => { page = 1; picked.clear(); });
     on("[data-sort]", (b) => { const key = b.dataset.sort; sort = { key, dir: key === sort.key ? -sort.dir : /_at$|priority/.test(key) ? -1 : 1 }; redraw(); });
     on("[data-page]", (b) => { page += Number(b.dataset.page); redraw(); });
     on("tr[data-tkt] td:not(:first-child)", (td) => { if (!String(getSelection())) d.go("ticket", td.parentElement.dataset.tkt); });

@@ -7,6 +7,7 @@ from typing import Any
 
 from z9_common import KeyedError
 from z9_enterprise_store import _load_state, _now_iso_utc, _save_state, _STATE_LOCK
+from z9_ticket_history import set_status
 from z9_ticket_tags import MOST, join_tags
 from z9_tickets import _ticket_owner, _ticket_scope, create_ticket, final_ticket, update_tickets
 
@@ -49,7 +50,8 @@ def merge_tickets(data_dir: Path | str, from_id: Any, into_id: Any, actor: str) 
                 into[k] = dup[k]
         into["checklist"] = [*(into.get("checklist") or []), *(x for x in dup.get("checklist") or [] if x.get("ticket") != into["id"])]
         into["tags"] = join_tags(into.get("tags") or [], dup.get("tags") or [])[:MOST]
-        dup.update(status="closed", close_reason="duplicate", merged_into=into["id"])
+        set_status(dup, "closed", actor)
+        dup.update(close_reason="duplicate", merged_into=into["id"])
         dup["updated_at"] = into["updated_at"] = _now_iso_utc()
         _save_state(data_dir, st)
     update_tickets(data_dir, [dup["id"], into["id"]], {}, actor)  # a helpdesk that is connected hears of both

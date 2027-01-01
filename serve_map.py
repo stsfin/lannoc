@@ -571,6 +571,7 @@ import z9_ticket_ai as _z9_ticket_ai_mod  # noqa: E402
 import z9_ticket_checklist as _z9_ticket_checklist_mod  # noqa: E402
 import z9_ticket_pending as _z9_ticket_pending_mod  # noqa: E402
 import z9_ticket_people as _z9_ticket_people_mod  # noqa: E402
+import z9_ticket_dashboard as _z9_ticket_dashboard_mod  # noqa: E402
 import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
@@ -985,6 +986,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_report_mail_routes_mod,
     _z9_ticket_checklist_mod,
     _z9_ticket_pending_mod,
+    _z9_ticket_dashboard_mod,
     _z9_ticket_tags_mod,
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,

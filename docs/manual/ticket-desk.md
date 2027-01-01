@@ -54,6 +54,24 @@ Press the button with the chain on top of a ticket to copy its address, such as 
 
 Whoever opens the link signs in first, if they aren't signed in, and then sees the ticket. An account that may not see the ticket gets a message instead. The link itself gives nobody access.
 
+## Overview
+
+*Overview*, the first button above the list, shows your own numbers beside the average, for the last 7, 30 or 90 days. It shows only tickets that you may see, and follows the customer chosen at the top of the sidebar.
+
+| Number | What is counted |
+|---|---|
+| Time until the first answer | For tickets by e-mail, from the customer portal and from the tray icon: from the new ticket to the first answer by e-mail. A ticket without an address counts up to the first note of a technician. It counts for whoever answered |
+| My tickets, In Progress | Your tickets that are open now |
+| Over their time limit | Your open tickets whose time limit has passed |
+| Completed | Your tickets that were resolved or closed in this time and still are |
+| Opened again | Your tickets that were opened again in this time after they were resolved or closed |
+
+- The average is that of everybody who has a ticket. For the first answer, it is the average of all answers.
+- *How it came in* counts the new tickets of this time.
+- Spam and duplicates count nowhere.
+- *What happened last* lists the last 15 things in all tickets: new tickets, answers, notes and changed states. Click one to open its ticket.
+- Z9 has kept the changes of states only since this version. So *Completed* and *Opened again* start at 0 after the update.
+
 ## Wait until a date
 
 Choose the status *Waiting*. Two fields appear below it:

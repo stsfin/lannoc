@@ -15,6 +15,7 @@ from typing import Any, Callable
 from z9_common import KeyedError, same_secret
 from z9_enterprise_store import _default_state, _load_state, _now_iso_utc, _save_state, _STATE_LOCK
 from z9_ticket_checklist import find_template, first_items, templates
+from z9_ticket_history import set_status
 
 _TICKET_STATUSES = ("open", "in_progress", "pending", "resolved", "closed")
 _TICKET_PRIORITIES = ("low", "medium", "high", "critical")
@@ -178,7 +179,7 @@ def update_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         if "status" in body:
             ns = str(body["status"]).strip().lower()
             if ns in _TICKET_STATUSES:
-                target["status"] = ns
+                set_status(target, ns, actor)
                 if ns != "pending":
                     for k in ("pending_until", "pending_then", "pending_since"):  # z9_ticket_pending
                         target.pop(k, None)

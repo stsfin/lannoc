@@ -138,6 +138,8 @@ class ToldTests(FleetCase):
         until = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         self.assertEqual([self.ask("syn-one", "tags", {"ids": ids, "add": "x"})[0] for ids in ([a], [a, b], [])], [200, 403, 400])
         self.assertEqual([self.ask("syn-one", "pending", {"id": x, "until": until})[0] for x in (a, b)], [200, 403])
+        seen = self.call("GET", "/api/v57/tickets/dashboard", headers={"X-Z9-Token": self.token["syn-one"]})[1]["events"]
+        self.assertEqual({a, b} & {e["id"] for e in seen}, {a}, "the overview shows only the tickets of this customer")
 
 
 class _AtOnce:

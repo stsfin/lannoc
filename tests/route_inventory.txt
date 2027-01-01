@@ -316,6 +316,7 @@ GET /api/v57/reports/schedules
 GET /api/v57/status-pages
 GET /api/v57/status-pages/*
 GET /api/v57/tickets
+GET /api/v57/tickets/dashboard
 GET /api/v57/ui-visibility
 GET /api/v59/checkmk/status
 GET /api/v59/config-snapshots
