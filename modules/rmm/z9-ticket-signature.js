@@ -9,6 +9,7 @@
     const me = Menu.account();
     if (!me || me.kind === "emergency") return;
     const card = Menu.card("account-signature-card", "profile");
+    card.style.order = "1"; // below the name, whichever script is done first
     drawCard(card, `
       <div class="settings-card-head"><h2>${ico("mail", 15)} ${esc(t("tktSign", "E-mail signature"))}</h2></div>
       <p class="hint">${esc(t("tktSignHint", "Z9 puts it below the e-mails that you send to customers from a ticket. Write your name and phone number, for example."))}</p>
