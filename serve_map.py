@@ -5567,7 +5567,9 @@ class Z9Handler(BaseHTTPRequestHandler):
         # Baseline browser hardening headers on every response.
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
-        self.send_header("Referrer-Policy", "no-referrer")
+        # With "no-referrer" a browser sends the form of a page with "Origin: null", and _request_origin_allowed refuses it.
+        has_form = str(getattr(self, "path", "")).startswith(("/portal/", "/status/"))
+        self.send_header("Referrer-Policy", "same-origin" if has_form else "no-referrer")
         # No includeSubDomains: served on a parent domain it would force HTTPS on every sibling host for a year.
         if isinstance(self.connection, ssl.SSLSocket) or str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https":
             self.send_header("Strict-Transport-Security", "max-age=31536000")
