@@ -6,7 +6,10 @@
 
   const _clientId = "c_" + Math.random().toString(36).slice(2, 10);
 
+  let last = null; // what the pill shows
+
   function renderPresencePill(count, users) {
+    last = [count, users];
     const bar = document.querySelector(".topbar-actions");
     if (!bar) return;
     let pill = document.getElementById("v35-presence-pill");
@@ -53,6 +56,7 @@
     setInterval(heartbeatPresence, 15000);
     listen();
     document.addEventListener("visibilitychange", listen);
+    window.addEventListener("z9:langchange", () => { if (last) renderPresencePill(...last); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

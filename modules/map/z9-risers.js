@@ -16,33 +16,42 @@
     setTimeout(() => window.Z9Jump.toDevice(nodeId), 120);
   }
 
+  // On a narrow map each button takes a line of its own, and six of them would cover the devices.
+  const room = () => (document.getElementById("canvas-wrap")?.clientWidth >= 1000 ? 6 : 2);
+  let risers = [];
+
   async function renderMapRiserStrip() {
+    try {
+      risers = (await fetchJson("/api/v43/risers")).risers || [];
+      drawStrip();
+    } catch (_) {}
+  }
+
+  let shown = 0;
+  function drawStrip() {
     const mapView = document.getElementById("map-view");
     if (!mapView) return;
-    try {
-      const d = await fetchJson("/api/v43/risers");
-      const risers = d.risers || [];
-      let strip = document.getElementById("v43-riser-strip");
-      if (!risers.length) {
-        if (strip) strip.remove();
-        return;
-      }
-      if (!strip) {
-        strip = document.createElement("div");
-        strip.id = "v43-riser-strip";
-        strip.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
-        // Above the bookmarks and the legend, in the box that stacks them: on its own it covered the legend.
-        (document.getElementById("bottom-left-dock") || mapView).prepend(strip);
-      }
-      strip.innerHTML = risers.slice(0, 6).map((r) => `
-        <button type="button" class="btn xs v43-riser-jump" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}" title="${esc(r.medium)} ${esc(r.speed)}" style="background:var(--panel);border-color:var(--accent)">
-          🏢 ${esc(r.fromFloor || r.fromLabel)} → ${esc(r.toFloor || "")}: <b>${esc(r.toLabel)}</b> ↗
-        </button>`).join("") + (risers.length > 6 ? `<button type="button" class="btn xs" id="v43-riser-all" title="${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}" style="background:var(--panel)">+${risers.length - 6}</button>` : "");
-      strip.querySelector("#v43-riser-all")?.addEventListener("click", openRisersModal);
-      strip.querySelectorAll(".v43-riser-jump").forEach((b) => {
-        b.addEventListener("click", () => jumpToFloorNode(b.dataset.floor, b.dataset.nid));
-      });
-    } catch (_) {}
+    let strip = document.getElementById("v43-riser-strip");
+    if (!risers.length) {
+      if (strip) strip.remove();
+      return;
+    }
+    if (!strip) {
+      strip = document.createElement("div");
+      strip.id = "v43-riser-strip";
+      strip.style.cssText = "display:flex;gap:6px;flex-wrap:wrap";
+      // Above the bookmarks and the legend, in the box that stacks them: on its own it covered the legend.
+      (document.getElementById("bottom-left-dock") || mapView).prepend(strip);
+    }
+    shown = room();
+    strip.innerHTML = risers.slice(0, shown).map((r) => `
+      <button type="button" class="btn xs v43-riser-jump" data-floor="${esc(r.toFloor)}" data-nid="${esc(r.toNodeId)}" title="${esc(r.medium)} ${esc(r.speed)}" style="background:var(--panel);border-color:var(--accent)">
+        🏢 ${esc(r.fromFloor || r.fromLabel)} → ${esc(r.toFloor || "")}: <b>${esc(r.toLabel)}</b> ↗
+      </button>`).join("") + (risers.length > shown ? `<button type="button" class="btn xs" id="v43-riser-all" title="${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}" style="background:var(--panel)">+${risers.length - shown}</button>` : "");
+    strip.querySelector("#v43-riser-all")?.addEventListener("click", openRisersModal);
+    strip.querySelectorAll(".v43-riser-jump").forEach((b) => {
+      b.addEventListener("click", () => jumpToFloorNode(b.dataset.floor, b.dataset.nid));
+    });
   }
 
   async function openRisersModal() {
@@ -124,6 +133,8 @@
     document.getElementById("tab-map")?.addEventListener("click", renderMapRiserStrip);
     window.addEventListener("z9:signed-in", renderMapRiserStrip);
     window.addEventListener("z9:langchange", renderMapRiserStrip);
+    const wrap = document.getElementById("canvas-wrap");
+    if (wrap && window.ResizeObserver) new ResizeObserver(() => { if (risers.length && wrap.clientWidth && room() !== shown) drawStrip(); }).observe(wrap);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 500));

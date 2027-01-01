@@ -21,22 +21,23 @@
       drawSetting(e);
       // Without this answer nobody would be asked to sign in: the page stayed empty.
       if (!info && ++tries <= 5) setTimeout(check, tries * 3000);
-      return;
+      return false;
     }
     drawSetting();
     if (info.requireLogin && !info.authenticated && !info.guest) {
       window.Z9App?.forgetCopy();
       if (info.moveRequired && !info.accountsEnabled && !window.location.hash.startsWith("#break-glass")) {
         window.location.replace("/setup.html"); // the only thing to do here is to make the first account
-        return;
+        return true;
       }
       drawGate();
-      return;
+      return true;
     }
     document.getElementById(GATE)?.remove();
     if (ssoError) window.Z9UI.alert(t(ssoError, ssoError));
     ssoError = "";
     if (info.choosePin) askForPin();
+    return true;
   }
 
   // Once in each window, after the server has moved from the Admin PIN to accounts.
@@ -50,12 +51,29 @@
 
   // Loads the page anew with the sign-in.
   function enter(token) {
-    try { if (token) localStorage.setItem("z9_admin_token_v1", token); } catch (_) { /* only this window then */ }
+    let kept = false;
+    try { if (token) localStorage.setItem("z9_admin_token_v1", token); kept = true; } catch (_) { /* only this window then */ }
     try {
       if (token) sessionStorage.setItem("z9_auth_token_v1", token);
       sessionStorage.setItem("z9_unlocked_admin_v1", "1");
+      kept = true;
     } catch (_) { /* no storage at all */ }
+    if (!kept) return goOnHere(token); // a new page would not know the sign-in
     window.location.replace(window.location.pathname + window.location.search);
+    setTimeout(() => goOnHere(token), 2500);
+  }
+
+  // The new page did not come, or can't: the server says whether the sign-in counts, and this page goes on with it.
+  async function goOnHere(token, left = 5) {
+    if (!document.getElementById(GATE)) return;
+    if (token) window.Z9App?.setAuthToken?.(token);
+    const answered = await check();
+    if (document.getElementById(GATE)) {
+      if (!answered && left > 0) setTimeout(() => goOnHere(token, left - 1), 3000);
+      return;
+    }
+    window.dispatchEvent(new CustomEvent("z9:signed-in"));
+    window.Z9App?.loadNewerMap?.();
   }
 
   const LOGO = `<svg width="42" height="42" viewBox="0 0 512 512" style="border-radius:9px" aria-hidden="true"><rect x="20" y="20" width="472" height="472" rx="112" fill="#0b1220" stroke="#1e293b" stroke-width="6"/><g fill="none" stroke="#22d3ee" stroke-width="24" stroke-linecap="round"><path d="M 98 328 A 174 174 0 0 1 324 96"/><path d="M 416 188 A 174 174 0 0 1 184 414"/></g><circle cx="378" cy="134" r="20" fill="#10b981"/><g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><path d="M 142 186 H 236 L 142 326 H 236"/><path d="M 358 228 A 42 42 0 1 0 316 270 H 358 V 228 A 42 42 0 0 0 316 186 M 358 228 V 284 A 42 42 0 0 1 316 326 H 284"/></g></svg>

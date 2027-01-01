@@ -47,7 +47,8 @@ body.ln-wallboard-active #z9-sidebar {
 }
 .z9-nav-head:hover { color: var(--text); }
 #z9-sidebar [aria-expanded="false"] > svg { transform: rotate(-90deg); }
-#z9-cust-btn[aria-expanded="false"] > svg { transform: none; }
+[dir="rtl"] #z9-sidebar [aria-expanded="false"] > svg { transform: rotate(90deg); }
+#z9-sidebar #z9-cust-btn[aria-expanded="false"] > svg { transform: none; }
 
 /* Entries: the icon lies over the button, so a click on it reaches the button. */
 .z9-nav-line {
@@ -69,7 +70,8 @@ body.ln-wallboard-active #z9-sidebar {
   flex: 1;
   min-width: 0;
   min-height: 32px;
-  padding: 6px 8px 6px 35px;
+  padding: 6px 8px;
+  padding-inline-start: 35px;
   border-radius: 7px;
   justify-content: flex-start;
   text-align: start;
@@ -97,7 +99,8 @@ body.ln-wallboard-active #z9-sidebar {
 .z9-nav-subs {
   display: flex;
   flex-direction: column;
-  margin: 1px 0 3px 17px;
+  margin: 1px 0 3px;
+  margin-inline-start: 17px;
   padding-inline-start: 8px;
   border-inline-start: 1px solid var(--border);
 }

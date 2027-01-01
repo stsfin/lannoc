@@ -379,6 +379,8 @@
 .bottom-left-dock > * {
   pointer-events: auto;
 }
+/* The note under the demo map stands over the page (z9-setup-check.js). */
+body.z9-demo-note :is(.bottom-left-dock, .minimap-box) { bottom: 60px; }
 .bookmarks-bar {
   position: static;
   display: flex;
@@ -505,7 +507,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  max-width: calc(100vw - 260px);
+  max-width: calc(100% - 76px);
+}
+@media (min-width: 901px) {
+  #canvas-wrap:has(> .live-hud:not(.hidden)) .floor-tabs-bar { max-width: calc(100% - 340px); } /* beside the live figures */
 }
 .floor-tab-pill {
   background: var(--overlay-bg);

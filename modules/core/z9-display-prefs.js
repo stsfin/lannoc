@@ -5,19 +5,14 @@
   const { esc } = window.Z9Core;
   const P = window.Z9Page;
   const {
-    S, isReadOnly, renderCustomIconsGallery, syncIsolateUi, refreshRoomFilter, updateStats, render, renderInspector,
+    S, isReadOnly, renderCustomIconsGallery, syncIsolateUi, drawSaveButton, refreshRoomFilter, updateStats, render, renderInspector,
     renderTable, tellTab, switchTab,
   } = P;
 
   const LANG_KEY = "z9_lang_v1";
   function applyUiLang(lang) {
     window.Z9I18n?.apply?.(lang, { hasSelection: Boolean(S.selected) });
-    const saveEl = document.getElementById("btn-save-server");
-    if (saveEl) {
-      saveEl.textContent = saveEl.classList.contains("dirty")
-        ? (window.Z9I18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
-        : (window.Z9I18n?.t?.("ui.commonSaved", "Saved") ? `💾 ${window.Z9I18n.t("ui.commonSaved", "Saved")}` : "💾 Saved");
-    }
+    drawSaveButton();
     syncIsolateUi();
     refreshRoomFilter();
     updateStats();
@@ -109,7 +104,16 @@
     refreshHint: refreshDisplayPrefsHint,
   };
   refreshDisplayPrefsHint();
-  window.addEventListener("z9:langchange", () => { refreshDisplayPrefsHint(); fillTimeZones(); if (S.activeTab === "table") renderTable(); });
+  window.addEventListener("z9:langchange", () => {
+    refreshDisplayPrefsHint();
+    fillTimeZones();
+    drawSaveButton();
+    syncIsolateUi();
+    refreshRoomFilter();
+    updateStats();
+    window.Z9LiveHud.render();
+    if (S.activeTab === "table") renderTable();
+  });
   if (window.__z9PendingUserPrefs) {
     const pend = window.__z9PendingUserPrefs;
     delete window.__z9PendingUserPrefs;
@@ -135,10 +139,6 @@
       const l = e.target.value || "en";
       const fromUserPrefs = applyingUserPrefs;
       window.Z9I18n?.setLang?.(l, { hasSelection: Boolean(S.selected) });
-      refreshDisplayPrefsHint();
-      fillTimeZones();
-      syncIsolateUi();
-      refreshRoomFilter();
       if (!fromUserPrefs) await saveDisplayPref({ lang: l });
       reloadInLanguage(l);
     });
