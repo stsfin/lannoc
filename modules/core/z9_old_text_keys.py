@@ -2569,7 +2569,6 @@ v60AuditBtn opsAuditBtn
 v60AskPh opsPh
 v60AskBtn opsBtn
 v60AskOnline askOnline
-v60WikiTitle wikiTitle
 v60WikiTitlePh wikiTitlePh
 v60WikiTagsPh wikiTagsPh
 v60WikiBodyPh wikiBodyPh

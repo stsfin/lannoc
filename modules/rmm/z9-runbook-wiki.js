@@ -10,7 +10,7 @@
     if (fresh === true || !articles.some((a) => a.id === box.dataset.editing)) box.dataset.editing = "";
     drawCard(box, `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("wikiTitle", "Runbook & knowledge base wiki"))}</h4>
+            <h4 style="margin:0">${ico("fileText", 14)} ${esc(t("wikiTabWiki", "Runbook Wiki"))}</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
               <input id="v60-wk-title" type="text" placeholder="${esc(t("wikiTitlePh", "SOP / runbook title"))}" />
               <input id="v60-wk-tags" type="text" placeholder="${esc(t("wikiTagsPh", "Tags (comma-separated)"))}" />

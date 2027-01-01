@@ -25,6 +25,7 @@ For e-mails that become tickets, answers to customers and the AI tools, see [Tic
 - **Search** finds a number, title, customer, site, person, e-mail address or computer.
 - **How it came in** shows only the tickets from the phone, for example. *Tags* is there once a ticket has one.
 - Click a column to sort by it. A page has 25 tickets.
+- *Runbook Wiki* opens the instructions of your team. It is also under *Audit → Ask / Wiki / Storm*.
 - A customer chosen in the sidebar or in RMM limits the list to that customer.
 
 ### Several tickets at once

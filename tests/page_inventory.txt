@@ -1987,6 +1987,7 @@ id tkt-tag
 id tkt-templates
 id tkt-text
 id tkt-way
+id tkt-wiki
 id tkt-wiki-body
 id tkt-wiki-cust
 id tkt-wiki-tags

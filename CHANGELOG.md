@@ -24,8 +24,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Alerts for New Tickets**: open pages, paired phones and browsers now tell of new tickets. Turn them off under *My account → Notifications*. While Z9 is closed, they reach administrators only.
 - **What's New in the Microsoft Store**: each release now sends its own text. Until now the Store showed the text of 6.0.4 for every version.
 - **Overview of the Ticket Desk**: your own numbers beside the average, such as the time until the first answer and tickets over their time limit. Below are how tickets came in, and what happened last.
-- **Wiki Pages That Fit a Ticket**: with Local AI, a button beside the ticket finds pages of the runbook wiki about the same problem.
-- **Wiki Page from a Solved Ticket**: the local AI drafts a page with the problem, its cause and the steps. You check and change it before it is saved.
+- **Runbook Wiki Pages That Fit a Ticket**: with Local AI, a button beside the ticket finds pages about the same problem.
+- **Runbook Wiki Page from a Solved Ticket**: the local AI drafts a page with the problem, its cause and the steps. You check and change it before it is saved. The Runbook Wiki now has a button above the list of tickets.
 - **Your Own Writing Tools**: an administrator can add instructions such as "Translate it into English" to the writing menu of tickets, under *Settings → Local AI & Copilot*. One is there from the start: it writes a full e-mail from bullet points.
 - **Links to Tickets**: a button on a ticket copies its address, to send to a colleague. Whoever opens it signs in first and then sees the ticket, if the account may.
 - **QR Scanner in a Small Window**: in the Android app, the scanner for pairing and for labels no longer fills the screen, and it turns with the phone.

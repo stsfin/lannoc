@@ -9,11 +9,11 @@
 
   function side(tk, tools) {
     const pages = found.get(tk.id);
-    const draft = tools.draft && Desk.isDone(tk) ? `<button type="button" class="btn xs" data-wiki-draft style="align-self:flex-start">${ico("fileText", 13)} ${esc(t("tktAiDraft", "Draft a wiki page (AI)"))}</button>` : "";
+    const draft = tools.draft && Desk.isDone(tk) ? `<button type="button" class="btn xs" data-wiki-draft style="align-self:flex-start">${ico("fileText", 13)} ${esc(t("tktAiDraft", "Runbook Wiki: draft a page (AI)"))}</button>` : "";
     if (!tools.wiki) return draft;
     return `<div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
-      <button type="button" class="btn xs" data-wiki-find style="align-self:flex-start">${ico("book", 13)} ${esc(t("tktAiWiki", "Wiki pages that fit (AI)"))}</button>
-      ${pages ? pages.map((p, i) => `<button type="button" data-wiki-page="${i}" data-i18n-skip style="all:unset;cursor:pointer;color:var(--accent)">${esc(p.title)}</button>`).join("") || `<div class="hint" style="margin:0">${esc(t("tktAiWikiNone", "No page of the wiki fits."))}</div>` : ""}</div>${draft}`;
+      <button type="button" class="btn xs" data-wiki-find style="align-self:flex-start">${ico("book", 13)} ${esc(t("tktAiWiki", "Runbook Wiki: pages that fit (AI)"))}</button>
+      ${pages ? pages.map((p, i) => `<button type="button" data-wiki-page="${i}" data-i18n-skip style="all:unset;cursor:pointer;color:var(--accent)">${esc(p.title)}</button>`).join("") || `<div class="hint" style="margin:0">${esc(t("tktAiWikiNone", "Runbook Wiki: no page fits."))}</div>` : ""}</div>${draft}`;
   }
 
   function showPage(page) {
@@ -31,7 +31,7 @@
   function askPage(tk, page) {
     const field = (id, label, html) => `<div class="field"><label for="tkt-wiki-${id}">${esc(label)}</label>${html}</div>`;
     window.Z9UI.openModal({
-      title: t("tktAiDraft", "Draft a wiki page (AI)"), icon: "fileText", maxWidth: "720px",
+      title: t("tktAiDraft", "Runbook Wiki: draft a page (AI)"), icon: "fileText", maxWidth: "720px",
       bodyHtml: `<p class="hint" style="color:var(--amber)">${esc(t("tktAiDraftHint", "The AI wrote this from the ticket. Check every step, and take out what others should not read."))}</p>
         ${field("title", t("wikiTitlePh", "SOP / runbook title"), `<input type="text" id="tkt-wiki-title" maxlength="200" value="${esc(page.title)}" />`)}
         ${field("tags", t("wikiTagsPh", "Tags (comma-separated)"), `<input type="text" id="tkt-wiki-tags" value="${esc((tk.tags || []).join(", "))}" />`)}

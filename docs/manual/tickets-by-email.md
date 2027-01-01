@@ -1,6 +1,6 @@
 # Tickets by email, and AI help in tickets
 
-Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, suggest a better title, and work with the wiki.
+Customers write to your support address, and their e-mails become tickets in Z9. You answer from the ticket. If [Local AI](local-ai-and-reports.md) is connected, it can also sum up a ticket, help you write, suggest a better title, and work with the Runbook Wiki.
 
 This page is about the e-mails and the AI tools. The list of tickets, the page of each ticket and new tickets are in [Ticket desk](ticket-desk.md). For Zendesk, Jira, Zoho and Zammad, see [Helpdesk](helpdesk-and-msp-tools.md).
 
@@ -69,13 +69,13 @@ These tools appear when Local AI is switched on. Each has its own switch under *
 - **AI Summary**, on the right of the ticket: what the customer wants and a summary of the conversation. If there are any, also open questions, upcoming events, and how the customer feels. It is made when you ask for it, and kept until the ticket changes.
 - **Writing help** for the text you are writing: expand a draft, fix spelling and grammar, make it easy to understand, or shorten it to about half. One button brings your own text back.
   - *Your own writing tools*: under *Settings → Local AI & Copilot*, an administrator can add up to 10 instructions with a name, such as "Translate it into English". They are in the same menu. One is there as an example, *Full e-mail from my notes*: type bullet points or a short summary, and the AI writes the whole e-mail. Change or delete it as you like. Each works on the text in the field, or on the part that is marked.
-- **Wiki pages that fit**: looks for up to 5 pages of the [runbook wiki](msp-hub-and-deep-control.md) about the same problem. Click one to read it. Only pages for everybody and those of the ticket's customer are taken. With more than 30 pages, the AI chooses among the 30 that share the most words with the ticket.
-- **Draft a wiki page**: there on a resolved or closed ticket. The AI writes the problem, its cause and the steps from the ticket. You change the text, choose whether the page is only for this customer, and save it. Nothing is in the wiki before that. Look for names and passwords that should not be in it. An account that is limited to some customers can save pages only for those.
+- **Runbook Wiki: pages that fit**: looks for up to 5 pages of the [Runbook Wiki](msp-hub-and-deep-control.md) about the same problem. Click one to read it. Only pages for everybody and those of the ticket's customer are taken. With more than 30 pages, the AI chooses among the 30 that share the most words with the ticket.
+- **Runbook Wiki: draft a page**: there on a resolved or closed ticket. The AI writes the problem, its cause and the steps from the ticket. You change the text, choose whether the page is only for this customer, and save it. Nothing is in the Runbook Wiki before that. Afterwards the page is under *Runbook Wiki*, above the list of tickets. Look for names and passwords that should not be in it. An account that is limited to some customers can save pages only for those.
 - **A better title**: suggests a short, clear title in place of one such as "Help!!". It is used only when you save it.
 
 The AI sends nothing and changes nothing on its own. It can be wrong, above all with a small model, so read what it wrote before you send it.
 
-The text of the ticket goes to the AI server that you have set up. For *Wiki pages that fit*, so do the titles, tags and first lines of wiki pages, but never their encrypted field. With a server in your own network, it stays there. With a service on the internet, it leaves your network.
+The text of the ticket goes to the AI server that you have set up. For *pages that fit*, so do the titles, tags and first lines of wiki pages, but never their encrypted field. With a server in your own network, it stays there. With a service on the internet, it leaves your network.
 
 ## Where it is kept
 
@@ -97,6 +97,6 @@ The text of the ticket goes to the AI server that you have set up. For *Wiki pag
 
 - One mail account and one mailbox.
 - Answers go out as plain text, without formatting or pictures.
-- The wiki belongs to RMM. If RMM is turned off in the settings, the two wiki tools don't work.
+- The Runbook Wiki belongs to RMM. If RMM is turned off in the settings, its two tools don't work.
 - Notes are text only, up to 2,000 characters.
 - Not tried yet with a real Gmail or Microsoft 365 mailbox, only against synthetic servers.
