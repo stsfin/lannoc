@@ -15,6 +15,10 @@ Display Z9 on a NOC TV with rotating slides and room tours, save filtered map vi
   - Hides toolbars and side panels and shows a compact bottom bar with online/offline counts, WAN throughput, last scan time, site selector, slide selector, *Auto-Tour*, *Rotate Views*, and *Kiosk TV*.
   - *Auto-Tour* cycles through rooms (excluding `Mobile`), isolating and zooming each room every 20 seconds (or `?cycle=5..300`), and restores your previous filter on exit.
   - *Rotate Views* cycles through enabled views (`Main LAN Map`, `Isometric 3D`, `Zigbee`, `Matter`, `Stats`, `Rack`, `IPAM`, `Table`, `IoT`, `3D Flyby`), automatically skipping Zigbee/Matter when empty.
+- **Isometric 3D view**:
+  - Every room is a card with its devices, and rooms with offline devices come first. It shows how many devices of the room are online.
+  - *Tools → NOC Utilities → Isometric 3D-Style Wallboard View* opens it in a window, where you choose a site and switch between 2.5D and flat. It is also one of the slides.
+  - Devices without a room are together on a card of their own.
 - **Kiosk TV Mode**:
   - Opens browser fullscreen with a floating bottom HUD (site filter, slide countdown, online/critical-offline counter, clock, Prev/Pause/Next, settings popover, and *Copy Kiosk URL*).
   - Rotates selected slides (`Map`, `Isometric 3D`, `Stats`, `Audit`, `Rack`, `Automation Monitor`), smoothly auto-scrolls tall pages, hides unconfigured/empty cards, and shifts the HUD by `±2 px` every 60 seconds to reduce OLED burn-in.
