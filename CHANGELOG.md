@@ -9,6 +9,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Microsoft Store Version Answers Other Computers**: a second switch lets computers, phones and agents in private and company networks connect, while you are signed in to Windows. It is off at first. Before, this version answered only on its own computer.
 - **Server Recommended for Teams**: where you turn *Business Mode* on, the ordinary Windows program and the Microsoft Store version now strongly recommend the server installer from GitHub, which can run as a service, or the Docker version, with links. The setup window says it too. Before, it gave no warning.
 - **Nine New Manual Pages**: updating Z9, the side panel of a device, sounds and voice alerts, dashboard profiles, the remote edge ring, the asset register, the compliance pack, the start options of the server, and the command line of the agent and the probe. The health score, heat lines and the isometric view are now explained too. See [the manual](docs/manual/README.md).
+- **The Manual on z9.fi**: [z9.fi/manual](https://z9.fi/manual/) shows the manual in the look of the web page, with a list of all pages and a search field for it. Before, the links went to the files on GitHub.
 
 ## [6.1.0] — 2027-01-01
 
