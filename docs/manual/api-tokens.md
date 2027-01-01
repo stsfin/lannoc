@@ -15,6 +15,7 @@ Create and manage individual API tokens with read-only or area-scoped permission
   - Optionally restrict an RMM token to specific customer IDs. The limit holds on every RMM route, for reading and for changing.
   - A token without the **RMM** area can read RMM data but cannot open a terminal, Remote Desktop or file session.
   - Users, sign-in settings, API tokens, certificates, restores and updates of Z9 itself need a full administrator (`admin`). No token created on this page has that right; only the older single API key does.
+  - For an AI program that reads Z9 over [MCP](mcp-server.md), read-only is enough.
   - Read-only tokens, and tokens without **Settings**, get the same shortened answers as a user who is no administrator.
   - A token can never reach more customers than the role of the user who creates it.
   - Every route in the [HTTP API reference](api-reference.md) lists its required token scope.

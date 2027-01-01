@@ -1,6 +1,6 @@
 # Public API and webhooks
 
-What other systems can call in Z9. `GET /api/docs` describes the same calls as OpenAPI 3.0.3, for tools that read it.
+What other systems can call in Z9. `GET /api/docs` describes the same calls as OpenAPI 3.0.3, for tools that read it. An AI program can ask Z9 over [MCP](mcp-server.md) instead.
 
 ## With an API key
 

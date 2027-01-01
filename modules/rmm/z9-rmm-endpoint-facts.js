@@ -150,8 +150,8 @@
     if (server || ff === "server") return `${t("epOverTypeServer", "Server")} (HW)`;
     return { laptop: t("epOverTypeLaptop", "Laptop"), desktop: word }[ff] || form;
   };
-  // A TrueNAS is always a server. One that doesn't name its hardware is only that.
-  const truenasType = (h) => deviceType({ device_role: "server", form_factor: h.formFactor }) || t("epOverTypeServer", "Server");
+  // A TrueNAS or Proxmox host is always a server. One that doesn't name its hardware is only that.
+  const hostType = (h) => deviceType({ device_role: "server", form_factor: h.formFactor }) || t("epOverTypeServer", "Server");
 
   // AV / disk encryption: true, false, or null when the endpoint does not report it.
   const secState = (a) => {
@@ -197,5 +197,5 @@
     return { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated };
   }
 
-  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, deviceType, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState, truenasType };
+  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, deviceType, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState, hostType };
 })();

@@ -607,6 +607,8 @@ import z9_pin_move  # noqa: E402
 import z9_store_app  # noqa: E402
 import z9_api_tokens as _z9_api_tokens_mod  # noqa: E402
 import z9_truenas_rmm as _z9_truenas_rmm_mod  # noqa: E402
+import z9_mcp_server as _z9_mcp_server_mod  # noqa: E402
+import z9_proxmox_hosts as _z9_proxmox_hosts_mod  # noqa: E402
 import z9_sso as _sso  # noqa: E402
 import z9_external_lookups as _z9_external_lookups_mod  # noqa: E402
 import z9_totp as _totp  # noqa: E402
@@ -1014,6 +1016,8 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     z9_store_app,
     _z9_api_tokens_mod,
     _z9_truenas_rmm_mod,
+    _z9_mcp_server_mod,
+    _z9_proxmox_hosts_mod,
     _sso,
     _z9_external_lookups_mod,
     _totp,
@@ -1123,6 +1127,7 @@ ROUTER = _router_mod.add_all(_router_mod.Router(
         "port": lambda: PORT,
         "smart_home": lambda: _smart_home_runtime(),
         "log": lambda: log,
+        "router": lambda: ROUTER,
         "caller": lambda: _caller,
         "app_version": lambda: APP_VERSION,
         "build": lambda: (APP_BUILD_BRANCH, APP_BUILD_SHA),
@@ -1312,6 +1317,7 @@ RMM_SETTINGS_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
 })
 ADMIN_PROTECTED_POST_PATHS = frozenset({
+    "/api/mcp/config",
     "/api/v56/rmm-agent/sos/config",
     "/api/v56/rmm-agent/sos/look",
     "/api/v56/rmm-agent/sos/start",
@@ -1996,6 +2002,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
 }
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
+    "/api/mcp/config",
     "/api/store-app",
     "/api/ssh/known-devices/forget",
     "/api/settings",

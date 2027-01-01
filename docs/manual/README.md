@@ -185,6 +185,7 @@ Let Z9 do things by itself.
 | [Watts and kWh of smart plugs](smart-plug-meters.md) | ⚡ Automation → WoL & Boot Sequences → Smart Plug Power-Cycle Automation |
 | [Power cost of servers and racks](power-cost.md) | Stats → Electricity Spot-Price Rack Cost |
 | [Local AI, Copilot & AI reports](local-ai-and-reports.md) | Settings → Local AI & Copilot, Tools → NOC Utilities, Stats, and Audit |
+| [Connecting other AIs (MCP)](mcp-server.md) | Settings → Local AI & Copilot → Connection for other AIs (MCP) |
 | [Operations Suite](operations-suite.md) | Tools → Operations Suite |
 
 ## RMM: computers and servers
@@ -210,6 +211,7 @@ The agents on Windows, macOS and Linux.
 | [ComStore software policies](comstore-policies.md) | Settings → MSP & RMM → ComStore → Software Policies |
 | [Canary patch rings](patch-rings.md) | RMM → Ops & Radars → Canary Patch Rings |
 | [Local admin passwords (LAPS)](laps.md) | Settings → Security & API → Built-In LAPS |
+| [Proxmox hosts in RMM](proxmox-hosts.md) | RMM → Endpoints (`Proxmox` tag) and the page of a node |
 | [TrueNAS SCALE hosts in RMM](truenas-rmm.md) | RMM → Endpoints (`TrueNAS` tag) and host detail card |
 | [MDM connectors (Intune & Workspace ONE)](mdm-connectors.md) | Settings → MSP & RMM → Microsoft Intune & Omnissa Workspace ONE UEM |
 

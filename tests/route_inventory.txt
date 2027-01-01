@@ -26,6 +26,8 @@ GET /api/mac-lookup
 GET /api/mail/settings
 GET /api/mail/tickets
 GET /api/map/mobile-devices
+GET /api/mcp
+GET /api/mcp/config
 GET /api/network-devices
 GET /api/new-devices
 GET /api/noc/config-backups
@@ -47,6 +49,8 @@ GET /api/noc/vendor-configs
 GET /api/noc/vendor-live
 GET /api/onboarding/status
 GET /api/ping
+GET /api/proxmox-hosts
+GET /api/proxmox-hosts/detail
 GET /api/reports/download
 GET /api/reports/oauth-callback
 GET /api/reports/oauth-url
@@ -488,6 +492,8 @@ POST /api/mail/test
 POST /api/mail/tickets
 POST /api/mail/tickets/check
 POST /api/map/mobile-devices
+POST /api/mcp
+POST /api/mcp/config
 POST /api/nebula/sync
 POST /api/nebula/test
 POST /api/network-devices/delete
@@ -513,6 +519,9 @@ POST /api/node-metrics
 POST /api/onboarding/complete
 POST /api/onboarding/reset
 POST /api/power-action
+POST /api/proxmox-hosts/delete
+POST /api/proxmox-hosts/save
+POST /api/proxmox-hosts/save-node
 POST /api/quick-scan
 POST /api/reports/send
 POST /api/reports/settings

@@ -2,10 +2,10 @@
 (() => {
   "use strict";
 
-  const { t, esc, ico } = window.Z9Core;
+  const { t, esc, ico, serverText } = window.Z9Core;
   const { roleLabel } = window.Z9RmmWords;
   const { S, isPicked, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
-  const { agentAlerts, agentLocation, deviceType, locText, renderAgentVerBadge, renderRebootPill, secPill, secState, truenasType } = window.Z9RmmFacts;
+  const { agentAlerts, agentLocation, deviceType, locText, renderAgentVerBadge, renderRebootPill, secPill, secState, hostType } = window.Z9RmmFacts;
   const { bulkBar, rollingBanner, wireBulk } = window.Z9RmmBulk;
 
   const RMM_COLS_KEY = "z9_rmm_cols_v1";
@@ -77,7 +77,7 @@
   // The same for the rows that are no agents. What they don't have comes where an agent without it is.
   const otherSortVal = (o, k) => {
     const v = { ...o, ip: String(o.ip || "").replace(/:\d+$/, "").split(".").map((p) => p.padStart(3, "0")).join("."), status: o.online ? 0 : 1, seen: Date.parse(o.seen || "") || 0,
-      ver: String(o.ver || "").replace(/^v/i, "").split(".").map((p) => p.padStart(4, "0")).join("."), updates: 0, av: 1, enc: 1, warranty: "9999-99-99" }[k] ?? { cpu: -1, mem: -1, alerts: 0 }[k] ?? "";
+      ver: String(o.ver || "").replace(/^v/i, "").split(".").map((p) => p.padStart(4, "0")).join("."), updates: o.updates || 0, av: 1, enc: 1, warranty: "9999-99-99" }[k] ?? { cpu: -1, mem: -1, alerts: 0 }[k] ?? "";
     return typeof v === "string" ? v.toLowerCase() : v;
   };
   const inOrder = (x, y) => (x.val < y.val ? -1 : x.val > y.val ? 1 : 0) * S.sort.dir || x.name.localeCompare(y.name);
@@ -165,13 +165,21 @@
       if (S.filter === "updates") return false;
       if (S.filter === "alerts" && !(h.warnAlertCount > 0 || h.degradedPools > 0)) return false;
       if (!q) return true;
-      return `${h.title} ${h.name || ""} ${h.host || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} ${truenasType(h)} truenas scale nas`.toLowerCase().includes(q);
+      return `${h.title} ${h.name || ""} ${h.host || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} ${hostType(h)} truenas scale nas`.toLowerCase().includes(q);
+    });
+    const agentIds = new Set(agents.map((a) => a.agent_id));
+    const proxmoxShown = S.proxmoxHosts.filter((h) => {
+      if (agentIds.has(h.agentId) || !isPicked(h.customerId, h.siteName || "")) return false; // with an agent, it has a row already
+      if (S.filter === "online" && !h.online) return false;
+      if (S.filter === "offline" && h.online) return false;
+      if ((S.filter === "updates" && !h.updateCount) || (S.filter === "alerts" && !h.alertCount)) return false;
+      return !q || `${h.title} ${h.host || ""} ${h.cluster || ""} ${h.version || ""} ${h.siteName || ""} ${probeCustomer(h)} ${hostType(h)} proxmox ve pve`.toLowerCase().includes(q);
     });
     const sortedAgents = filtered.slice().sort((x, y) => {
       const a = sortVal(x, S.sort.key), b = sortVal(y, S.sort.key);
       return (a < b ? -1 : a > b ? 1 : 0) * S.sort.dir || String(x.hostname || "").localeCompare(String(y.hostname || ""));
     });
-    return { filtered, probesShown, truenasShown, sortedAgents };
+    return { filtered, probesShown, truenasShown, proxmoxShown, sortedAgents };
   }
 
   const truenasCell = (k, h) => {
@@ -180,7 +188,7 @@
       case "ip": return `<td><code>${esc(h.host || "—")}</code></td>`;
       case "cust": return `<td>${esc(probeCustomer(h) || "—")}</td>`;
       case "site": return `<td>${esc(h.siteName || "—")}</td>`;
-      case "type": return `<td>${esc(truenasType(h))}</td>`;
+      case "type": return `<td>${esc(hostType(h))}</td>`;
       case "cpu": return `<td>${h.cpuPct != null ? `${Math.round(h.cpuPct)}%` : "—"}</td>`;
       case "mem": return `<td>${h.memPct != null ? `${Math.round(h.memPct)}%` : (h.physmemBytes ? esc(`${Math.round(h.physmemBytes / (1024 ** 3))} GB`) : "—")}</td>`;
       case "alerts": return `<td>${(h.warnAlertCount || h.degradedPools) ? `<span class="v24-pill err">${(h.warnAlertCount || 0) + (h.degradedPools || 0)}</span>` : `<span class="hint">0</span>`}</td>`;
@@ -189,8 +197,25 @@
     }
   };
 
-  function listHtml(sortedAgents, probesShown, truenasShown = []) {
+  const proxmoxCell = (k, h) => {
+    switch (k) {
+      case "os": return `<td>Proxmox VE${h.version ? ` ${esc(h.version)}` : ""}</td>`;
+      case "ip": return `<td><code>${esc(h.host || "—")}</code></td>`;
+      case "cust": return `<td>${esc(probeCustomer(h) || "—")}</td>`;
+      case "site": return `<td>${esc(h.siteName || "—")}</td>`;
+      case "type": return `<td>${esc(hostType(h))}</td>`;
+      case "cpu": return `<td>${h.cpuPct != null ? `${Math.round(h.cpuPct)}%` : "—"}</td>`;
+      case "mem": return `<td>${h.memPct != null ? `${Math.round(h.memPct)}%` : "—"}</td>`;
+      case "updates": return `<td>${h.updateCount == null ? "—" : h.updateCount ? `<span class="v24-pill warn">${h.updateCount}</span>` : `<span class="hint">0</span>`}</td>`;
+      case "alerts": return `<td>${h.alertCount ? `<span class="v24-pill err">${h.alertCount}</span>` : `<span class="hint">0</span>`}</td>`;
+      case "seen": return `<td>${h.lastChecked ? esc(window.Z9I18n?.formatTs?.(h.lastChecked) || h.lastChecked) : "—"}</td>`;
+      default: return `<td><span class="hint">—</span></td>`;
+    }
+  };
+
+  function listHtml(sortedAgents, probesShown, truenasShown = [], proxmoxShown = []) {
     const { agents } = S;
+    const nodeOf = new Map(S.proxmoxHosts.filter((h) => h.agentId).map((h) => [h.agentId, h]));
     const allCols = [["os", t("nocProColOs", "OS")], ["build", t("epListColBuild", "OS build")], ["ip", "IP"], ["cust", t("commonCustomer", "Customer")], ["site", t("commonSite", "Site")], ["loc", t("epListColLoc", "Location")],
       ["mfg", t("epOverManufacturer", "Manufacturer")], ["type", t("netDevType", "Device type")], ["pm", t("epListColPkgMgrs", "Package managers")], ["warranty", t("commonWarranty", "Warranty")],
       ["cpu", "CPU"], ["mem", "RAM"], ["av", t("epListColAv", "Antivirus")], ["enc", t("epListColEnc", "Disk encryption")], ["updates", t("epListFltUpdates", "Updates")],
@@ -217,7 +242,7 @@
       return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
         <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
         <td title="${esc(a.revoked ? t("epPageRevoked", "Revoked") : (a.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
-        <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
+        <td><strong>${esc(a.hostname || a.agent_id)}</strong>${nodeOf.has(a.agent_id) ? ` <button type="button" class="badge" data-pxid="${esc(nodeOf.get(a.agent_id).id)}" style="font-size:10px;border-color:var(--accent);color:var(--accent);cursor:pointer">${ico("proxmox", 11)}Proxmox</button>` : ""}${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
         ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
       </tr>`;
     };
@@ -236,13 +261,20 @@
         ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
       </tr>`;
     };
+    const proxmoxRow = (h) => `<tr class="${h.online ? "" : "row-offline"}" data-pxid="${esc(h.id)}" style="cursor:pointer">
+        <td></td>
+        <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${h.online ? (h.alertCount ? "#f59e0b" : "#22c55e") : "#ef4444"}"></span></td>
+        <td><strong>${esc(h.title)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">${ico("proxmox", 11)}Proxmox</span><div class="hint" style="margin:0;font-size:11px">${esc([h.cluster || h.connectionName, h.guestTotal != null ? t("pveGuestsShort", "{n}/{total} VMs and containers running").replace("{n}", h.guestRunning).replace("{total}", h.guestTotal) : ""].filter(Boolean).join(" · "))}</div>${h.error ? `<div class="hint" style="margin:0;font-size:11px;color:var(--red)">⚠ ${esc(serverText(h.error_key, h.error, h.error_params))}</div>` : ""}</td>
+        ${thCols.slice(2).map(([k]) => proxmoxCell(k, h)).join("")}
+      </tr>`;
     const key = S.sort.key;
     const rows = [
       ...sortedAgents.map((a) => ({ name: String(a.hostname || a.agent_id || ""), val: sortVal(a, key), html: agentRow(a) })),
       ...probesShown.map((p) => ({ name: String(p.name || p.hostname || p.id), html: probeRow(p), val: otherSortVal({ hostname: p.name || p.hostname || p.id, online: p.online, os: p.os, ip: p.sourceIp, cust: probeCustomer(p), site: p.siteName, type: t("epOverTypeProbe", "Probe"), seen: p.lastSeen, ver: p.agentVersion }, key) })),
-      ...truenasShown.map((h) => ({ name: h.title, html: truenasRow(h), val: otherSortVal({ hostname: h.title, online: h.online, os: h.version || "TrueNAS SCALE", ip: h.host, cust: probeCustomer(h), site: h.siteName, type: truenasType(h), cpu: h.cpuPct, mem: h.memPct, alerts: (h.warnAlertCount || 0) + (h.degradedPools || 0), seen: h.lastChecked }, key) })),
+      ...truenasShown.map((h) => ({ name: h.title, html: truenasRow(h), val: otherSortVal({ hostname: h.title, online: h.online, os: h.version || "TrueNAS SCALE", ip: h.host, cust: probeCustomer(h), site: h.siteName, type: hostType(h), cpu: h.cpuPct, mem: h.memPct, alerts: (h.warnAlertCount || 0) + (h.degradedPools || 0), seen: h.lastChecked }, key) })),
+      ...proxmoxShown.map((h) => ({ name: h.title, html: proxmoxRow(h), val: otherSortVal({ hostname: h.title, online: h.online, os: `Proxmox VE ${h.version || ""}`, ip: h.host, cust: probeCustomer(h), site: h.siteName, type: hostType(h), cpu: h.cpuPct, mem: h.memPct, alerts: h.alertCount, updates: h.updateCount || 0, seen: h.lastChecked }, key) })),
     ].sort(inOrder);
-    const tableHtml = sortedAgents.length || probesShown.length || truenasShown.length ? `
+    const tableHtml = sortedAgents.length || probesShown.length || truenasShown.length || proxmoxShown.length ? `
       ${rollingBannerHtml}${bulkBarHtml}
       <div class="table-card" style="overflow-x:auto;min-width:0;width:100%;max-width:100%;margin:0">
         <table class="inv-table v74-rmm-table">
@@ -258,7 +290,7 @@
             ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${S.filter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("epListFltAll", "All"), online: t("commonOnlineLbl", "Online"), offline: t("commonOfflineLbl", "Offline"), updates: t("epListFltUpdates", "Updates"), alerts: t("epListFltAlerts", "Alerts") }[f])}</button>`).join("")}
           </div>
           <div style="margin-inline-start:auto;display:flex;gap:6px;align-items:center">
-            ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v65-rmm-add-truenas">+ TrueNAS</button>` : ""}
+            ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v65-rmm-add-truenas">+ TrueNAS</button><button type="button" class="btn xs" id="rmm-add-proxmox">+ Proxmox</button>` : ""}
             ${colPicker}
           </div>
         </div>
@@ -293,6 +325,10 @@
     view.querySelectorAll(".v74-rmm-table tbody tr[data-tnid]").forEach((r) => {
       r.addEventListener("click", () => { S.selId = ""; S.probeId = ""; S.truenasDetail = null; S.truenasId = r.getAttribute("data-tnid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
     });
+    view.querySelectorAll(".v74-rmm-table [data-pxid]").forEach((r) => {
+      r.addEventListener("click", (ev) => { ev.stopPropagation(); S.selId = ""; S.probeId = ""; S.truenasId = ""; S.proxmoxDetail = null; S.proxmoxId = r.dataset.pxid; renderRmmTabView(true); view.scrollTop = 0; });
+    });
+    view.querySelector("#rmm-add-proxmox")?.addEventListener("click", () => window.Z9RmmProxmoxPage.openAddModal(null));
     view.querySelector("#v65-rmm-add-truenas")?.addEventListener("click", () => window.Z9RmmTruenasPage?.openAddModal?.(null));
     view.querySelector("#v74-rmm-cols-btn")?.addEventListener("click", (ev) => { ev.stopPropagation(); S.colsOpen = !S.colsOpen; renderRmmTabView(true); });
     view.querySelector("#v74-rmm-cols-pop")?.addEventListener("click", (ev) => ev.stopPropagation());

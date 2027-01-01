@@ -9,7 +9,7 @@
   // What the RMM page knows and what is chosen on it. The files of the page share this one object.
   const S = {
     // from the server
-    agents: [], cmds: [], customers: [], probes: [], truenasHosts: [], scripts: [], groups: [], scheds: [], flows: [], onboarding: [], catalog: [], userGroups: [], logAlerts: [], rollingRuns: [],
+    agents: [], cmds: [], customers: [], probes: [], truenasHosts: [], proxmoxHosts: [], scripts: [], groups: [], scheds: [], flows: [], onboarding: [], catalog: [], userGroups: [], logAlerts: [], rollingRuns: [],
     myRoles: null, // the roles a signed-in user may pick, when the server limits them
     loadErrs: new Map(), // why a list could not be loaded, by address
     secondaryLoaded: false,
@@ -22,6 +22,8 @@
     probeId: "", // a network probe's page (site and notes); only when no endpoint is open
     truenasId: "", // a TrueNAS SCALE host's page; only when no endpoint or probe is open
     truenasDetail: null,
+    proxmoxId: "", // the same for a node of Proxmox VE
+    proxmoxDetail: null,
     custFilter: "", siteFilter: "", // of the customer picker: a customer ("-": what has none) and one of its sites
     search: "",
     filter: "all", // all | online | offline | updates | alerts
@@ -109,7 +111,7 @@
 
   async function refreshRmmCoreCache() {
     const list = "/api/v56/rmm-agent/list";
-    const [listRes, customers, probes, truenasHosts, rolesRes] = await Promise.all([
+    const [listRes, customers, probes, truenasHosts, proxmoxHosts, rolesRes] = await Promise.all([
       fetchJson(list, { headers: rmmHeaders() }).then((r) => { S.loadErrs.delete(list); return r; }, (e) => {
         if (e.status === 401 || e.status === 403) S.loadErrs.delete(list);
         else S.loadErrs.set(list, e.message);
@@ -118,12 +120,14 @@
       loadList("/api/v56/rmm-agent/customers", "customers", S.customers),
       loadList("/api/v52/probe/list", "probes", S.probes, authHeaders()),
       loadList("/api/v65/truenas-hosts", "hosts", S.truenasHosts),
+      loadList("/api/proxmox-hosts", "hosts", S.proxmoxHosts),
       fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => (S.myRoles || { restricted: false })),
     ]);
     S.customers = customers;
     S.probes = probes.filter((p) => !p.agentId); // the scan of a server is part of its endpoint
     // Added without a name, it is called after its address: then its own name says more.
     S.truenasHosts = truenasHosts.map((h) => ({ ...h, title: (h.name && h.name !== h.host ? h.name : h.hostname) || h.host || h.id }));
+    S.proxmoxHosts = proxmoxHosts.map((h) => ({ ...h, title: h.name || h.host }));
     // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
     // server enforces this, the dropdown just stops offering the others.
     S.myRoles = rolesRes && rolesRes.restricted ? rolesRes : null;

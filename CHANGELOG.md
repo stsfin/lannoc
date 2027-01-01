@@ -5,6 +5,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
+- **Proxmox Hosts in the Endpoint List**: every node of your Proxmox hosts and clusters is in *RMM → Endpoints*, without an agent. Its page shows the load, storage, disks, updates, failed tasks, virtual machines and containers. A token that can only read is enough. See [the manual](docs/manual/proxmox-hosts.md).
+- **Connection for Other AIs (MCP)**: an AI program such as Claude Code can ask Z9 about devices, alerts, outages, tickets, endpoints and hosts. It signs in with an API token, can only read, and every question is in the audit log. It is off until you turn it on under *Settings → Local AI & Copilot*. See [the manual](docs/manual/mcp-server.md).
 - **Microsoft Store Version Starts with Windows**: a new switch under *Settings → Security & API* starts Z9 in the background when you sign in. It is off at first. See [the manual](docs/manual/microsoft-store.md#start-with-windows-and-other-computers).
 - **Microsoft Store Version Answers Other Computers**: a second switch lets computers, phones and agents in private and company networks connect, while you are signed in to Windows. It is off at first. Before, this version answered only on its own computer.
 - **Server Recommended for Teams**: where you turn *Business Mode* on, the ordinary Windows program and the Microsoft Store version now strongly recommend the server installer from GitHub, which can run as a service, or the Docker version, with links. The setup window says it too. Before, it gave no warning.

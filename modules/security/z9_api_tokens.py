@@ -183,7 +183,7 @@ _AREA_PREFIXES: dict[str, tuple[str, ...]] = {
     "rmm": (
         "/api/v56/rmm-agent/", "/api/v56/policies/", "/api/v56/maintenance-windows/", "/api/v59/agent-probe/", "/api/v59/agent/",
         "/api/v59/files/", "/api/v59/software/", "/api/v59/macos/", "/api/v59/usb/", "/api/v60/mdm/assign", "/api/v60/warranties/",
-        "/api/v62/app-patching/", "/api/v63/golden-templates/", "/api/v63/rmm/", "/api/v65/truenas-hosts/", "/api/v82/comstore/",
+        "/api/v62/app-patching/", "/api/v63/golden-templates/", "/api/v63/rmm/", "/api/v65/truenas-hosts/", "/api/proxmox-hosts/", "/api/v82/comstore/",
         "/api/v82/config-compliance/", "/api/v82/patch-", "/api/v86/laps/", "/api/v86/cve/patch",
     ),
     "flows": (
@@ -196,7 +196,7 @@ _AREA_OF_PREFIX = sorted(((prefix, area) for area, prefixes in _AREA_PREFIXES.it
 
 def required_area_for(method: str, path: str) -> str:
     """The token area that (method, path) needs."""
-    if str(method or "GET").upper() == "GET":
+    if str(method or "GET").upper() == "GET" or path == "/api/mcp":  # an AI's questions (z9_mcp_server.py) come as POST, and only read
         return "read"
     p = str(path or "").rstrip("*")
     return next((area for prefix, area in _AREA_OF_PREFIX if p.startswith(prefix)), "settings")

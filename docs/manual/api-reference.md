@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1106
+- **Total `/api/...` routes**: 1115
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1278,6 +1278,15 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/quick-scan` | `always` | `scans` | Administrator | Quick scan |
 | `POST` | `/api/save-topology` | `always` | `map` | Administrator | Save |
 
+## `z9_mcp_server` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/mcp` | `always` | `read` | Sign-in | No stream |
+| `GET` | `/api/mcp/config` | `always` | `read` | Sign-in; administrator for all or part of it; RMM role | Config get |
+| `POST` | `/api/mcp` | `always` | `read` | Sign-in | Mcp |
+| `POST` | `/api/mcp/config` | `always` | `settings` | Administrator | Config post |
+
 ## `z9_mdm_connectors` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
@@ -1657,6 +1666,16 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v37/proxmox/config` | `always` | `read` | Sign-in; administrator for all or part of it; RMM role | Proxmox config get |
 | `POST` | `/api/noc/proxmox` | `always` | `power` | Administrator | Post |
 | `POST` | `/api/v37/proxmox/config` | `always` | `settings` | Administrator | Proxmox config post |
+
+## `z9_proxmox_hosts` (5)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/proxmox-hosts` | `rmm` | `read` | Sign-in | List |
+| `GET` | `/api/proxmox-hosts/detail` | `rmm` | `read` | Sign-in | Detail |
+| `POST` | `/api/proxmox-hosts/delete` | `rmm` | `rmm` | Sign-in | Delete |
+| `POST` | `/api/proxmox-hosts/save` | `rmm` | `rmm` | Sign-in | Save |
+| `POST` | `/api/proxmox-hosts/save-node` | `rmm` | `rmm` | Sign-in | Save node |
 
 ## `z9_proxy_routes` (5)
 
