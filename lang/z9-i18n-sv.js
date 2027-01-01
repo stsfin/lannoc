@@ -2235,7 +2235,7 @@
       svcPageEmpty: "Inga tjänster hittades än.",
       obResetConfirm: "Återställ alla inställningar, integrationer och topologi till nyinstallationsläge?",
       obResetFailed: "Återställning misslyckades: ",
-      obMacLookupLabel: "🔍 Kör MAC-enhetsigenkänning (LÅNGSAM — frågar MAC-leverantörs-API vid första skanningen)",
+      obMacLookupLabel: "Kör MAC-enhetsigenkänning (LÅNGSAM — frågar MAC-leverantörs-API vid första skanningen)",
       obDemoTitle: "Ladda exempelnätverk (Demo)",
       obDemoDesc: "Utforska ett färdigt hemmalabbnätverk med switchar, PoE-portar, Wi-Fi-AP:er och Zigbee-enheter — perfekt för att testa 3D-flygning, linser och patchpaneler.",
       obScanTitle: "Skanna mitt nätverk nu",

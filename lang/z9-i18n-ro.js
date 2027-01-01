@@ -2232,7 +2232,7 @@
       "svcPageEmpty": "Încă nu s-au descoperit servicii. Rulați 🩺 Sondează serviciile, scanarea de porturi sau configurați Docker / Kubernetes / TrueNAS SCALE în Setări.",
       "obResetConfirm": "Resetați toate setările, integrările și topologia pentru a o lua de la zero în modul de configurare inițială?",
       "obResetFailed": "Resetarea a eșuat:",
-      "obMacLookupLabel": "🔍 Rulează recunoașterea dispozitivelor după MAC (LENT — interoghează API-ul de producători MAC la scanarea inițială)",
+      "obMacLookupLabel": "Rulează recunoașterea dispozitivelor după MAC (LENT — interoghează API-ul de producători MAC la scanarea inițială)",
       "obDemoTitle": "Încarcă rețeaua demo",
       "obDemoDesc": "Explorați o topologie homelab gata făcută, cu switchuri, porturi PoE, AP-uri Wi-Fi, NAS și dispozitive Zigbee — excelentă pentru a testa zborul 3D, lentilele și patch panelurile.",
       "obScanTitle": "Scanează acum rețeaua mea",

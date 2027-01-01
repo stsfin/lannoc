@@ -2223,7 +2223,7 @@
       svcPageEmpty: "아직 발견된 서비스가 없습니다. 🩺 서비스 점검, 포트 스캔을 실행하거나 설정에서 Docker / Kubernetes / TrueNAS SCALE을 구성하세요.",
       obResetConfirm: "모든 설정, 연동 및 토폴로지를 초기화하고 신규 설치 온보딩 모드로 처음부터 시작하시겠습니까?",
       obResetFailed: "초기화 실패: ",
-      obMacLookupLabel: "🔍 MAC 장치 제조사 인식 실행 (느림 — 초기 스캔 중 MAC 제조사 API 조회)",
+      obMacLookupLabel: "MAC 장치 제조사 인식 실행 (느림 — 초기 스캔 중 MAC 제조사 API 조회)",
       obDemoTitle: "샘플 데모 네트워크 불러오기",
       obDemoDesc: "스위치, PoE 포트, Wi-Fi AP, NAS, Zigbee 장치가 포함된 사전 구성 홈랩 토폴로지를 탐색합니다 — 3D 플라이바이, 렌즈, 패치 패널 테스트에 적합합니다.",
       obScanTitle: "지금 내 네트워크 스캔",

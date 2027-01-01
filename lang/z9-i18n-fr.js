@@ -2235,7 +2235,7 @@
       svcPageEmpty: "Aucun service détecté pour le moment.",
       obResetConfirm: "Réinitialiser tous les paramètres, intégrations et la topologie en mode première installation ?",
       obResetFailed: "Échec de la réinitialisation : ",
-      obMacLookupLabel: "🔍 Exécuter la reconnaissance MAC (LENT — interroge l'API fabricant lors du scan initial)",
+      obMacLookupLabel: "Exécuter la reconnaissance MAC (LENT — interroge l'API fabricant lors du scan initial)",
       obDemoTitle: "Charger le réseau de démonstration",
       obDemoDesc: "Explorez une topologie homelab prête à l'emploi avec switchs, ports PoE, PA Wi-Fi, NAS et appareils Zigbee — idéal pour tester le Survol 3D, les Calques et les Panneaux de brassage.",
       obScanTitle: "Scanner mon réseau maintenant",

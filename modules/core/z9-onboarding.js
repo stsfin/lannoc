@@ -13,7 +13,7 @@
     obCustomRangeOpt: "✏️ Custom range (CIDR)…",
     obCustomSubnetPlaceholder: "e.g. 192.168.0.0/24",
     obInvalidSubnet: "Invalid subnet CIDR (e.g. 192.168.0.0/24)",
-    obMacLookupLabel: "🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
+    obMacLookupLabel: "Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
     obResetConfirm: "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode?",
     obResetNote: "The map is backed up first, the settings are not: export a migration bundle if you may need them. The accounts are removed too. To set the server up again you need the setup token that Z9 Control Center writes to its log and to setup-token.txt in its data folder. Endpoints, tickets and history stay.",
     obResetFailed: "Reset failed: ",
@@ -140,13 +140,13 @@
           </div>
           <label class="ob-mac-check">
             <input type="checkbox" id="ob-mac-lookup"${runMacLookup ? " checked" : ""} />
-            <span>${tr("obMacLookupLabel")}</span>
+            <span>${window.Z9Icons.svgIcon("search", 14)}${tr("obMacLookupLabel")}</span>
           </label>
         </div>
 
         <div class="ob-prefs" style="display:block;margin-bottom:14px">
           <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
-            <span class="ob-choice-title" style="margin:0">🏢 ${window.Z9I18n?.t?.("ui.bizDbPgEnable", "Enable Business Mode (SQL-Backed Multi-User)") || "Enable Business Mode (SQL-Backed Multi-User)"}</span>
+            <span class="ob-choice-title" style="margin:0">${window.Z9Icons.svgIcon("building", 15)}${window.Z9I18n?.t?.("ui.bizDbPgEnable", "Enable Business Mode (SQL-Backed Multi-User)") || "Enable Business Mode (SQL-Backed Multi-User)"}</span>
             <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
           </label>
           <div class="ob-choice-desc" style="margin-top:4px">${window.Z9I18n?.t?.("ui.setHubBusinessDesc", "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
@@ -182,14 +182,14 @@
 
         <div class="ob-choices">
           <button type="button" class="ob-choice-btn" data-ob-action="scan">
-            <div class="ob-choice-ico">⚡</div>
+            <div class="ob-choice-ico">${window.Z9Icons.svgIcon("radar", 24, true)}</div>
             <div>
               <div class="ob-choice-title">${tr("obScanTitle")}</div>
               <div class="ob-choice-desc">${tr("obScanDesc")}</div>
             </div>
           </button>
           <button type="button" class="ob-choice-btn" data-ob-action="blank">
-            <div class="ob-choice-ico">🗺️</div>
+            <div class="ob-choice-ico">${window.Z9Icons.svgIcon("map", 24, true)}</div>
             <div>
               <div class="ob-choice-title">${tr("obBlankTitle")}</div>
               <div class="ob-choice-desc">${tr("obBlankDesc")}</div>
@@ -197,14 +197,14 @@
           </button>
           ${statusInfo.hasDemo ? `
           <button type="button" class="ob-choice-btn" data-ob-action="demo">
-            <div class="ob-choice-ico">🎮</div>
+            <div class="ob-choice-ico">${window.Z9Icons.svgIcon("gamepad2", 24, true)}</div>
             <div>
               <div class="ob-choice-title">${tr("obDemoTitle")}</div>
               <div class="ob-choice-desc">${tr("obDemoDesc")}</div>
             </div>
           </button>` : ""}
           <button type="button" class="ob-choice-btn" data-ob-action="enterprise-demo">
-            <div class="ob-choice-ico">🏢</div>
+            <div class="ob-choice-ico">${window.Z9Icons.svgIcon("building2", 24, true)}</div>
             <div>
               <div class="ob-choice-title">${window.Z9I18n?.t?.("ui.onboardObEntTitle", "Enterprise Multi-Site Demo") || "Enterprise Multi-Site Demo"}</div>
               <div class="ob-choice-desc">${window.Z9I18n?.t?.("ui.onboardObEntDesc", "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches.") || "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches."}</div>

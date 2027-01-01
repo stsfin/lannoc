@@ -2235,7 +2235,7 @@
       svcPageEmpty: "Zatím nebyly nalezeny žádné služby.",
       obResetConfirm: "Obnovit všechna nastavení, integrace a topologii do výchozího stavu nové instalace?",
       obResetFailed: "Obnovení selhalo: ",
-      obMacLookupLabel: "🔍 Spustit rozpoznání MAC zařízení (POMALÉ — dotazuje MAC API při úvodním skenu)",
+      obMacLookupLabel: "Spustit rozpoznání MAC zařízení (POMALÉ — dotazuje MAC API při úvodním skenu)",
       obDemoTitle: "Načíst ukázkovou demo síť",
       obDemoDesc: "Prozkoumejte připravenou topologii homelabu se switchi, PoE porty, Wi-Fi AP, NAS a Zigbee zařízeními — ideální pro testování 3D průletu, vrstev a patch panelů.",
       obScanTitle: "Skenovat mou síť nyní",

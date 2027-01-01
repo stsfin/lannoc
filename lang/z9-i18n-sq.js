@@ -2222,7 +2222,7 @@
       svcPageEmpty: "Ende nuk u zbuluan shërbime.",
       obResetConfirm: "Të rivendosen të gjitha cilësimet, integrimet dhe topologjia në gjendje fillestare?",
       obResetFailed: "Rivendosja dështoi: ",
-      obMacLookupLabel: "🔍 Ekzekuto njohjen e pajisjeve MAC (E NGADALSHME — pyet API-në e shitësve MAC gjatë skanimit fillestar)",
+      obMacLookupLabel: "Ekzekuto njohjen e pajisjeve MAC (E NGADALSHME — pyet API-në e shitësve MAC gjatë skanimit fillestar)",
       obDemoTitle: "Ngarko rrjetin shembull Demo",
       obDemoDesc: "Eksploroni një topologji të gatshme homelab me switch-ë, porta PoE, pika aksesi Wi-Fi, NAS dhe pajisje Zigbee — ideale për të testuar Fluturimin 3D, Lentet dhe Patch Panel-et.",
       obScanTitle: "Skano rrjetin tim tani",

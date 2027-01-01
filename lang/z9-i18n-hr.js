@@ -2232,7 +2232,7 @@
       "svcPageEmpty": "Još nisu otkrivene usluge. Pokrenite 🩺 Ispitaj usluge, Skeniranje portova ili u Postavkama konfigurirajte Docker / Kubernetes / TrueNAS SCALE.",
       "obResetConfirm": "Vratiti sve postavke, integracije i topologiju na početno stanje i pokrenuti uvođenje kao nakon nove instalacije?",
       "obResetFailed": "Vraćanje na početno stanje nije uspjelo:",
-      "obMacLookupLabel": "🔍 Pokreni prepoznavanje uređaja po MAC adresi (SPORO — pri početnom skeniranju ispituje API proizvođača MAC adresa)",
+      "obMacLookupLabel": "Pokreni prepoznavanje uređaja po MAC adresi (SPORO — pri početnom skeniranju ispituje API proizvođača MAC adresa)",
       "obDemoTitle": "Učitaj primjer demo mreže",
       "obDemoDesc": "Istražite unaprijed izrađenu topologiju homelaba s preklopnicima, PoE portovima, Wi-Fi pristupnim točkama, NAS-om i Zigbee uređajima — odlično za isprobavanje 3D preleta, leća i prespojnih ploča.",
       "obScanTitle": "Skeniraj moju mrežu sada",

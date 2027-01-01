@@ -2231,7 +2231,7 @@
       svcPageEmpty: "Palveluja ei ole vielä havaittu. Aja 🩺 Tunnista palvelut, porttiskannaus tai määritä Docker / Kubernetes / TrueNAS SCALE asetuksista.",
       obResetConfirm: "Nollataanko kaikki asetukset, integraatiot ja topologia puhtaan asennuksen alkutilaan?",
       obResetFailed: "Nollaus epäonnistui: ",
-      obMacLookupLabel: "🔍 Suorita MAC-laitetunnistus (HIDAS — hakee valmistajatiedot MAC-rajapinnasta alkuskannauksen aikana)",
+      obMacLookupLabel: "Suorita MAC-laitetunnistus (HIDAS — hakee valmistajatiedot MAC-rajapinnasta alkuskannauksen aikana)",
       obDemoTitle: "Lataa esimerkkiverkko (Demo)",
       obDemoDesc: "Tutki valmista kotilaboratorioverkkoa kytkimineen, PoE-portteineen, Wi-Fi-tukiasemineen ja Zigbee-laitteineen — loistava 3D-lennon, linssien ja kytkentäpaneelien testaukseen.",
       obScanTitle: "Skannaa oma verkkoni nyt",

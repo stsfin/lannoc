@@ -2229,7 +2229,7 @@
       svcPageEmpty: "Ingen tjenester fundet endnu.",
       obResetConfirm: "Nulstil alle indstillinger, integrationer og topologi til nyinstallationstilstand?",
       obResetFailed: "Nulstilling mislykkedes: ",
-      obMacLookupLabel: "🔍 Kør MAC-enhedsgenkendelse (LANGSOM — forespørger MAC-leverandør-API ved første scanning)",
+      obMacLookupLabel: "Kør MAC-enhedsgenkendelse (LANGSOM — forespørger MAC-leverandør-API ved første scanning)",
       obDemoTitle: "Indlæs prøvedemo netværk",
       obDemoDesc: "Udforsk en forudbygget homelab-topologi med switche, PoE-porte, Wi-Fi AP'er, NAS og Zigbee-enheder - fantastisk til at teste 3D Flyby, linser og patchpaneler.",
       obScanTitle: "Scan mit netværk nu",

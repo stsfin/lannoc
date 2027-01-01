@@ -2232,7 +2232,7 @@
       "svcPageEmpty": "Belum ada layanan yang ditemukan. Jalankan 🩺 Periksa Layanan, Pemindaian Port, atau konfigurasikan Docker / Kubernetes / TrueNAS SCALE di Pengaturan.",
       "obResetConfirm": "Reset semua pengaturan, integrasi, dan topologi untuk mulai dari nol dalam mode onboarding instalasi baru?",
       "obResetFailed": "Reset gagal: ",
-      "obMacLookupLabel": "🔍 Jalankan pengenalan perangkat lewat MAC (LAMBAT — menanyakan API vendor MAC selama pemindaian awal)",
+      "obMacLookupLabel": "Jalankan pengenalan perangkat lewat MAC (LAMBAT — menanyakan API vendor MAC selama pemindaian awal)",
       "obDemoTitle": "Muat Jaringan Demo Contoh",
       "obDemoDesc": "Jelajahi topologi homelab siap pakai dengan switch, port PoE, AP Wi-Fi, NAS, dan perangkat Zigbee — cocok untuk mencoba 3D Flyby, Lensa & Patch Panel.",
       "obScanTitle": "Pindai Jaringan Saya Sekarang",

@@ -2229,7 +2229,7 @@
       svcPageEmpty: "Nenhum serviço descoberto ainda. Execute 🩺 Testar Serviços, Scan de Portas ou configure Docker / Kubernetes / TrueNAS SCALE nas Definições.",
       obResetConfirm: "Redefinir todas as definições, integrações e topologia para começar do zero no modo de configuração inicial?",
       obResetFailed: "Falha ao redefinir: ",
-      obMacLookupLabel: "🔍 Executar reconhecimento MAC (LENTO — consulta API de fabricantes MAC durante o scan inicial)",
+      obMacLookupLabel: "Executar reconhecimento MAC (LENTO — consulta API de fabricantes MAC durante o scan inicial)",
       obDemoTitle: "Carregar Rede de Demonstração",
       obDemoDesc: "Explore uma topologia homelab pré-construída com switches, portas PoE, APs Wi-Fi, NAS e dispositivos Zigbee — ótimo para testar Voo 3D, Lentes e Patch Panels.",
       obScanTitle: "Analisar Minha Rede Agora",

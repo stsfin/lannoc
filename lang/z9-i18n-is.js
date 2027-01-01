@@ -2229,7 +2229,7 @@
       svcPageEmpty: "Engar þjónustur fundust ennþá.",
       obResetConfirm: "Endurstilla allar stillingar, samþættingar og netkort í upphaflega uppsetningu?",
       obResetFailed: "Endurstilling mistókst: ",
-      obMacLookupLabel: "🔍 Keyra MAC-tækjagreiningu (HÆGT — spyr MAC-framleiðanda API í upphafsskönnun)",
+      obMacLookupLabel: "Keyra MAC-tækjagreiningu (HÆGT — spyr MAC-framleiðanda API í upphafsskönnun)",
       obDemoTitle: "Hlaða inn kynningarneti",
       obDemoDesc: "Skoðaðu tilbúna homelab netuppbyggingu með netrofum, PoE tengjum, Wi-Fi aðgangsstöðum, NAS og Zigbee tækjum — frábært til að prófa 3D-flug, linsur og tengibretti.",
       obScanTitle: "Skanna netið mitt núna",

@@ -2229,7 +2229,7 @@
       svcPageEmpty: "Ingen tjenester funnet ennå.",
       obResetConfirm: "Tilbakestille alle innstillinger, integrasjoner og topologi til fersk installasjonsmodus?",
       obResetFailed: "Tilbakestilling mislyktes: ",
-      obMacLookupLabel: "🔍 Kjør MAC-enhetsgjenkjenning (TREGT — spørr MAC-leverandør-API under første skann)",
+      obMacLookupLabel: "Kjør MAC-enhetsgjenkjenning (TREGT — spørr MAC-leverandør-API under første skann)",
       obDemoTitle: "Last inn prøvedemonettverk",
       obDemoDesc: "Utforsk en forhåndsbygd homelab-topologi med brytere, PoE-porter, Wi-Fi AP-er, NAS og Zigbee-enheter – flott for testing av 3D Flyby, linser og patchpaneler.",
       obScanTitle: "Skann nettverket mitt nå",

@@ -2229,7 +2229,7 @@
       svcPageEmpty: "Még nem található szolgáltatás.",
       obResetConfirm: "Visszaállítja az összes beállítást, integrációt és topológiát tiszta telepítésre?",
       obResetFailed: "Visszaállítás sikertelen: ",
-      obMacLookupLabel: "🔍 MAC-eszközfelismerés futtatása (LASSÚ — lekérdezi a MAC-gyártói API-t az első kereséskor)",
+      obMacLookupLabel: "MAC-eszközfelismerés futtatása (LASSÚ — lekérdezi a MAC-gyártói API-t az első kereséskor)",
       obDemoTitle: "Minta bemutató hálózat betöltése",
       obDemoDesc: "Fedezze fel a kapcsolókkal, PoE-portokkal, Wi-Fi hozzáférési pontokkal, NAS-szal és Zigbee-eszközökkel rendelkező előre beépített homelab-topológiát – kiválóan alkalmas a 3D Flyby, objektívek és javítópanelek tesztelésére.",
       obScanTitle: "Hálózatom átvizsgálása most",

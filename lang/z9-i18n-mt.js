@@ -2222,7 +2222,7 @@
       svcPageEmpty: "Għad ma nstabu l-ebda servizzi.",
       obResetConfirm: "Tirrisettja s-settings, l-integrazzjonijiet u t-topoloġija kollha għal installazzjoni ġdida?",
       obResetFailed: "Ir-risettjar falla: ",
-      obMacLookupLabel: "🔍 Mexxi r-rikonoxximent tal-apparat MAC (BIL-MOD — jistaqsi lill-API tal-MAC waqt l-iskennjar inizjali)",
+      obMacLookupLabel: "Mexxi r-rikonoxximent tal-apparat MAC (BIL-MOD — jistaqsi lill-API tal-MAC waqt l-iskennjar inizjali)",
       obDemoTitle: "Tagħbija Kampjun Demo Netwerk",
       obDemoDesc: "Esplora topoloġija homelab mibnija minn qabel bi swiċċijiet, portijiet PoE, Wi-Fi APs, NAS, u apparati Zigbee — tajjeb għall-ittestjar ta’ Flyby 3D, Lentijiet u Patch Panels.",
       obScanTitle: "Skennja n-Netwerk Tiegħi Issa",

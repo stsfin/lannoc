@@ -2222,7 +2222,7 @@
       svcPageEmpty: "Níor aimsíodh aon seirbhísí fós.",
       obResetConfirm: "Athshocraigh gach socrú, comhtháthú agus toipeolaíocht go mód suiteála úire?",
       obResetFailed: "Theip ar athshocrú: ",
-      obMacLookupLabel: "🔍 Rith aithint gléasanna MAC (MALL — déanann fiosrúchán ar API MAC le linn an chéad scanadh)",
+      obMacLookupLabel: "Rith aithint gléasanna MAC (MALL — déanann fiosrúchán ar API MAC le linn an chéad scanadh)",
       obDemoTitle: "Íosluchtaigh teimpléid líonra taispeána",
       obDemoDesc: "Déan iniúchadh ar topology homelab réamhthógtha le lasca, calafoirt PoE, Wi-Fi APs, NAS, agus feistí Zigbee - iontach chun 3D Flyby, Lionsaí & Painéil Paiste a thástáil.",
       obScanTitle: "Scan Mo Líonra Anois",

@@ -2223,7 +2223,7 @@
       svcPageEmpty: "検出されたサービスはまだありません。「🩺 サービス診断」、ポートスキャン、または設定でDocker / Kubernetes / TrueNAS SCALEを構成してください。",
       obResetConfirm: "すべての設定・連携・トポロジをリセットし、初回セットアップモードからやり直しますか？",
       obResetFailed: "リセットに失敗しました: ",
-      obMacLookupLabel: "🔍 MACデバイス識別を実行 (低速 — 初回スキャン時にMACベンダーAPIへ問い合わせます)",
+      obMacLookupLabel: "MACデバイス識別を実行 (低速 — 初回スキャン時にMACベンダーAPIへ問い合わせます)",
       obDemoTitle: "サンプルデモネットワークを読み込む",
       obDemoDesc: "スイッチ、PoEポート、Wi-Fi AP、NAS、Zigbee機器を含む構築済みホームラボトポロジを体験できます。3Dフライバイ・レンズ・パッチパネルの試用に最適です。",
       obScanTitle: "今すぐ自分のネットワークをスキャン",

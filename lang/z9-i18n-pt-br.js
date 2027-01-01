@@ -2232,7 +2232,7 @@
       "svcPageEmpty": "Nenhum serviço descoberto ainda. Execute 🩺 Verificar serviços ou Varredura de portas, ou configure Docker / Kubernetes / TrueNAS SCALE em Configurações.",
       "obResetConfirm": "Redefinir todas as configurações, integrações e a topologia para começar do zero no modo de instalação nova?",
       "obResetFailed": "Falha ao redefinir: ",
-      "obMacLookupLabel": "🔍 Executar reconhecimento de dispositivos por MAC (LENTO — consulta a API de fabricantes de MAC na varredura inicial)",
+      "obMacLookupLabel": "Executar reconhecimento de dispositivos por MAC (LENTO — consulta a API de fabricantes de MAC na varredura inicial)",
       "obDemoTitle": "Carregar rede de demonstração",
       "obDemoDesc": "Explore uma topologia de homelab pronta, com switches, portas PoE, APs Wi-Fi, NAS e dispositivos Zigbee — ótima para testar o sobrevoo 3D, as lentes e os patch panels.",
       "obScanTitle": "Varrer minha rede agora",

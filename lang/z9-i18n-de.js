@@ -2235,7 +2235,7 @@
       svcPageEmpty: "Noch keine Dienste erkannt.",
       obResetConfirm: "Alle Einstellungen, Integrationen und Topologie auf Werkszustand zurücksetzen?",
       obResetFailed: "Zurücksetzen fehlgeschlagen: ",
-      obMacLookupLabel: "🔍 MAC-Geräteerkennung ausführen (LANGSAM — fragt MAC-Hersteller-API beim Erstscan ab)",
+      obMacLookupLabel: "MAC-Geräteerkennung ausführen (LANGSAM — fragt MAC-Hersteller-API beim Erstscan ab)",
       obDemoTitle: "Beispielnetzwerk laden (Demo)",
       obDemoDesc: "Erkunde ein fertiges Homelab-Netzwerk mit Switches, PoE-Ports, WLAN-APs und Zigbee-Geräten — ideal zum Testen von 3D-Flug, Linsen und Patchpanels.",
       obScanTitle: "Mein Netzwerk jetzt scannen",

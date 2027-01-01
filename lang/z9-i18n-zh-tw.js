@@ -2232,7 +2232,7 @@
       "svcPageEmpty": "尚未發現任何服務。請執行「🩺 探測服務」或連接埠掃描，或在「設定」中設定 Docker / Kubernetes / TrueNAS SCALE。",
       "obResetConfirm": "要重設所有設定、整合和拓撲，以全新安裝的引導模式從頭開始嗎？",
       "obResetFailed": "重設失敗：",
-      "obMacLookupLabel": "🔍 執行 MAC 裝置辨識（慢：初次掃描時會查詢 MAC 廠商 API）",
+      "obMacLookupLabel": "執行 MAC 裝置辨識（慢：初次掃描時會查詢 MAC 廠商 API）",
       "obDemoTitle": "載入範例示範網路",
       "obDemoDesc": "探索預先建立的 Homelab 拓撲，包含交換器、PoE 連接埠、Wi-Fi AP、NAS 和 Zigbee 裝置，非常適合測試 3D 飛覽、鏡頭檢視和配線面板。",
       "obScanTitle": "立即掃描我的網路",

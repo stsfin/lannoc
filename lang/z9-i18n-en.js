@@ -2230,7 +2230,7 @@
       svcPageEmpty: "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings.",
       obResetConfirm: "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode?",
       obResetFailed: "Reset failed: ",
-      obMacLookupLabel: "🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
+      obMacLookupLabel: "Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
       obDemoTitle: "Load Sample Demo Network",
       obDemoDesc: "Explore a pre-built homelab topology with switches, PoE ports, Wi-Fi APs, NAS, and Zigbee devices — great for testing 3D Flyby, Lenses & Patch Panels.",
       obScanTitle: "Scan My Network Now",

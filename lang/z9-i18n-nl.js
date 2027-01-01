@@ -2229,7 +2229,7 @@
       svcPageEmpty: "Nog geen diensten gevonden.",
       obResetConfirm: "Alle instellingen, integraties en topologie resetten naar een schone installatie?",
       obResetFailed: "Resetten mislukt: ",
-      obMacLookupLabel: "🔍 MAC-apparaatherkenning uitvoeren (TRAAG — raadpleegt MAC-leverancier-API bij eerste scan)",
+      obMacLookupLabel: "MAC-apparaatherkenning uitvoeren (TRAAG — raadpleegt MAC-leverancier-API bij eerste scan)",
       obDemoTitle: "Laad een voorbeelddemonetwerk",
       obDemoDesc: "Ontdek een kant-en-klare homelab-topologie met switches, PoE-poorten, Wi-Fi-AP's, NAS- en Zigbee-apparaten - ideaal voor het testen van 3D Flyby, lenzen en patchpanelen.",
       obScanTitle: "Scan nu mijn netwerk",

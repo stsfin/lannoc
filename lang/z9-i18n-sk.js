@@ -2229,7 +2229,7 @@
       svcPageEmpty: "Zatiaľ sa nenašli žiadne služby.",
       obResetConfirm: "Obnoviť všetky nastavenia, integrácie a topológiu do stavu novej inštalácie?",
       obResetFailed: "Obnovenie zlyhalo: ",
-      obMacLookupLabel: "🔍 Spustiť rozpoznanie MAC zariadení (POMALÉ — dopytuje MAC API pri úvodnom skene)",
+      obMacLookupLabel: "Spustiť rozpoznanie MAC zariadení (POMALÉ — dopytuje MAC API pri úvodnom skene)",
       obDemoTitle: "Načítať ukážkovú sieť siete",
       obDemoDesc: "Preskúmajte vopred zostavenú topológiu domáceho laboratória s prepínačmi, portmi PoE, Wi-Fi AP, NAS a zariadeniami Zigbee – skvelé na testovanie 3D Flyby, Lenses & Patch Panels.",
       obScanTitle: "Skenovať moju sieť teraz",

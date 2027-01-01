@@ -2235,7 +2235,7 @@
       svcPageEmpty: "Nessun servizio rilevato.",
       obResetConfirm: "Ripristinare tutte le impostazioni, integrazioni e topologia alla modalità di prima installazione?",
       obResetFailed: "Ripristino non riuscito: ",
-      obMacLookupLabel: "🔍 Esegui riconoscimento dispositivi MAC (LENTO — interroga API produttori durante la scansione iniziale)",
+      obMacLookupLabel: "Esegui riconoscimento dispositivi MAC (LENTO — interroga API produttori durante la scansione iniziale)",
       obDemoTitle: "Carica rete demo di esempio",
       obDemoDesc: "Esplora una topologia homelab pronta con switch, porte PoE, AP Wi-Fi, NAS e dispositivi Zigbee — ideale per testare Volo 3D, Livelli e Patch Panel.",
       obScanTitle: "Scansiona la mia rete ora",

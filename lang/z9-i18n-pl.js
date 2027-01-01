@@ -2235,7 +2235,7 @@
       svcPageEmpty: "Nie wykryto jeszcze żadnych usług.",
       obResetConfirm: "Zresetować wszystkie ustawienia, integracje i topologię do stanu nowej instalacji?",
       obResetFailed: "Resetowanie nie powiodło się: ",
-      obMacLookupLabel: "🔍 Uruchom rozpoznawanie urządzeń MAC (WOLNE — odpytuje API producentów podczas skanu początkowego)",
+      obMacLookupLabel: "Uruchom rozpoznawanie urządzeń MAC (WOLNE — odpytuje API producentów podczas skanu początkowego)",
       obDemoTitle: "Wczytaj przykładową sieć demo",
       obDemoDesc: "Poznaj gotową topologię homelab z przełącznikami, portami PoE, AP Wi-Fi, NAS i urządzeniami Zigbee — świetne do testowania Przelotu 3D, Warstw i Paneli krosowych.",
       obScanTitle: "Skanuj moją sieć teraz",

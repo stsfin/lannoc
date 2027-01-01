@@ -2222,7 +2222,7 @@
       svcPageEmpty: "Još uvek nisu pronađeni servisi.",
       obResetConfirm: "Resetovati sva podešavanja, integracije i topologiju na početnu instalaciju?",
       obResetFailed: "Resetovanje neuspešno: ",
-      obMacLookupLabel: "🔍 Pokreni prepoznavanje MAC uređaja (SPORO — šalje upite MAC API-ju tokom početnog skeniranja)",
+      obMacLookupLabel: "Pokreni prepoznavanje MAC uređaja (SPORO — šalje upite MAC API-ju tokom početnog skeniranja)",
       obDemoTitle: "Učitaj primer demo mreže",
       obDemoDesc: "Istražite unapred pripremljenu homelab topologiju sa svičevima, PoE portovima, Wi-Fi AP-ovima, NAS-om i Zigbee uređajima — odlično za testiranje 3D preleta, sočiva i peč panela.",
       obScanTitle: "Skeniraj moju mrežu sada",

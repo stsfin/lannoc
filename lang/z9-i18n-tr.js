@@ -2232,7 +2232,7 @@
       "svcPageEmpty": "Henüz hizmet keşfedilmedi. 🩺 Hizmetleri yokla veya Port tarama'yı çalıştırın ya da Ayarlar'da Docker / Kubernetes / TrueNAS SCALE yapılandırın.",
       "obResetConfirm": "Tüm ayarlar, entegrasyonlar ve topoloji sıfırlanıp yeni kurulum karşılama modunda baştan başlansın mı?",
       "obResetFailed": "Sıfırlanamadı: ",
-      "obMacLookupLabel": "🔍 MAC ile cihaz tanımayı çalıştır (YAVAŞ — ilk taramada MAC üretici API'sini sorgular)",
+      "obMacLookupLabel": "MAC ile cihaz tanımayı çalıştır (YAVAŞ — ilk taramada MAC üretici API'sini sorgular)",
       "obDemoTitle": "Örnek demo ağını yükle",
       "obDemoDesc": "Anahtarlar, PoE portları, Wi-Fi erişim noktaları, NAS ve Zigbee cihazları olan hazır bir homelab topolojisini keşfedin — 3D Uçuş, Mercekler ve Patch panellerini denemek için idealdir.",
       "obScanTitle": "Ağımı şimdi tara",

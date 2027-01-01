@@ -10,7 +10,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **AI Summary of a Ticket**: with Local AI, a tab beside each ticket shows what the customer wants, the conversation, open questions, upcoming events and how the customer feels.
 - **Writing Help and Better Titles in Tickets**: the local AI can expand, correct, simplify or shorten your text, and suggest a clear title. You see the result before anything is saved or sent. Each tool has its own switch under *Settings → Local AI & Copilot*.
 - **Web Terminal Summary Among the AI Features**: its switch moved from the card of the AI server to *Deeper Local AI Features*, where the other AI features are. Your setting is kept. What the Copilot chat gets to see is now set below the role and rules for the AI.
-- **Your Own Network First**: the setup of a new server starts with *Scan My Network Now* and *Start with Blank Map*. The two demos come after them.
+- **Your Own Network First**: the setup of a new server starts with *Scan My Network Now* and *Start with Blank Map*. The two demos come after them, and the choices have line icons like the rest of Z9.
 - **NetBrain Has a Card of Its Own**: under *Settings → Local AI & Copilot*, it was at the end of the card of the AI server, although it also works without one.
 - **Assign to Me**: a button beside *Assigned to* takes a ticket with one click.
 - **Z9 as a Windows Service**: the installer from GitHub can set up Z9 as a server for the whole network. It starts with Windows, and other computers and agents can reach it. Your map, accounts and settings are copied over. See [the manual](docs/manual/windows-server.md).

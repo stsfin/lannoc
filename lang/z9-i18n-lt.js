@@ -2235,7 +2235,7 @@
       svcPageEmpty: "Paslaugų dar nerasta.",
       obResetConfirm: "Ar atstatyti visus nustatymus, integracijas ir topologiją į pradinę diegimo būseną?",
       obResetFailed: "Atstatymas nepavyko: ",
-      obMacLookupLabel: "🔍 Vykdyti MAC įrenginių atpažinimą (LĖTAS — klausia MAC gamintojų API pradinio skenavimo metu)",
+      obMacLookupLabel: "Vykdyti MAC įrenginių atpažinimą (LĖTAS — klausia MAC gamintojų API pradinio skenavimo metu)",
       obDemoTitle: "Įkelti pavyzdinį demo tinklą",
       obDemoDesc: "Išbandykite paruoštą namų laboratorijos topologiją su komutatoriais, PoE prievadais, Wi-Fi AP, NAS ir Zigbee įrenginiais — puikiai tinka 3D skrydžiui, sluoksniams ir skydeliams.",
       obScanTitle: "Skenuoti mano tinklą dabar",

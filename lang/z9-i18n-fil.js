@@ -2232,7 +2232,7 @@
       "svcPageEmpty": "Wala pang natuklasang serbisyo. Patakbuhin ang 🩺 I-probe ang Mga Serbisyo, Port Scan, o i-configure ang Docker / Kubernetes / TrueNAS SCALE sa Mga Setting.",
       "obResetConfirm": "I-reset ang lahat ng setting, integration, at topology para magsimula sa umpisa sa onboarding mode na parang bagong install?",
       "obResetFailed": "Nabigo ang pag-reset:",
-      "obMacLookupLabel": "🔍 Patakbuhin ang pagkilala ng device ayon sa MAC (MABAGAL — kumokonsulta sa MAC vendor API sa unang pag-scan)",
+      "obMacLookupLabel": "Patakbuhin ang pagkilala ng device ayon sa MAC (MABAGAL — kumokonsulta sa MAC vendor API sa unang pag-scan)",
       "obDemoTitle": "I-load ang Sample na Demo Network",
       "obDemoDesc": "I-explore ang isang nakahandang homelab topology na may mga switch, PoE port, Wi-Fi AP, NAS, at Zigbee device — mainam para subukan ang 3D Flyby, Lenses at Patch Panel.",
       "obScanTitle": "I-scan Na ang Network Ko",
