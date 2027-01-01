@@ -2846,8 +2846,12 @@ id v45-ai-open-btn
 id v45-ai-provider
 id v45-ai-save-btn
 id v45-ai-send
+id v45-ai-style
+id v45-ai-style-reset
 id v45-ai-sys
+id v45-ai-sys-reset
 id v45-ai-url
+id v45-ai-wait
 id v45-cable-book-card
 id v45-cb-add
 id v45-cb-dev

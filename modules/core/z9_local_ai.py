@@ -31,6 +31,16 @@ STANDARD_ROLE = (
 )
 MAX_ROLE = 4000
 MAX_STYLE = 2000
+# The page shows it in its own language (aiStyleStd in the packs). Nobody's company is named in it.
+STANDARD_STYLE = (
+    "You write to customers for a support team. Be polite, warm and calm, also when the customer is angry.\n"
+    "- A whole message begins with a greeting and ends with a friendly sentence. Come to the point early, and use short sentences and paragraphs.\n"
+    "- Write so that somebody without technical knowledge understands it. Explain a technical term in a few words, or leave it out.\n"
+    "- Say what was done and what the customer should do next, but only if the text says it. Never add steps of your own.\n"
+    "- Never invent causes, names, dates, prices or promises. If something is missing or not certain yet, say so.\n"
+    "- Do not blame anybody: not the customer, a colleague or another company.\n"
+    "- Leave out passwords, internal remarks and everything about other customers."
+)
 # The page once saved the first standard text in its own language, also under the product's old name. SHA-256 starts of all those.
 _OLD_STANDARD_ROLES = frozenset("""
     034e8507ea 0476f139ce 05b78511ef 09b1541b78 0c1ee71373 18bedf1600 1da913b1b8 21332b4d89 2158fb4a36 251f331423 27d64baefb
@@ -251,12 +261,14 @@ def resolve_ai_language_instruction(resp_lang: str, ui_lang: str = "en") -> str:
 def get_ai_config(data_dir: Path, redact: bool = True) -> Dict[str, Any]:
     cfg = {**_DEFAULT_AI_CFG, **_load_json(_ai_file(data_dir), {}, dict)}
     cfg["systemPrompt"] = role_text(cfg["systemPrompt"])
+    cfg["customerStyle"] = str(cfg["customerStyle"] or "").strip() or STANDARD_STYLE
     if redact:
         has_key = bool(str(cfg.get("apiKey") or "").strip())
         cfg["hasApiKey"] = has_key
         cfg["apiKeyMasked"] = _mask_secret(cfg.get("apiKey", ""))
         cfg["apiKey"] = ""
         cfg["standardRole"] = STANDARD_ROLE
+        cfg["standardStyle"] = STANDARD_STYLE
     return {"ok": True, "config": cfg}
 
 
@@ -292,6 +304,8 @@ def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
             except (TypeError, ValueError):
                 tv = 0
             cur["timeoutSec"] = 0 if tv <= 0 else max(10, min(600, tv))
+        if cur["customerStyle"] == STANDARD_STYLE:  # a better one in a later version counts then too
+            cur["customerStyle"] = ""
         _write_json(_ai_file(data_dir), cur)
     return get_ai_config(data_dir, redact=True)
 

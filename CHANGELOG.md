@@ -26,9 +26,9 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Overview of the Ticket Desk**: your own numbers beside the average, such as the time until the first answer and tickets over their time limit. Below are how tickets came in, and what happened last.
 - **Runbook Wiki Pages That Fit a Ticket**: with Local AI, a button beside the ticket finds pages about the same problem.
 - **Runbook Wiki Page from a Solved Ticket**: the local AI drafts a page with the problem, its cause and the steps. You check and change it before it is saved. The Runbook Wiki now has a button above the list of tickets.
-- **How the AI Writes to Customers**: A new field in the AI settings takes the name of your company, the tone, and words to use or avoid. The writing help in tickets follows it, except when it only corrects spelling.
+- **How the AI Writes to Customers**: A new field in the AI settings has rules for texts to customers, such as plain words and no invented facts. Add the name of your company, your tone, and words to use or avoid. The writing help in tickets follows it, except when it only corrects spelling.
 - **Seconds to Wait for the AI**: You can set how long Z9 waits for an answer, from 10 to 600 seconds. Before, only the API could change it, and the chat and the script help ignored it.
-- **Back to the Standard Text of the AI**: A button next to *Role and rules for the AI* brings back Z9's own text. The hint there now says what the text goes along with.
+- **Back to the Standard Text of the AI**: A button below *Role and rules for the AI* brings back Z9's own text. The hint there now says what the text goes along with.
 - **Your Own Writing Tools**: an administrator can add instructions such as "Translate it into English" to the writing menu of tickets, under *Settings → Local AI & Copilot*. One is there from the start: it writes a full e-mail from bullet points.
 - **Links to Tickets**: a button on a ticket copies its address, to send to a colleague. Whoever opens it signs in first and then sees the ticket, if the account may.
 - **QR Scanner in a Small Window**: in the Android app, the scanner for pairing and for labels no longer fills the screen, and it turns with the phone.
@@ -41,6 +41,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Support Requests from the Tray Icon**: a request made with the icon of the agent only raised an alert and never reached the ticket desk. It now opens a ticket there, with the computer, its customer and its site.
 - **Help for 3D Tags**: on *Tools → 3D Tags*, the **?** button showed the guide of the Tools page instead of its own.
 - **TrueNAS Page on a Phone**: the cards were wider than the screen, so the state of an app or a disk was cut off. They now fit.
+- **Language of the AI's Writing Help**: in tickets, a small model sometimes answered in another language than your text, or turned a short text into a whole letter when asked to shorten it. Both are now much rarer.
 
 ## [6.1.0] — 2027-01-01
 

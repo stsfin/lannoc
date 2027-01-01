@@ -19,7 +19,7 @@ import z9_ticket_ai_own as own  # noqa: E402
 import z9_ticket_ai_wiki as wiki  # noqa: E402
 from live_server import LiveServerCase  # noqa: E402
 from z9_common import KeyedError  # noqa: E402
-from z9_local_ai import save_ai_config, save_v51_ai_options  # noqa: E402
+from z9_local_ai import STANDARD_STYLE, get_ai_config, save_ai_config, save_v51_ai_options  # noqa: E402
 from z9_runbook_wiki import list_runbook_wiki, save_runbook_wiki  # noqa: E402
 from z9_tickets import create_ticket, update_ticket  # noqa: E402
 
@@ -99,20 +99,25 @@ class TicketAiTests(unittest.TestCase):
     def test_how_the_team_writes_to_customers(self) -> None:
         mine = {"syn-own": "Translate it into English."}
         ai.write(self.dir, "expand", "x")
-        plain = self.asked[0]["messages"][0]["content"]
+        standard = self.asked[0]["messages"][0]["content"]
+        self.assertEqual(standard.count(STANDARD_STYLE), 1)
         save_ai_config(self.dir, {"customerStyle": "  We are {Synthetic} IT. Say computer, not endpoint. "})
         for how in ("expand", "simple", "short", "syn-own", "fix"):
             self.assertTrue(ai.write(self.dir, how, "x", mine)["ok"])
+        said = [a["messages"][1]["content"] for a in self.asked[1:]]
+        self.assertTrue(all(s.startswith("x\n") for s in said))
+        self.assertEqual(["names another language" in s for s in said], [False, False, False, True, False], "a tool of the team may be there to translate")
         ai.better_title(self.dir, self.tid)
         ai.summary(self.dir, self.tid)
         got = [a["messages"][0]["content"] for a in self.asked[1:]]
-        self.assertEqual(got[0], plain + ai._STYLE + "We are {Synthetic} IT. Say computer, not endpoint.")
+        self.assertEqual(got[0], standard.replace(STANDARD_STYLE, "We are {Synthetic} IT. Say computer, not endpoint."))
         self.assertEqual(["{Synthetic}" in s for s in got], [True] * 4 + [False] * 3, "not where the wording stays, nor for texts of the team itself")
         save_ai_config(self.dir, {"model": "syn"})
-        self.assertIn("{Synthetic}", ai.get_ai_config(self.dir)["config"]["customerStyle"], "another save leaves it")
-        save_ai_config(self.dir, {"customerStyle": ""})
-        ai.write(self.dir, "expand", "x")
-        self.assertEqual(self.asked[-1]["messages"][0]["content"], plain)
+        self.assertIn("{Synthetic}", get_ai_config(self.dir)["config"]["customerStyle"], "another save leaves it")
+        for back in ("", STANDARD_STYLE):
+            save_ai_config(self.dir, {"customerStyle": "other"})
+            self.assertEqual(save_ai_config(self.dir, {"customerStyle": back})["config"]["customerStyle"], STANDARD_STYLE)
+            self.assertEqual(json.loads((self.dir / "v45_ai_copilot.json").read_text("utf-8"))["customerStyle"], "", "a new standard text of a later version counts")
         with self.assertRaises(KeyedError) as e:
             save_ai_config(self.dir, {"customerStyle": "x" * 2001})
         self.assertEqual(e.exception.refusal()["error_key"], "aiStyleLong")
