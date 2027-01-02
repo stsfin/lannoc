@@ -26,6 +26,7 @@ import zlib
 from pathlib import Path
 from typing import Any, Callable
 
+import z9_data_store
 from business_mode import LOCAL_FILE, export_local_accounts
 from z9_cloud_backup import drop_old
 from z9_common import KeyedError, open_url, read_json, read_text_file, secret_for, service_refused, write_json, load_json
@@ -165,7 +166,7 @@ _EXTRA_STATE_FILES = (
     "z9_psa_ext.json",
     "rack_cabinets.json",
     "v45_cable_book.json",
-    "cmdb_items.json",
+    *z9_data_store.DOCUMENTS,
     "device-history.json",
     "history.json",
     "runbook_wiki.json",
@@ -195,9 +196,10 @@ def build_snapshot_archive(data_dir: Path, topology: dict[str, Any], passphrase:
                 bundle["files"][fname] = json.loads(read_text_file(fp, "utf-8-sig"))
             except (OSError, ValueError):  # a copy without it would push the good ones out
                 raise KeyedError("offsiteErrFile", f"{fname} on the server cannot be read, so no backup was made.", {"file": fname}) from None
+    bundle["files"].update(z9_data_store.export(data_dir))
     for fname in _EXTRA_STATE_FILES:
         fp = data_dir / fname
-        if fp.is_file():
+        if fp.is_file() and fname not in bundle["files"]:
             try:
                 bundle["files"][fname] = json.loads(read_text_file(fp, "utf-8-sig"))
             except (OSError, ValueError):

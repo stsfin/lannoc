@@ -8,6 +8,7 @@
   let at = ""; // the item that is shown, or "" for the list
   let show = "", words = "", page = 1, sort = { key: "name", dir: 1 };
 
+  let advise = false; // to use an external database
   let there = new Set(["device", "endpoint", "rack", "cable"]); // the kinds that have items
 
   const names = (others) => others.map((x) => x.name).join(", ");
@@ -46,7 +47,7 @@
       const n = id ? items.filter(FILTERS[id] || ((i) => i.kind === id)).length : items.length;
       return n || !id ? `<button type="button" class="btn xs ${show === id ? "primary" : ""}" data-show="${id}" aria-pressed="${show === id}">${icon ? `${ico(icon, 13)} ` : ""}${esc(label)} <b>${n}</b></button>` : "";
     };
-    box.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">
+    box.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${advise ? window.Z9DatabaseAdvice.html() : ""}
       <p class="hint" style="margin:0">${esc(t("cmdbHint", "Devices, endpoints, racks and cables that Z9 knows, and the applications, services and other items that you add. Click one to see its owner, what it needs, what depends on it and its history."))}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${chip("", t("epListFltAll", "All"))}${Object.entries(kinds).map(([id, [icon, name]]) => chip(id, name, icon)).join("")}
         <span style="flex:1"></span>${chip("faults", t("cmdbFaults", "To check"), "alert")}${chip("auto", t("cmdbNoOwnId", "Without an ID of their own"), "tag")}</div>
@@ -60,6 +61,7 @@
     </div>`;
     const redraw = () => list(box, items, again);
     const on = (sel, run) => box.querySelectorAll(sel).forEach((el) => el.addEventListener("click", () => run(el)));
+    window.Z9DatabaseAdvice.bind(box);
     on("[data-show]", (b) => { show = b.dataset.show; page = 1; redraw(); tellSubpage(); });
     press(box.querySelector("[data-new-item]"), () => window.Z9CmdbForms.item({ kind: Kinds.made()[show] ? show : "application" }, (key) => { at = key; return again(); }));
     on("[data-types]", () => window.Z9CmdbForms.types((id) => items.filter((i) => i.kind === id).length, again));
@@ -91,10 +93,11 @@
         return;
       }
     }
-    const { items, types } = await fetchJson("/api/cmdb/items");
+    const { items, types, adviseDatabase } = await fetchJson("/api/cmdb/items");
     Kinds.setTypes(types);
     there = new Set(items.map((i) => i.kind));
     if (show && !FILTERS[show] && !there.has(show)) show = "";
+    advise = adviseDatabase;
     list(box, items, again);
     tellSubpage();
   }

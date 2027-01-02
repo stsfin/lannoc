@@ -4,7 +4,8 @@ One list of everything that Z9 knows and of what you add, with a page for each i
 
 ## Where it is in the UI
 
-- *CMDB → Configuration items* in the sidebar, with an entry for each type that has items. With the top bar: *Map tools → CMDB*, or *Tools → NOC Utilities*.
+- *CMDB → Configuration items* in the sidebar, with an entry for each type that has items.
+- With the tabs in the top bar, the CMDB is off at first: most homes do not need it. An administrator turns it on under *Settings → Customization & Modules → Top-Bar & Sidebar Feature Visibility* with *Show the CMDB with the top bar too*. Then it is under *Map tools → CMDB* and *Tools → NOC Utilities*, and in the places below. A QR code with an item opens its page in any case.
 - *Open in CMDB* in the panel of a device and of a cable on the map, on the page of an endpoint in RMM, and in the rack designer.
 - The IDs in the cable table on the *Rack* page and in the cable book open the page of the cable.
 - *Configuration items* on a ticket, and on an incident under *Audit → Incident Timeline & Post-Mortem Log*.
@@ -100,9 +101,17 @@ If Z9 joins two that do not belong together, choose *Not on the map* in the wind
 
 ## Where the data is kept
 
-What Z9 finds by itself stays where it was. Only what you add to it has a file of its own:
+**What you write in the CMDB is in a database**: your items and types, and the owner, stage, specifications, configuration and dependencies of all items.
 
-- `cmdb_items.json`: your items and types, and the owner, stage, specifications, configuration and dependencies of all items.
+- With [Business Mode](business-mode.md), it is in the database that you chose there, in the table `z9_records`.
+- Without it, it is in `data.db` in the data folder, an SQLite database that comes with Z9.
+
+**We strongly recommend an external database before you start**: PostgreSQL, MySQL / MariaDB or SQL Server. Such a database can be backed up and copied to a second server while it runs, and it does not depend on one file on the Z9 server. Z9 says so above the list, and before the CMDB is turned on for the top bar. When you turn Business Mode on or off, or choose another database, Z9 takes your data along. If the old database does not answer, Z9 says that it could not copy it.
+
+If you used a development version that still had the file `cmdb_items.json`, Z9 takes it in by itself. A file with this name that you put into the data folder replaces what is in the database, and is gone afterwards. That is how you put back a [ZIP backup](cloud-backups.md).
+
+What Z9 finds by itself stays in its files:
+
 - `topology.json`: devices and cables, and the IDs that you gave them.
 - `v45_cable_book.json`: what is written down about cables.
 - `rack_cabinets.json`: racks, with their IDs.
@@ -110,7 +119,7 @@ What Z9 finds by itself stays where it was. Only what you add to it has a file o
 - `device-history.json`: the history, up to 60 changes for each item. A removed cable is forgotten after a year.
 - `v57_enterprise.json` and `incidents.json`: which items a ticket and an incident have.
 
-The [off-site backup](backups-and-standby-ha.md) contains these files. The standby server gets only the map, the endpoints and the tickets, but no racks, cable book or `cmdb_items.json`.
+The [off-site backup](backups-and-standby-ha.md) contains all of this. The standby server gets the map, the endpoints, the tickets and what you write in the CMDB, but no racks and no cable book.
 
 ## Permissions
 
@@ -133,6 +142,8 @@ The [off-site backup](backups-and-standby-ha.md) contains these files. The stand
 - `modules/map/z9_cmdb_items.py`: The items, their IDs, and what has to be checked
 - `modules/map/z9_cmdb_page.py`: The list and the page of an item, and changing an ID
 - `modules/map/z9_cmdb_store.py`: Items and types that people add, and the owner, stage, specifications, configuration and dependencies of all items
+- `modules/core/z9_data_store.py`: The records in the database: reading, saving, and moving them to another database
+- `modules/core/z9_ui_visibility.py`: Whether the CMDB is there with the top bar
 - `modules/map/z9_cmdb_edit.py`: Adding and changing them
 - `modules/map/z9_cmdb_history.py`: What changed on cables and racks
 - `modules/map/z9_cable_register.py`: The cables of the map and of the cable book as one list

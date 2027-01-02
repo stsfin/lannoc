@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import ssh_password
+import z9_data_store
 from business_mode import LOCAL_FILE, local_accounts_file
 from z9_common import now_iso, read_json, write_json
 
@@ -173,7 +174,7 @@ def build_backup_bundle_zip(data_dir: Path) -> Tuple[str, bytes]:
     buf = io.BytesIO()
     included: List[str] = []
     skipped: List[str] = []
-    files = [p for p in sorted(data_dir.glob("*.json")) if p.name not in _NOT_IN_ZIP]
+    files = [p for p in sorted(data_dir.glob("*.json")) if p.name not in _NOT_IN_ZIP and p.name not in z9_data_store.DOCUMENTS]
     brand_dir = data_dir / "v48_branding"
     if brand_dir.is_dir():
         files += [p for p in sorted(brand_dir.iterdir()) if p.is_file()]
@@ -185,6 +186,15 @@ def build_backup_bundle_zip(data_dir: Path) -> Tuple[str, bytes]:
                 included.append(name)
             except OSError:
                 skipped.append(name)
+        for name in z9_data_store.DOCUMENTS:  # as files, which Z9 takes in when they are put back
+            try:
+                doc = z9_data_store.read(data_dir, name)
+            except KeyedError:
+                skipped.append(name)
+                continue
+            if any(doc.values()):
+                zf.writestr(name, json.dumps(doc, ensure_ascii=False))
+                included.append(name)
         try:
             accounts = local_accounts_file(data_dir)
             if accounts:

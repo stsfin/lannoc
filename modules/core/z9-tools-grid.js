@@ -36,7 +36,7 @@
   ];
 
   function draw(box) {
-    const list = tools();
+    const list = tools().filter((x) => x.id !== "cmdb" || window.Z9CmdbLink.shown());
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px">
         ${list.map((x) => `

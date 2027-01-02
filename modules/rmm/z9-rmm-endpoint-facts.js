@@ -150,6 +150,11 @@
     if (server || ff === "server") return `${t("epOverTypeServer", "Server")} (HW)`;
     return { laptop: t("epOverTypeLaptop", "Laptop"), desktop: word }[ff] || form;
   };
+  // The same as an icon. Without a type it goes by the role. Hosts without an agent have the icon of their system.
+  const deviceIcon = (a, size = 18) => {
+    const form = String(a.form_factor || "").trim().toLowerCase(), server = a.device_role === "server";
+    return ico(form === "vm" ? (server ? "serverCog" : "monitorCog") : form === "single-board" ? "circuitBoard" : server || form === "server" ? "server" : form === "laptop" ? "laptop" : "monitor", size);
+  };
   // A TrueNAS or Proxmox host is always a server. One that doesn't name its hardware is only that.
   const hostType = (h) => deviceType({ device_role: "server", form_factor: h.formFactor }) || t("epOverTypeServer", "Server");
 
@@ -197,5 +202,5 @@
     return { sel, tel, execOn, disks, svcs, evts, inv0, updOpen, updSec, badSvcs, sec, agentOutdated };
   }
 
-  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, deviceType, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState, hostType };
+  window.Z9RmmFacts = { MIN_INTERACTIVE_AGENT, agentAlerts, agentLocation, agentTooOldForInteractive, deviceIcon, deviceType, endpointFacts, epBar, fmtUptimeShort, gb, isMacAgent, kv, latestAgentVer, locText, macRdReady, mapNodeForAgent, osLogo, paneHid, pctLvl, renderAgentVerBadge, renderRebootPill, secPill, secState, hostType };
 })();

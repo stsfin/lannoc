@@ -1,5 +1,6 @@
 /* Z9 Control Center — Hidden tabs: which tabs of the top bar this server hides (card in Settings → Customization), and which tabs
- * and device panels the RMM role of somebody who is signed in shows. And whether the tabs are in the top bar or in the sidebar. */
+ * and device panels the RMM role of somebody who is signed in shows. And whether the tabs are in the top bar or in the sidebar: the CMDB
+ * is made for the sidebar, and there with the top bar only if this server wants it. */
 (() => {
   "use strict";
 
@@ -24,6 +25,8 @@
   };
 
   let hidden = null;  // the ids of the tabs that are hidden for everybody; null: not loaded yet
+  let withTopBar = []; // what is made for the sidebar and this server shows with the top bar too
+  let external = true; // whether the database is on a server of its own
   let role = null;    // the RMM role of somebody whose sign-in groups give one
 
   // One style rule, because panels and buttons are drawn again all the time and other code shows and hides the same tabs by itself.
@@ -39,7 +42,10 @@
     let st = document.getElementById("z9-hidden-tabs");
     if (!st) { st = document.createElement("style"); st.id = "z9-hidden-tabs"; document.head.appendChild(st); }
     const sel = [...off].map((id) => `#tab-${id}, .v42-dep-link[data-tab="${id}"]`).concat(panels);
-    st.textContent = sel.length ? `${sel.join(", ")} { display: none !important; }` : "";
+    const noCmdb = !wantsSidebar() && !withTopBar.includes("cmdb");
+    document.body.classList.toggle("z9-no-cmdb", noCmdb);
+    if (noCmdb) sel.push(".z9-in-cmdb"); // what is only there for the CMDB
+    st.textContent = (sel.length ? `${sel.join(", ")} { display: none !important; }` : "") + (noCmdb ? " [data-cmdb-item] { pointer-events: none; }" : "");
     if (off.has("settings") && document.getElementById("settings-view")?.classList.contains("hidden") === false) document.getElementById("tab-map")?.click();
   }
 
@@ -53,9 +59,14 @@
     } catch (_) {}  // no RMM or no sign-in: nothing is hidden by a role
   }
 
+  const askFirst = async () => { await window.Z9Features.load("advice"); return window.Z9DatabaseAdvice.ask(); };
+
   async function mountVisibilityCard(fresh) {
     let fault = null;
-    try { hidden = (await fetchJson("/api/v57/ui-visibility")).hidden_tabs || []; } catch (e) { fault = e; }
+    try {
+      const d = await fetchJson("/api/v57/ui-visibility");
+      [hidden, withTopBar, external] = [d.hidden_tabs || [], d.with_top_bar || [], d.external_database];
+    } catch (e) { fault = e; }
     applyTabs();
     const card = newSettingsCard("p17-ui-visibility-card", "customization");
     if (!card) return;
@@ -74,10 +85,14 @@
         ${box(`id="p17-vis-msp" ${window.Z9MspDashboard?.tabShown() ? "checked" : ""}`, t("tabVisMsp", "MSP"))}
         ${TAB_MAP.map((it) => box(`id="p17-vis-${it.id}" data-vis-tab="${it.id}" ${hidden.includes(it.id) ? "" : "checked"}`, t(it.labelKey, it.fb))).join("")}
       </div>
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12.5px"><input type="checkbox" id="p17-vis-cmdb" ${withTopBar.includes("cmdb") ? "checked" : ""}> ${esc(t("tabVisCmdb", "Show the CMDB with the top bar too"))}</label>
+      <p class="hint" style="margin:2px 0 10px">${esc(t("tabVisCmdbHint", "The CMDB is made for the sidebar and is always there. With the top bar, it is then also in the tools, in the search, and on the pages of devices and tickets."))}</p>
       <button type="button" class="btn primary sm" id="p17-vis-save">${esc(t("tabVisSaveVis", "Save Visibility"))}</button>
       <span id="p17-vis-msg" class="hint" role="status" style="margin-inline-start:8px"></span>`, fresh);
     press(card.querySelector("#p17-vis-save"), async () => {
-      await postJson("/api/v57/ui-visibility", { hidden_tabs: [...card.querySelectorAll("[data-vis-tab]")].filter((cb) => !cb.checked).map((cb) => cb.dataset.visTab) });
+      const cmdb = card.querySelector("#p17-vis-cmdb").checked;
+      if (cmdb && !withTopBar.includes("cmdb") && !external && !(await askFirst())) return;
+      await postJson("/api/v57/ui-visibility", { with_top_bar: cmdb ? ["cmdb"] : [], hidden_tabs: [...card.querySelectorAll("[data-vis-tab]")].filter((cb) => !cb.checked).map((cb) => cb.dataset.visTab) });
       window.Z9MspDashboard?.showTab(card.querySelector("#p17-vis-msp").checked);
       await mountVisibilityCard(true);
       document.getElementById("p17-vis-msg").textContent = t("saved", "Saved!");
@@ -94,6 +109,7 @@
   async function applyNavigation() {
     const on = wantsSidebar();
     makeRoom(on);
+    applyTabs();
     if (on) {
       try { await window.Z9Features.load("sidebar"); } catch (e) { makeRoom(false); toast(e.message, "err"); return; }
     }

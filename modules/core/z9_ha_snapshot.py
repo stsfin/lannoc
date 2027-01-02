@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import business_mode
+import z9_data_store
 from z9_airgap_bundle import _checksum
 from z9_backup_routes import replace_map
 from z9_common import append_audit, now_iso, read_json, write_json
@@ -217,7 +218,7 @@ def _recovery_keys(state: dict[str, Any], change: Callable[[str], str]) -> dict[
 
 def export_ha_sync_snapshot(data_dir: Path, topology: dict[str, Any] | None = None, saved: dict[str, Any] | None = None) -> dict[str, Any]:
     """topology: the live map. In Business Mode a database holds it and the file can be older. saved: the settings.
-    The accounts are beside the files: a standby with an older version refuses a file that it does not know."""
+    The accounts and the records of the database are beside the files: a standby with an older version refuses a file that it does not know."""
     found = {name: read_json(data_dir / name, None) for name in _FILES}
     found["topology.json"] = topology or found["topology.json"]
     files = {name: data for name, data in found.items() if isinstance(data, dict)}
@@ -225,6 +226,8 @@ def export_ha_sync_snapshot(data_dir: Path, topology: dict[str, Any] | None = No
         files["rmm_agents.json"] = _recovery_keys(files["rmm_agents.json"], lambda key: decrypt_text(data_dir, key, purpose=_RECOVERY) or key)
     accounts = business_mode.export_local_accounts(saved if saved is not None else read_json(data_dir / "settings.json", {}))
     more = {"accounts": accounts, "accounts_sha256": _checksum(accounts)} if accounts else {}
+    records = z9_data_store.export(data_dir)
+    more.update({"records": records, "records_sha256": _checksum(records)} if records else {})
     return {"ok": True, "generated_at": now_iso(), "sha256": _checksum(files), "file_count": len(files), "files": files, **more}
 
 
@@ -242,6 +245,11 @@ def check_ha_sync_snapshot(snapshot: Any) -> dict[str, Any] | None:
     if "accounts" in snapshot and not check_accounts(snapshot["accounts"]):
         return {"ok": False, "error_key": "standbyErrHaFile", "error": "This is no copy from a Z9 server."}
     if "accounts" in snapshot and str(snapshot.get("accounts_sha256")) != _checksum(snapshot["accounts"]):
+        return {"ok": False, "error_key": "standbyErrSum", "error": "The checksum does not match: the copy is damaged or was changed."}
+    records = snapshot.get("records", {})
+    if not isinstance(records, dict) or not all(isinstance(doc, dict) for doc in records.values()):
+        return {"ok": False, "error_key": "standbyErrHaFile", "error": "This is no copy from a Z9 server."}
+    if "records" in snapshot and str(snapshot.get("records_sha256")) != _checksum(records):
         return {"ok": False, "error_key": "standbyErrSum", "error": "The checksum does not match: the copy is damaged or was changed."}
     return None
 
@@ -281,6 +289,10 @@ def load_into(req: Any, snapshot: dict[str, Any]) -> list[str]:
     if "golden_templates.json" in files:
         with golden._LOCK:
             write_json(golden._golden_path(req.data_dir), files["golden_templates.json"])
+    for name, doc in snapshot.get("records", {}).items():
+        if name in z9_data_store.DOCUMENTS:  # a newer main server may have more
+            z9_data_store.replace(req.data_dir, name, doc)
+            done.append(name)
     return [name for name in _FILES if name in files] + done
 
 

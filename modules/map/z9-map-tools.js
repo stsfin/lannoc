@@ -25,7 +25,7 @@
           <button type="button" class="btn" id="v42-m-tt" style="justify-content:flex-start;padding:10px">🕰️ ${esc(t("commonTimeTravel", "Topology Time-Travel"))}</button>
           <button type="button" class="btn" id="v42-m-pt" style="justify-content:flex-start;padding:10px">📡 ${esc(t("commonPathTracer", "Visual Path & Hop Tracer"))}</button>
           <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.Z9Icons?.svgIcon ? window.Z9Icons.svgIcon("inbox", 14, true) : ""}${esc(t("inboxTitle", "Discovered Devices Inbox"))}</button>
-          <button type="button" class="btn" id="z9-m-cmdb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.Z9Core.ico("database", 14)} CMDB</button>
+          <button type="button" class="btn z9-in-cmdb" id="z9-m-cmdb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.Z9Core.ico("database", 14)} CMDB</button>
           <button type="button" class="btn" id="v43-m-risers" style="justify-content:flex-start;padding:10px">🏢 ${esc(t("commonRisersTitle", "Multi-Floor & Multi-Building Riser Links"))}</button>
           <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("toolsOpenMobile", "Open Mobile View"))}</button>
           <button type="button" class="btn" id="v44-m-chaos" style="justify-content:flex-start;padding:10px">✂️ ${esc(t("toolsChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}</button>

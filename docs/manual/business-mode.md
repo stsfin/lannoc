@@ -72,6 +72,8 @@ People can sign in with Google, Entra ID, Authentik, Authelia, Keycloak or anoth
 
 ### If the database is down
 
+The map opens from the file on the server, but the CMDB cannot be read or changed until the database answers.
+
 Nobody can sign in with an account then, and the sign-in page says so. When the database answers again, everything works as before. If its address has changed, or it is gone for good:
 
 1. Make an [emergency code](break-glass.md) on the server and enter it on the sign-in page. Z9 opens the settings of the database.
@@ -89,7 +91,7 @@ If you signed out without an account and Z9 was started again, it asks for a new
 
 ## Where the data is
 
-Accounts, groups, sessions, the audit log and the map are in the database, so back up the database too. The bundled SQLite is the file `business.db` in the data folder. The address of the database is in `settings.json` under `businessMode`.
+Accounts, groups, sessions, the audit log, the map and what you write in the [CMDB](cmdb.md#where-the-data-is-kept) are in the database, so back up the database too. The bundled SQLite is the file `business.db` in the data folder. The address of the database is in `settings.json` under `businessMode`.
 
 ## Who sees what
 
@@ -103,6 +105,7 @@ Accounts, groups, sessions, the audit log and the map are in the database, so ba
 
 - `modules/core/business_mode.py`: Business Mode: accounts, security groups and sessions in a database, and saving the map without overwriting each other
 - `modules/core/z9_client_networks.py`: Client networks: each has its own map and settings file, and the server works with those of one of them
+- `modules/core/z9_data_store.py`: The records of the CMDB in the database, and taking them along to another one
 - `modules/core/sqlite_client.py`: The built-in SQLite database of Business Mode
 - `modules/core/pg_client.py`: PostgreSQL as the database of Business Mode
 - `modules/core/mysql_client.py`: MySQL or MariaDB as the database of Business Mode

@@ -5,7 +5,8 @@
 ## The list
 
 - Search by name, address, system or site, and filter by online, offline, updates and alerts. Click a column header to sort.
-- *Columns* chooses what is shown. The choice is kept in this browser.
+- In front of each name are an icon for the type of device and a dot for its status. Point at the icon to read the type: server, server (VM), desktop, desktop (VM), laptop, single-board computer, network probe, TrueNAS or Proxmox.
+- *Columns* chooses what is shown, also whether the icon and the dot are there. The choice is kept in this browser.
 - *Device type* is *Server (VM)* or *Desktop (VM)* for a virtual machine, such as a desktop of RDS or AVD. Real hardware is *Server (HW)*, *Desktop*, *Laptop* or *SBC* (single-board computer, such as a Raspberry Pi). Network probes are *Probe*. Whether an endpoint is a server or a workstation is its role, which you can change on its page.
 - Click a row to open the endpoint. The arrows in its page go to the next one of the filtered list.
 - *Notes* are on the tab *Overview*, under *Details*: up to 4,000 characters, for example where the computer stands or who to call. Writing them needs the permission for managing agents; everyone who sees the endpoint can read them, so leave out passwords. The search of the list and *Search All* find them. Network probes and TrueNAS hosts have theirs on their own page.

@@ -14,6 +14,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+import z9_data_store
 from z9_backup_offsite import _EXTRA_STATE_FILES, load_offsite_config, open_snapshot_archive
 from z9_common import KeyedError, append_audit, write_json
 from z9_settings_bundle import put_settings_back
@@ -24,7 +25,7 @@ from z9_secret_box import KEY_FILENAME, decrypt_text, encrypt_text, is_encrypted
 
 
 _PSA_KEY = ".psa_secrets.key"
-_WITH_THE_MAP = ("rack_cabinets.json", "v45_cable_book.json", "cmdb_items.json", "device-history.json", "history.json")
+_WITH_THE_MAP = ("rack_cabinets.json", "v45_cable_book.json", *z9_data_store.DOCUMENTS, "device-history.json", "history.json")
 _PURPOSES = ("bitlocker-recovery-v1", "filevault-recovery-v1", "runbook-secret-v1")
 
 
@@ -117,7 +118,10 @@ def _route_restore(req: Any) -> None:
             continue
         if fname == "z9_psa_ext.json" and skeys.get(_PSA_KEY):  # only this file is encrypted with it: they belong together
             _write_key(Path(req.data_dir) / _PSA_KEY, str(skeys[_PSA_KEY]))
-        write_json(req.data_dir / fname, data)
+        if fname in z9_data_store.DOCUMENTS:
+            z9_data_store.replace(req.data_dir, fname, data if isinstance(data, dict) else {})
+        else:
+            write_json(req.data_dir / fname, data)
         done.append(fname.removesuffix(".json"))
     pictures = bundle.get("ticket_pictures") if "v57_enterprise.json" in files and isinstance(bundle.get("ticket_pictures"), dict) else {}
     articles = bundle.get("wiki_images") if "runbook_wiki.json" in extra and isinstance(bundle.get("wiki_images"), dict) else {}

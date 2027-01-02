@@ -77,7 +77,10 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
 
     runbooks = [a for a in list_runbook_wiki(data_dir)["articles"]
                 if scope is None or not a.get("customer_id") or str(a["customer_id"]) in scope]
-    items = items_for(data_dir, topology or {}, scope) if words else []
+    try:
+        items = items_for(data_dir, topology or {}, scope) if words else []
+    except KeyedError:  # its database is down; the rest can still be found
+        items = []
     ids = {i["key"]: [i["id"], *i["otherIds"], i["serial"]] for i in items}
     groups = {
         "devices": find(map_nodes(topology),

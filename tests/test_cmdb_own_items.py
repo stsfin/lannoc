@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import z9_data_store
 from live_server import LiveServerCase
 from test_cmdb_items import MAP
 from z9_cmdb_items import build_items, find_item
@@ -58,7 +59,8 @@ class Store(unittest.TestCase):
 class OverHttp(LiveServerCase):
     def setUp(self):
         self.save_map(copy.deepcopy(MAP))
-        for name in ("cmdb_items.json", "device-history.json", "incidents.json", "ups_mappings.json", "rack_cabinets.json", "v57_enterprise.json"):
+        z9_data_store.replace(self.d, "cmdb_items.json", {})
+        for name in ("device-history.json", "incidents.json", "ups_mappings.json", "rack_cabinets.json", "v57_enterprise.json"):
             (self.d / name).unlink(missing_ok=True)
 
     def post(self, path, body, want=200):

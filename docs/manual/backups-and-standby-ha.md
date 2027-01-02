@@ -17,7 +17,7 @@ The cards are under *Settings → Alerts, Backups & Reports*, the Map Bundle is 
 - **Local Map Snapshots**:
   - Automatically saves timestamped snapshots (`topology-v<N>-<timestamp>.json`) before topology changes, imports, setup wizard, or resets, and every 24 hours or 7 days with *Local Auto*. It keeps the newest ones, as many as you set (10 at first), and one a day for up to 14 earlier days. Restoring backs up the current map first.
 - **Encrypted Offsite Backup & Restore**:
-  - Bundles map, settings, racks, the cable book (`v45_cable_book.json`), what was added in the CMDB (`cmdb_items.json`, `device-history.json`), history, RMM endpoints (`rmm_agents.json`), tickets (`v57_enterprise.json`), PSA (`z9_psa_ext.json`), wiki (`runbook_wiki.json`), LAPS (`laps_escrow_v30.json`), and FileVault (`rmm_filevault_escrow.json`), and with a passphrase the [accounts](accounts.md#backups-and-the-standby-server), into one encrypted archive (`LNOCBK1`) synced to a local/SMB folder, WebDAV, or S3/MinIO.
+  - Bundles map, settings, racks, the cable book (`v45_cable_book.json`), what was added in the CMDB (from its database, as `cmdb_items.json`, and `device-history.json`), history, RMM endpoints (`rmm_agents.json`), tickets (`v57_enterprise.json`), PSA (`z9_psa_ext.json`), wiki (`runbook_wiki.json`), LAPS (`laps_escrow_v30.json`), and FileVault (`rmm_filevault_escrow.json`), and with a passphrase the [accounts](accounts.md#backups-and-the-standby-server), into one encrypted archive (`LNOCBK1`) synced to a local/SMB folder, WebDAV, or S3/MinIO.
   - Runs automatically every 24 hours when enabled, or every 7 days if *Local Auto* is set to 7 days (retries after 1 hour on failure and alerts).
   - Restore previews archive contents and lets you selectively restore the map, settings, and/or endpoints + tickets + wiki.
 - **Migration Bundle (JSON) & Map Bundle (ZIP)**:
@@ -27,7 +27,7 @@ The cards are under *Settings → Alerts, Backups & Reports*, the Map Bundle is 
   - Pushes `topology.json` and `switch-configs.json` to GitHub, Gitea/Forgejo, or GitLab on demand or automatically (25-second debounce), with diff and restore.
 - **Standby Server (HA) & Encrypted State Sync**:
   - Stores a primary URL and up to 6 standby server URLs with reachability probing. Newly installed RMM agents receive the standby URL list when failover is enabled.
-  - Pushes zlib-compressed, PBKDF2-SHA256 + Encrypt-then-HMAC-SHA256 authenticated snapshots (`topology.json`, `rmm_agents.json`, `v57_enterprise.json`, `golden_templates.json`, and the [accounts](accounts.md#backups-and-the-standby-server)) to the standby server on schedule (every 15 minutes at first) or on demand. The settings are not in the copy. There is also a manual snapshot export/import and database health check.
+  - Pushes zlib-compressed, PBKDF2-SHA256 + Encrypt-then-HMAC-SHA256 authenticated snapshots (`topology.json`, `rmm_agents.json`, `v57_enterprise.json`, `golden_templates.json`, what was added in the [CMDB](cmdb.md), and the [accounts](accounts.md#backups-and-the-standby-server)) to the standby server on schedule (every 15 minutes at first) or on demand. The settings are not in the copy. There is also a manual snapshot export/import and database health check.
 
 ## Where the data is kept
 

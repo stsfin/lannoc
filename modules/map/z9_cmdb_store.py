@@ -1,4 +1,4 @@
-"""What people write into the CMDB (cmdb_items.json): types and items of their own, and for every item, also a device or a cable, who is
+"""What people write into the CMDB (the document cmdb_items.json of z9_data_store.py): types and items of their own, and for every item, also a device or a cable, who is
 responsible for it, its lifecycle stage, specifications, configuration, notes, and what it needs to work.
 
 {"types": [{"id", "name", "icon", "fields"}], "items": [{"id", "type", "name", "tag", "customerId", "site"}],
@@ -7,11 +7,11 @@ responsible for it, its lifecycle stage, specifications, configuration, notes, a
 from __future__ import annotations
 
 import secrets
-import threading
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from z9_common import KeyedError, read_json, write_json
+import z9_data_store
+from z9_common import KeyedError
 
 # The types that are there from the start, next to what Z9 finds by itself. The pages have their names and icons.
 BUILT_IN = ("os", "application", "database", "service", "cloud", "saas")
@@ -21,26 +21,15 @@ RELATIONS = ("runs_on", "uses")
 _WORDS = {"owner": 120, "technical": 120, "team": 120, "notes": 4000}
 _MOST_ITEMS, _MOST_ROWS = 5000, 60
 
-_lock = threading.Lock()
-
-
-def _path(data_dir: Path | str) -> Path:
-    return Path(data_dir) / "cmdb_items.json"
+_DOC = "cmdb_items.json"
 
 
 def read_store(data_dir: Path | str) -> dict[str, Any]:
-    raw = read_json(_path(data_dir), {}, dict)
-    return {"types": [x for x in raw.get("types") or [] if isinstance(x, dict) and x.get("id")],
-            "items": [x for x in raw.get("items") or [] if isinstance(x, dict) and x.get("id")],
-            "details": {k: v for k, v in (raw.get("details") or {}).items() if isinstance(v, dict)}}
+    return z9_data_store.read(data_dir, _DOC)
 
 
 def _change(data_dir: Path | str, run: Callable[[dict[str, Any]], Any]) -> Any:
-    with _lock:
-        store = read_store(data_dir)
-        res = run(store)
-        write_json(_path(data_dir), store)
-    return res
+    return z9_data_store.change(data_dir, _DOC, run)
 
 
 def _line(value: Any, most: int) -> str:

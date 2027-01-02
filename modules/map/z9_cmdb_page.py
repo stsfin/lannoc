@@ -11,6 +11,7 @@ from z9_cable_book import set_entry_id
 from z9_cables import has_cable, link_ends, page_address
 from z9_cable_register import node_name
 from z9_change_log import list_change_requests
+import z9_data_store
 from z9_cmdb_items import find_item, load_items
 from z9_cmdb_store import all_keys, details_of, read_store, set_item_tag
 from z9_common import KeyedError
@@ -157,7 +158,8 @@ def history_of(item: dict[str, Any], data_dir: Path, events: dict[str, Any], tic
 
 
 def _route_items(req: Any) -> None:
-    req.send(200, {"ok": True, "items": [{k: i[k] for k in _IN_LIST if k in i} for i in load_items(req)], "types": read_store(req.data_dir)["types"]})
+    req.send(200, {"ok": True, "items": [{k: i[k] for k in _IN_LIST if k in i} for i in load_items(req)], "types": read_store(req.data_dir)["types"],
+                   "adviseDatabase": not z9_data_store.is_external() and req.is_admin()})
 
 
 def _wanted(items: list[dict[str, Any]], ref: str) -> dict[str, Any]:

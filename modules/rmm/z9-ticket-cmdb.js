@@ -10,7 +10,7 @@
 
   const list = (items) => items.map((x) => `<div style="display:flex;gap:4px;align-items:center"><button type="button" class="btn xs" data-cmdb-item="${esc(x.key)}" data-i18n-skip style="flex:1;min-width:0;text-align:start;justify-content:flex-start;white-space:normal">${ico("database", 12)} ${esc(x.name)}</button>
     <button type="button" class="btn xs" data-item-off="${esc(x.key)}" title="${esc(t("quarRelease", "Remove"))}" aria-label="${esc(`${t("quarRelease", "Remove")}: ${x.name}`)}" style="padding:2px 5px">${ico("close", 11, true)}</button></div>`).join("");
-  const block = (items) => `<div data-items style="display:flex;flex-direction:column;gap:5px;font-size:12px">${head(t("cmdbItems", "Configuration items"))}${list(items)}
+  const block = (items) => `<div data-items class="z9-in-cmdb" style="display:flex;flex-direction:column;gap:5px;font-size:12px">${head(t("cmdbItems", "Configuration items"))}${list(items)}
     <button type="button" class="btn xs" data-item-add style="align-self:flex-start">${ico("plus", 12)} ${esc(t("cmdbAttach", "Attach item"))}</button></div>`;
 
   // Items of another customer are not offered.

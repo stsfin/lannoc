@@ -5,11 +5,12 @@
   const { t, esc, ico, serverText } = window.Z9Core;
   const { roleLabel } = window.Z9RmmWords;
   const { S, isPicked, openUpdateCount, probeCustomer, hasRmmPerm, renderRmmTabView } = window.Z9RmmStore;
-  const { agentAlerts, agentLocation, deviceType, locText, renderAgentVerBadge, renderRebootPill, secPill, secState, hostType } = window.Z9RmmFacts;
+  const { agentAlerts, agentLocation, deviceIcon, deviceType, locText, renderAgentVerBadge, renderRebootPill, secPill, secState, hostType } = window.Z9RmmFacts;
   const { bulkBar, rollingBanner, wireBulk } = window.Z9RmmBulk;
 
   const RMM_COLS_KEY = "z9_rmm_cols_v1";
-  const RMM_COLS_DEFAULT = ["os", "ip", "cust", "site", "loc", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
+  // "icon" and "status" stand in front of the name.
+  const RMM_COLS_DEFAULT = ["icon", "status", "os", "ip", "cust", "site", "loc", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
   // Columns added in a later version show up once for people who saved their own choice before;
   // after that their choice stands (RMM_COLS_SEEN_KEY remembers which columns they were offered).
   const RMM_COLS_SEEN_KEY = "z9_rmm_cols_seen_v1";
@@ -19,7 +20,7 @@
     if (!cols) return RMM_COLS_DEFAULT.slice();
     let seen = null;
     try { const v = JSON.parse(localStorage.getItem(RMM_COLS_SEEN_KEY) || "null"); if (Array.isArray(v)) seen = v; } catch (_) {}
-    if (!seen) seen = RMM_COLS_DEFAULT.filter((k) => k !== "loc" && k !== "cust"); // the default columns before "loc" and "cust" existed
+    if (!seen) seen = RMM_COLS_DEFAULT.filter((k) => !["icon", "status", "loc", "cust"].includes(k)); // the default columns before these existed
     const added = RMM_COLS_DEFAULT.filter((k) => !seen.includes(k) && !cols.includes(k));
     if (added.length) {
       cols = RMM_COLS_DEFAULT.filter((k) => cols.includes(k) || added.includes(k)).concat(cols.filter((k) => !RMM_COLS_DEFAULT.includes(k)));
@@ -221,11 +222,15 @@
       ["cpu", "CPU"], ["mem", "RAM"], ["av", t("epListColAv", "Antivirus")], ["enc", t("epListColEnc", "Disk encryption")], ["updates", t("epListFltUpdates", "Updates")],
       ["alerts", t("epListFltAlerts", "Alerts")], ["seen", t("epPageLastSeen", "Last seen")], ["ver", t("epListColAgent", "Agent")]];
     const shown = new Set(S.cols);
-    const thCols = [["status", ""], ["hostname", t("commonRmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
+    const cols = allCols.filter(([k]) => shown.has(k));
+    const front = [["icon", t("epListColIcon", "Device icon")], ["status", t("epListColDot", "Status dot")]];
+    const thCols = [...front.filter(([k]) => shown.has(k)).map(([k]) => [k, ""]), ["hostname", t("commonRmmColEndpoint", "Endpoint")], ...cols];
+    const inFront = (icon, type, online, color) => `${shown.has("icon") ? `<td title="${esc(type)}" style="width:20px;padding-inline-end:0;color:var(--accent)"><span style="display:flex">${icon}</span></td>` : ""}${shown.has("status") ? `<td title="${esc(online)}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${color}"></span></td>` : ""}`;
+    const isOn = (x) => (x.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"));
     const colPicker = `<div style="position:relative">
       <button type="button" class="btn xs" id="v74-rmm-cols-btn" aria-expanded="${S.colsOpen}">${ico("layers", 12)} ${esc(t("epListCols", "Columns"))}</button>
       ${S.colsOpen ? `<div id="v74-rmm-cols-pop" style="position:absolute;inset-inline-end:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
-        ${allCols.map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" data-rmm-col="${k}" ${shown.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
+        ${[...front, ...allCols].map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" data-rmm-col="${k}" ${shown.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
         <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("epListColsReset", "Default columns"))}</button>
       </div>` : ""}
     </div>`;
@@ -241,31 +246,31 @@
       const chk = S.bulkSel.has(a.agent_id) ? "checked" : "";
       return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
         <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
-        <td title="${esc(a.revoked ? t("epPageRevoked", "Revoked") : (a.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+        ${inFront(deviceIcon(a), deviceType(a) || roleLabel(a.device_role || "workstation"), a.revoked ? t("epPageRevoked", "Revoked") : isOn(a), dotCol)}
         <td><strong>${esc(a.hostname || a.agent_id)}</strong>${nodeOf.has(a.agent_id) ? ` <button type="button" class="badge" data-pxid="${esc(nodeOf.get(a.agent_id).id)}" style="font-size:10px;border-color:var(--accent);color:var(--accent);cursor:pointer">${ico("proxmox", 11)}Proxmox</button>` : ""}${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(roleLabel(a.device_role || "workstation"))}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
-        ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
+        ${cols.map(([k]) => colCell(k, a)).join("")}
       </tr>`;
     };
     const probeRow = (p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("probePageOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
         <td></td>
-        <td title="${esc(p.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
+        ${inFront(ico("radar", 18), t("epOverTypeProbe", "Probe"), isOn(p), p.online ? "#22c55e" : "#94a3b8")}
         <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("probePageOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("probePageRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("epListProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
-        ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
+        ${cols.map(([k]) => probeCell(k, p)).join("")}
       </tr>`;
     const truenasRow = (h) => {
       const dotCol = !h.online ? "#ef4444" : ((h.degradedPools > 0 || h.warnAlertCount > 0) ? "#f59e0b" : "#22c55e");
       return `<tr class="v65-truenas-row ${h.online ? "" : "row-offline"}" data-tnid="${esc(h.id)}" style="cursor:pointer">
         <td></td>
-        <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+        ${inFront(ico("truenas", 18), `TrueNAS, ${hostType(h)}`, isOn(h), dotCol)}
         <td><strong>${esc(h.title)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">${ico("truenas", 11)}TrueNAS</span><div class="hint" style="margin:0;font-size:11px">${h.poolCount || 0} ${esc(t("tnPoolsShort", "pools"))} · ${h.appRunning || 0}/${h.appTotal || 0} ${esc(t("tnAppsShort", "apps"))}${h.diskCount ? ` · ${h.diskCount} ${esc(t("tnDisksShort", "disks"))}` : ""}</div></td>
-        ${thCols.slice(2).map(([k]) => truenasCell(k, h)).join("")}
+        ${cols.map(([k]) => truenasCell(k, h)).join("")}
       </tr>`;
     };
     const proxmoxRow = (h) => `<tr class="${h.online ? "" : "row-offline"}" data-pxid="${esc(h.id)}" style="cursor:pointer">
         <td></td>
-        <td title="${esc(h.online ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${h.online ? (h.alertCount ? "#f59e0b" : "#22c55e") : "#ef4444"}"></span></td>
+        ${inFront(ico("proxmox", 18), `Proxmox VE, ${hostType(h)}`, isOn(h), h.online ? (h.alertCount ? "#f59e0b" : "#22c55e") : "#ef4444")}
         <td><strong>${esc(h.title)}</strong> <span class="badge" style="font-size:10px;border-color:var(--accent);color:var(--accent)">${ico("proxmox", 11)}Proxmox</span><div class="hint" style="margin:0;font-size:11px">${esc([h.cluster || h.connectionName, h.guestTotal != null ? t("pveGuestsShort", "{n}/{total} VMs and containers running").replace("{n}", h.guestRunning).replace("{total}", h.guestTotal) : ""].filter(Boolean).join(" · "))}</div>${h.error ? `<div class="hint" style="margin:0;font-size:11px;color:var(--red)">⚠ ${esc(serverText(h.error_key, h.error, h.error_params))}</div>` : ""}</td>
-        ${thCols.slice(2).map(([k]) => proxmoxCell(k, h)).join("")}
+        ${cols.map(([k]) => proxmoxCell(k, h)).join("")}
       </tr>`;
     const key = S.sort.key;
     const rows = [
@@ -278,7 +283,7 @@
       ${rollingBannerHtml}${bulkBarHtml}
       <div class="table-card" style="overflow-x:auto;min-width:0;width:100%;max-width:100%;margin:0">
         <table class="inv-table v74-rmm-table">
-          <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("epListBulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${S.sort.key === k ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+          <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("epListBulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" title="${esc(l || front.find(([x]) => x === k)?.[1] || "")}" style="cursor:pointer;white-space:nowrap;user-select:none${k === "icon" ? ";padding-inline-end:0" : ""}">${esc(l)}${S.sort.key === k ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
           <tbody>${rows.map((r) => r.html).join("")}</tbody>
         </table>
       </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("epListNoMatch", "No endpoints match your filter. Enroll a Linux, macOS or Windows agent in Settings → MSP & RMM."))}</div>`;
@@ -314,7 +319,7 @@
     });
     view.querySelectorAll("[data-rmm-sort]").forEach((th) => {
       th.addEventListener("click", () => {
-        const k = th.getAttribute("data-rmm-sort");
+        const k = th.getAttribute("data-rmm-sort") === "icon" ? "type" : th.getAttribute("data-rmm-sort"); // the icon shows the type
         S.sort = S.sort.key === k ? { key: k, dir: -S.sort.dir } : { key: k, dir: k === "hostname" || k === "os" || k === "site" || k === "cust" || k === "ip" ? 1 : -1 };
         renderRmmTabView(true);
       });

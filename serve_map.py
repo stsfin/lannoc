@@ -698,6 +698,8 @@ import aruba_central_client as _aruba_central_client_mod  # noqa: E402
 import z9_client_scan as _z9_client_scan_mod  # noqa: E402
 import business_mode as _business_mode  # noqa: E402
 _business_mode.local_dir = lambda: DATA_DIR
+import z9_data_store as _data_store  # noqa: E402
+_data_store.business_dsn = lambda: _business_mode._business_dsn(_read_settings_under_lock())
 
 def _update_settings_and_apply(mutator: Any) -> Any:
     """Changes the saved settings and applies them to the running clients (as a Settings save does)."""

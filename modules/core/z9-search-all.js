@@ -118,6 +118,7 @@
       fault = `<div class="hint" style="padding:0 0 10px;color:var(--red)">❌ ${esc(trMsg(e.message))}</div>`;
     }
     if (mine !== asked) return;
+    if (!window.Z9CmdbLink.shown()) delete groups.cmdb;
     for (const hit of groups.devices || []) {
       if (hit.category) hit.subtitle = [hit.subtitle, window.Z9App?.categoryLabel?.(hit.category) || hit.category].filter(Boolean).join(" · ");
     }

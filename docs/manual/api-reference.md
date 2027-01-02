@@ -557,7 +557,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/cmdb/item` | `always` | `read` | Sign-in | Item |
-| `GET` | `/api/cmdb/items` | `always` | `read` | Sign-in | Items |
+| `GET` | `/api/cmdb/items` | `always` | `read` | Sign-in; administrator for all or part of it | Items |
 | `POST` | `/api/cmdb/item/id` | `always` | `map` | Administrator | Set id |
 
 ## `z9_companion_device` (1)

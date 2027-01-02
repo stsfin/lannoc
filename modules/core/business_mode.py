@@ -1293,6 +1293,13 @@ def _route_config_post(req: Any) -> None:
         check_ready(_get_dsn({}, dsn))
     was, goes_on = _business_dsn({"businessMode": old}), bool(body.get("enabled", old.get("enabled")))
     more: dict[str, Any] = {}
+    import z9_data_store
+    try:
+        z9_data_store.copy_records(req.data_dir, was, dsn if goes_on else "")
+    except KeyedError:  # often the reason for the change
+        if not was:
+            raise
+        more["dataLeft"] = True
     if goes_on and not was:
         more["otherPassword"] = move_accounts_in(dsn)
     elif was and not goes_on:

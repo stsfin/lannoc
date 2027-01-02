@@ -62,7 +62,7 @@ class BusinessModeRouteTests(unittest.TestCase):
         dsn, used = "postgresql://synthetic:pw@db.example.test:5432/lanmap", []
         with mock.patch.object(bm, "test_pg_connection", lambda d: used.append(d) or {"ok": True}), \
                 mock.patch.object(bm, "migrate_json_to_pg", lambda cur, topo, override_dsn="": used.append(override_dsn) or {"ok": True}), \
-                mock.patch.object(bm, "check_ready", used.append):
+                mock.patch.object(bm, "check_ready", used.append), mock.patch("z9_data_store.copy_records"):
             for path in ("test", "migrate", "config"):
                 st, res = self.call("POST", f"/api/v34/business/{path}", {"dsn": dsn, "tlsMode": "verify-full", "enabled": True})
                 self.assertEqual(st, 200, res)
