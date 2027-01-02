@@ -16,6 +16,7 @@ import dirigera_client as dc
 import homey_client as hc
 import z9_smart_plug_meters as spm
 import z9_tplink as tp
+import dirigera_client
 import z9_warroom as wr
 from live_server import LiveServerCase
 
@@ -138,6 +139,29 @@ class TestSmartPlugMetersUnit(unittest.TestCase):
             self.assertEqual(out["polled"], 1)
             listed2 = spm.list_plug_meters(d)
             self.assertEqual(listed2["byNode"]["switch-1"]["watts"], 31.5)
+
+
+    def test_plugs_keep_the_name_and_room_of_the_hub(self) -> None:
+        def raw(i: str, rel: str, kind: str, name: str, room: str = "", **attrs: object) -> dict:
+            return {"id": i, "relationId": rel, "type": kind, "deviceType": kind, "isReachable": True, **({"room": {"name": room}} if room else {}),
+                    "attributes": {"customName": name, "model": "SYNTHETIC plug", **attrs}}
+        hub = [
+            raw("a_1", "a", "outlet", "Freezer", "Kitchen", isOn=True), raw("a_2", "a", "meter", "SYNTHETIC plug", currentActivePower=60, totalEnergyConsumed=5),
+            raw("b_1", "b", "outlet", "", "Office", currentActivePower=7), raw("c_1", "", "outlet", "Lamp", currentActivePower=3), raw("d_1", "", "outlet", "", currentActivePower=1)]
+        client = dirigera_client.DirigeraClient(dirigera_client.DirigeraConfig(host="192.0.2.9", token="synthetic"))
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(client, "_request_json", side_effect=lambda *a, **k: (200, hub)):
+            d = Path(td)
+            shown = lambda: {m["plugId"]: (m["label"], m["room"]) for m in spm.list_plug_meters(d)["meters"]}  # noqa: E731
+            spm.record_hub_plug_meters(d, "dirigera", client.fetch_snapshot()["devices"])
+            self.assertEqual(shown(), {"dirigera:a_2": ("Freezer", "Kitchen"), "dirigera:b_1": ("SYNTHETIC plug", "Office"),
+                                       "dirigera:c_1": ("Lamp", ""), "dirigera:d_1": ("SYNTHETIC plug", "")})
+            hub[0]["attributes"]["customName"], hub[0]["room"] = "Cold box", {"name": "Cellar"}
+            del hub[2]["room"]
+            spm.record_hub_plug_meters(d, "dirigera", client.fetch_snapshot()["devices"])
+            self.assertEqual((shown()["dirigera:a_2"], shown()["dirigera:b_1"][1]), (("Cold box", "Cellar"), ""), "renamed, moved and out of its room")
+            spm.record_hub_plug_meters(d, "homey", [{"id": "h", "name": "Heater", "zone": "Hall", "watts": 9}])
+            spm.record_plug_reading(d, "homey:h", 10)
+            self.assertEqual(shown()["homey:h"], ("Heater", "Hall"))
 
 
 class TestSmartPlugMetersHTTP(LiveServerCase):

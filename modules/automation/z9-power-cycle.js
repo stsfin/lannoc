@@ -68,6 +68,7 @@
         <span>min ${min.toFixed(1)} W · avg ${avg.toFixed(1)} W · max ${max.toFixed(1)} W (${pts.length})</span>
       </div>`;
     };
+    const inRoom = (m) => (m.room ? ` <span>· ${esc(m.room)}</span>` : "");
     let cfgLoaded = false;  // without it the boxes show defaults, which must not be saved over the real ones
     const refreshPlugLinks = async () => {
       const sel = card.querySelector("#v33-plug-link-node");
@@ -113,11 +114,12 @@
             const meterBadge = m && (m.watts != null || m.kwhTotal != null)
               ? ` <span class="badge">${m.watts != null ? `${esc(m.watts)} W` : ""}${m.watts != null && m.kwhTotal != null ? " · " : ""}${m.kwhTotal != null ? `${esc(m.kwhTotal)} kWh` : ""}</span> <span class="hint">${esc(window.Z9I18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span>`
               : "";
+            const name = m && m.label && m.label !== tgt ? `<strong>${esc(m.label)}</strong>${inRoom(m)} ` : "";
             const spark = m ? renderSparkline(m.history) : "";
             return `
             <div style="padding:5px 7px;border:1px solid var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-                <span><code>${esc(tgt)}</code> → <strong>${esc(nodeLabel.get(String(nid)) || nid)}</strong>${meterBadge}</span>
+                <span>${name}<code>${esc(tgt)}</code> → <strong>${esc(nodeLabel.get(String(nid)) || nid)}</strong>${meterBadge}</span>
                 <button type="button" class="btn xs" data-unlink-plug="${esc(tgt)}">${esc(t("plugLinksRemoveBtn", "Unlink"))}</button>
               </div>
               ${spark}
@@ -138,10 +140,11 @@
         }
         if (unlinkedEl) {
           const linkedSet = new Set(entries.map(([tgt]) => String(tgt).toLowerCase()));
-          const unlinked = meters.filter((m) => !linkedSet.has(String(m.plugId).toLowerCase()));
+          const unlinked = meters.filter((m) => !linkedSet.has(String(m.plugId).toLowerCase()))
+            .sort((a, b) => !a.room - !b.room || String(a.room || "").localeCompare(String(b.room || "")) || String(a.label).localeCompare(String(b.label)));
           unlinkedEl.innerHTML = unlinked.length
             ? unlinked.map((m) => `<div style="padding:5px 7px;border:1px dashed var(--border);border-radius:6px;margin-bottom:4px;font-size:12px">
-                <div><strong>${esc(m.label || m.plugId)}</strong> <span class="badge">${esc(m.source || "meter")}</span> ${m.watts != null ? `<span class="badge">${esc(m.watts)} W</span>` : ""} ${m.kwhTotal != null ? `<span class="badge">${esc(m.kwhTotal)} kWh</span>` : ""} <span class="hint">${esc(window.Z9I18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span></div>
+                <div><strong>${esc(m.label || m.plugId)}</strong>${inRoom(m)} <span class="badge">${esc(m.source || "meter")}</span> ${m.watts != null ? `<span class="badge">${esc(m.watts)} W</span>` : ""} ${m.kwhTotal != null ? `<span class="badge">${esc(m.kwhTotal)} kWh</span>` : ""} <span class="hint">${esc(window.Z9I18n?.formatDateTime?.(m.updatedAt) || m.updatedAt)}</span></div>
                 ${renderSparkline(m.history)}
               </div>`).join("")
             : "";

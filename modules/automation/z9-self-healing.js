@@ -29,7 +29,10 @@
       </div>
       <p class="hint">${esc(t("healHint", "Automatically recover offline devices via Ansible Playbook, Semaphore/AWX template, Smart Plug power-cycle, Docker restart, Proxmox VM reboot, or routed alert."))}</p>
       <div class="v24-row">
-        <input id="v40-sh-tgt" type="text" placeholder="${esc(t("healTgtPh", "Monitored device (e.g. Fiber ONT)"))}" style="flex:1.1;min-width:150px" />
+        <div id="v40-sh-find" style="position:relative;flex:1.1;min-width:150px">
+          <input id="v40-sh-tgt" type="search" data-kind="watched" autocomplete="off" placeholder="${esc(t("healTgtPh", "Monitored device (e.g. Fiber ONT)"))}" aria-label="${esc(t("healTgtPh", "Monitored device (e.g. Fiber ONT)"))}" style="width:100%;box-sizing:border-box" />
+          <div data-found style="display:none;position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:30;max-height:230px;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)"></div>
+        </div>
         <input id="v40-sh-min" type="number" min="1" max="120" value="2" title="${esc(t("healMinutes", "Minutes offline"))}" style="width:66px" />
         <select id="v40-sh-act" style="width:195px">
           ${Object.entries(healActions()).map(([v, label]) => `<option value="${v}">${esc(label)}</option>`).join("")}
@@ -39,6 +42,7 @@
       <div id="v40-sh-list" style="margin-top:8px;display:flex;flex-direction:column;gap:4px"></div>
       <div class="hint" id="v40-sh-msg" style="margin-top:6px"></div>
     `;
+    window.Z9AssetPicker.wire(card.querySelector("#v40-sh-find"));
     card.querySelector("#v40-sh-add")?.addEventListener("click", async () => {
       try {
         const res = await fetchJson("/api/v40/self-heal", {

@@ -126,6 +126,7 @@ def record_plug_reading(
     label: str = "",
     source: str = "kasa",
     node_id: str = "",
+    room: str | None = None,
 ) -> dict[str, Any]:
     pid = str(plug_id or "").strip()
     if not pid:
@@ -142,6 +143,8 @@ def record_plug_reading(
         rec["source"] = str(source or rec.get("source") or "kasa")[:32]
         if node_id:
             rec["nodeId"] = str(node_id)[:80]
+        if room is not None:  # a hub says it, also that there is none any more
+            rec["room"] = str(room)[:80]
         if w_val is not None:
             rec["watts"] = w_val
         if k_val is not None:
@@ -161,6 +164,19 @@ def record_plug_reading(
         return rec
 
 
+def _given(dev: dict[str, Any], devices: list[dict[str, Any]]) -> tuple[str, str]:
+    """(name, room) that somebody gave a plug. Its meter can be a part of its own in the hub, with only the name of the product;
+    the parts of one product share a relationId."""
+    def named(d: dict[str, Any]) -> bool:
+        name = str(d.get("name") or "").strip().lower()
+        return bool(name) and d.get("named", True) and name != str(d.get("model") or "").strip().lower()
+
+    rel = str(dev.get("relationId") or "")
+    parts = [dev] + [d for d in devices if rel and d is not dev and isinstance(d, dict) and str(d.get("relationId") or "") == rel]
+    name = next((d["name"] for d in parts if named(d)), dev.get("name") or dev.get("id"))
+    return str(name).strip(), next((str(r).strip() for d in parts if (r := d.get("room") or d.get("zone"))), "")  # Homey: zone
+
+
 def record_hub_plug_meters(data_dir: Path, source: str, devices: list[dict[str, Any]]) -> int:
     """Save metered watts/kWh reported by IKEA DIRIGERA or Homey smart plugs."""
     from z9_warroom import get_smart_plug_links
@@ -178,14 +194,16 @@ def record_hub_plug_meters(data_dir: Path, source: str, devices: list[dict[str, 
             continue
         pid = f"{source}:{did}"
         nid = str(links.get(pid.lower()) or links.get(did.lower()) or "")
+        name, room = _given(dev, devices)
         record_plug_reading(
             data_dir,
             pid,
             watts,
             kwh_total=kwh,
-            label=str(dev.get("name") or did),
+            label=name,
             source=source,
             node_id=nid,
+            room=room,
         )
         count += 1
     return count
@@ -202,6 +220,7 @@ def list_plug_meters(data_dir: Path) -> dict[str, Any]:
         item = {
             "plugId": pid,
             "label": str(rec.get("label") or pid),
+            "room": str(rec.get("room") or ""),
             "source": str(rec.get("source") or "kasa"),
             "nodeId": nid,
             "watts": rec.get("watts"),

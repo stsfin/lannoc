@@ -1,4 +1,5 @@
-/* Z9 Control Center — Finds an asset of the map or RMM, or a cable, for its label (Tools, QR & Cable Print Studio and 3D Tags): name, address, place and QR code. */
+/* Z9 Control Center — Finds an asset of the map or RMM, or a cable, for its label (Tools, QR & Cable Print Studio and 3D Tags): name, address, place and QR code.
+ * And a device of the map for a self-healing rule. */
 (() => {
   "use strict";
 
@@ -32,7 +33,7 @@
     const ofNode = (n) => {
       const a = pairs.get(String(n.id)), title = n.label || n.name || n.id, serial = n.asset?.serial || serialOf(a);
       return {
-        title, qr: opens(n.id), rmm: Boolean(a), kind: window.Z9App?.categoryLabel?.(n.category) || "",
+        title, id: String(n.id), ip: nodeIp(n), qr: opens(n.id), rmm: Boolean(a), kind: window.Z9App?.categoryLabel?.(n.category) || "",
         sub: joined([nodeIp(n), n.room || n.site, serial && `S/N ${serial}`]),
         words: [title, n.id, n.ip, ...(n.ips || []), n.mac, n.dhcpName, n.vendor, n.model, n.room, n.rack, n.site, serial, a?.hostname, a?.customer_name],
       };
@@ -58,11 +59,22 @@
     }
   }
 
-  // Two kinds: the assets, and the cables of z9-cable-list.js.
+  // What is watched for being offline: only the map, and no devices that are often away. typed: what the server finds the device by,
+  // which is the name as long as no other device has it.
+  function loadWatched() {
+    const all = (window.Z9App?.getData?.()?.nodes || []).filter((n) => n?.id);
+    const alone = (what) => what && all.filter((n) => [n.id, n.label, n.ip, ...(n.ips || [])].map(low).includes(low(what))).length === 1;
+    const assets = assetsOf(all.filter((n) => !n.mobileDevice), []).map((x) => ({ ...x, typed: [x.title, x.ip].find(alone) || x.id }));
+    return { assets, fault: "" };
+  }
+
+  // Three kinds: the assets, the cables of z9-cable-list.js, and the devices for a rule, which bring a field of their own.
   const KINDS = {
     asset: { load: loadAssets, label: () => t("assetFindLbl", "Find an asset on the map or in RMM"), hint: () => t("assetFindPh", "Name, IP or MAC address, serial number…") },
     cable: { load: () => window.Z9CableList.load(), label: () => t("cableFindLbl", "Find a cable on the map or in the cable book"), hint: () => t("cableFindPh", "Cable ID, device, port, wall jack, room…") },
   };
+
+  KINDS.watched = { load: loadWatched };
 
   const html = (id = "v47-ps", kind = "asset") => `
     <label class="hint">🔎 ${esc(KINDS[kind].label())}
@@ -93,9 +105,9 @@
       list.querySelector("[data-all]")?.addEventListener("click", () => { close(); pickAll(hits); });
       list.querySelectorAll("[data-asset]").forEach((b) => b.addEventListener("click", () => {
         const x = hits[Number(b.dataset.asset)];
-        input.value = x.title;
+        input.value = x.typed || x.title;
         close();
-        pick(x);
+        pick?.(x);
       }));
     }
     input.addEventListener("focus", () => { loading = null; input.select(); show(); }); // each time, for what was added meanwhile

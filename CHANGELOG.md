@@ -32,6 +32,8 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **More in the Device History**: it now also shows changes of the name, serial number and ID.
 
 ### Fixed
+- **Names and Rooms of Smart Plugs**: the list of plug readings showed IKEA DIRIGERA and Homey plugs without their room, and some only with the name of the product. It now shows the room and the name you gave them, sorted by room. See [the manual](docs/manual/smart-plug-meters.md#what-it-does-today).
+- **Device Search in Self-Healing Rules**: the field for the device offered nothing and took only the exact name. It now searches the devices of the map while you type. See [the manual](docs/manual/self-healing.md#add-a-rule).
 - **Language Editor**: searching, saving, exporting and importing your own texts under *Settings → Customization & Modules* did nothing. They work again.
 - **Cable Book Missing in Off-site Backups**: the off-site backup now also contains the cable book and the history of devices. Make a new backup after the update.
 - **Serial Numbers and Prices Lost**: what you saved in the asset register could disappear when another browser with an older copy of the map saved it. That browser now gets the newer map first.

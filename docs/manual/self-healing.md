@@ -8,7 +8,7 @@ A rule repairs one thing when a device stays offline: "if the modem is offline f
 
 ## Add a rule
 
-1. Write the device's name, IP address or ID as it is on the map. A device that is not on the map is refused.
+1. Click the first field. It lists the devices of the map, and typing a name, address, room, vendor or serial number narrows the list down. Pick one with the mouse, or with the arrow keys and Enter. If two devices have the same name, Z9 writes the address instead. A device that is not on the map is refused, and [mobile devices](mobile-devices.md) are not in the list.
 2. Say how many minutes it has to be offline (1 to 120).
 3. Pick the action and what it acts on, then press **＋ Add Rule**.
 

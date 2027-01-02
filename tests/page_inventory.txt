@@ -2729,6 +2729,7 @@ id v40-sh-act
 id v40-sh-add
 id v40-sh-atgt
 id v40-sh-count
+id v40-sh-find
 id v40-sh-list
 id v40-sh-min
 id v40-sh-msg
