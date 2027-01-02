@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Z9 Control Center — Zero-knowledge Password Manager CLI for scripts and automation.
+"""Reads entries of the Z9 Control Center password manager in a script.
 
-Reads encrypted entries from a scoped vault script token (Z9_VAULT_TOKEN) and decrypts them
-locally using the one-time AES-256-GCM decryption key (Z9_VAULT_KEY), which never touches the server.
+A script token (password manager, Script tokens) opens the folders chosen for it, and nothing can be changed with it. The entries are
+decrypted here with Z9_VAULT_KEY, which the server does not have. Needs the Python package "cryptography".
 
-Usage:
     export Z9_VAULT_TOKEN="z9p_..."
     export Z9_VAULT_KEY="z9pk_..."
-    python3 scripts/z9_pass_cli.py --url https://z9.example.com --list
-    python3 scripts/z9_pass_cli.py --url https://z9.example.com --title "Prod DB" --field password
+    python3 z9_pass_cli.py --url https://z9.example.com --list
+    python3 z9_pass_cli.py --url https://z9.example.com --title "Prod DB" --field password
+
+Exit codes: 0 found, 1 not found or refused, 2 called in a wrong way.
 """
 from __future__ import annotations
 
@@ -16,117 +17,91 @@ import argparse
 import base64
 import json
 import os
+import ssl
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any
-
-
-def _unb64(s: str) -> bytes:
-    return base64.b64decode(s)
-
-
-def _unb64url(s: str) -> bytes:
-    pad = "=" * ((4 - len(s) % 4) % 4)
-    return base64.urlsafe_b64decode(s + pad)
+from typing import Any, Callable
 
 
 def decrypt_aes_gcm(key: bytes, ct_b64: str, iv_b64: str, aad: bytes = b"") -> bytes:
-    """Decrypt AES-256-GCM ciphertext produced by browser WebCrypto."""
     try:
+        from cryptography.exceptions import InvalidTag
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    except ImportError as exc:
-        raise RuntimeError("Python package 'cryptography' is required to decrypt vault entries: pip install cryptography") from exc
-    return AESGCM(key).decrypt(_unb64(iv_b64), _unb64(ct_b64), aad or None)
+    except ImportError:
+        raise RuntimeError("the Python package 'cryptography' is missing: pip install cryptography") from None
+    try:
+        return AESGCM(key).decrypt(base64.b64decode(iv_b64), base64.b64decode(ct_b64), aad or None)
+    except InvalidTag:
+        raise ValueError("Z9_VAULT_KEY does not belong to this token") from None
 
 
-def fetch_and_decrypt(
-    base_url: str,
-    vault_token: str,
-    vault_key: str,
-    *,
-    folder_id: str = "",
-    decrypt_fn=decrypt_aes_gcm,
-) -> list[dict[str, Any]]:
-    """Fetch encrypted items for a scoped script token and decrypt them locally."""
-    if not vault_token.startswith("z9p_"):
-        raise ValueError("Z9_VAULT_TOKEN must start with z9p_")
-    if not vault_key.startswith("z9pk_"):
-        raise ValueError("Z9_VAULT_KEY must start with z9pk_")
-    script_key = _unb64url(vault_key[5:])
-    url = base_url.rstrip("/") + "/api/passwords/script/items"
-    if folder_id:
-        url += "?" + urllib.parse.urlencode({"folderId": folder_id})
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {vault_token}"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
-    if not payload.get("ok"):
-        raise RuntimeError(payload.get("error") or "Vault request failed")
+def fetch_and_decrypt(base_url: str, token: str, vault_key: str, *, folder_id: str = "", ca_file: str = "", decrypt_fn: Callable[..., bytes] = decrypt_aes_gcm) -> list[dict[str, Any]]:
+    """The entries that the token opens, decrypted."""
+    if not token.startswith("z9p_") or not vault_key.startswith("z9pk_"):
+        raise ValueError("Z9_VAULT_TOKEN starts with z9p_ and Z9_VAULT_KEY with z9pk_")
+    key = base64.urlsafe_b64decode(vault_key[5:] + "=" * (-len(vault_key[5:]) % 4))
+    url = base_url.rstrip("/") + "/api/passwords/script/items" + ("?" + urllib.parse.urlencode({"folderId": folder_id}) if folder_id else "")
+    context = ssl.create_default_context(cafile=ca_file) if ca_file else None
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"}), timeout=20, context=context) as resp:
+            got = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            reason = json.loads(exc.read().decode("utf-8")).get("error")
+        except (ValueError, AttributeError):
+            reason = ""
+        raise RuntimeError(reason or f"HTTP {exc.code}") from None
 
-    folder_keys: dict[str, bytes] = {}
-    folder_names: dict[str, str] = {}
-    for f in payload.get("folders") or []:
-        fid = f["id"]
-        folder_names[fid] = f.get("name", fid)
-        wk = f.get("wrappedKey") or {}
-        if wk.get("ct") and wk.get("iv"):
-            folder_keys[fid] = decrypt_fn(script_key, wk["ct"], wk["iv"], b"")
-
-    out: list[dict[str, Any]] = []
-    for it in payload.get("items") or []:
-        fid = it["folderId"]
-        fkey = folder_keys.get(fid)
-        if not fkey:
-            continue
-        plain = json.loads(decrypt_fn(fkey, it["ciphertext"], it["iv"], f"folder:{fid}".encode("utf-8")).decode("utf-8"))
-        out.append({
-            "id": it["id"],
-            "folderId": fid,
-            "folderName": folder_names.get(fid, fid),
-            "kind": it.get("kind", "login"),
-            "rotateAt": it.get("rotateAt", ""),
-            **plain,
-        })
+    folders = {f["id"]: (f["name"], decrypt_fn(key, f["wrappedKey"]["ct"], f["wrappedKey"]["iv"])) for f in got["folders"]}
+    out = []
+    for it in got["items"]:
+        name, folder_key = folders[it["folderId"]]
+        plain = json.loads(decrypt_fn(folder_key, it["ciphertext"], it["iv"], f"folder:{it['folderId']}".encode()).decode("utf-8"))
+        out.append({**plain, "id": it["id"], "folderId": it["folderId"], "folderName": name, "kind": it["kind"], "rotateAt": it["rotateAt"]})
     return out
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Read secrets from Z9 Control Center Password Manager")
-    ap.add_argument("--url", required=True, help="Z9 server base URL (e.g. https://z9.example.com)")
-    ap.add_argument("--folder", default="", help="Optional folder ID filter")
-    ap.add_argument("--title", default="", help="Match entry by exact title (case-insensitive)")
-    ap.add_argument("--field", default="", help="Print a single field (e.g. password, username, url, notes)")
-    ap.add_argument("--list", action="store_true", help="List entry titles and usernames without printing passwords")
+    ap = argparse.ArgumentParser(description="Read entries of the Z9 Control Center password manager")
+    ap.add_argument("--url", required=True, help="address of Z9, such as https://z9.example.com")
+    ap.add_argument("--folder", default="", help="only this folder: its name or ID")
+    ap.add_argument("--title", default="", help="only the entry with this title; capital letters do not matter")
+    ap.add_argument("--field", default="", help="print one field of one entry, such as password, username, url or notes")
+    ap.add_argument("--list", action="store_true", help="print folders, titles and user names, without passwords")
+    ap.add_argument("--ca", default="", help="certificate file of your own certificate authority")
     args = ap.parse_args(argv)
 
-    token = os.environ.get("Z9_VAULT_TOKEN", "").strip()
-    vkey = os.environ.get("Z9_VAULT_KEY", "").strip()
-    if not token or not vkey:
-        print("Set Z9_VAULT_TOKEN and Z9_VAULT_KEY environment variables.", file=sys.stderr)
-        return 2
+    def fail(text: str, code: int = 1) -> int:
+        print(text, file=sys.stderr)
+        return code
 
+    token, key = (os.environ.get(n, "").strip() for n in ("Z9_VAULT_TOKEN", "Z9_VAULT_KEY"))
+    if not token or not key:
+        return fail("Set the environment variables Z9_VAULT_TOKEN and Z9_VAULT_KEY.", 2)
+    if args.field and not args.title:
+        return fail("--field needs --title: which entry?", 2)
     try:
-        entries = fetch_and_decrypt(args.url, token, vkey, folder_id=args.folder)
-    except (urllib.error.URLError, ValueError, RuntimeError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        return 1
+        entries = fetch_and_decrypt(args.url, token, key, ca_file=args.ca)
+    except (OSError, ValueError, RuntimeError) as exc:
+        return fail(f"Error: {getattr(exc, 'reason', None) or exc}")
 
-    if args.title:
-        want = args.title.strip().lower()
-        entries = [e for e in entries if str(e.get("title") or "").strip().lower() == want]
-        if not entries:
-            print(f"No entry found with title '{args.title}'.", file=sys.stderr)
-            return 1
-
+    wanted = [e for e in entries if (not args.folder or args.folder in (e["folderId"], e["folderName"]))
+              and (not args.title or str(e.get("title") or "").strip().casefold() == args.title.strip().casefold())]
+    if not wanted and (args.title or args.folder):
+        return fail("No such entry.")
     if args.list:
-        for e in entries:
+        for e in wanted:
             print(f"{e['folderName']}\t{e.get('title', '')}\t{e.get('username', '')}")
-        return 0
-    if args.field:
-        print(entries[0].get(args.field, ""))
-        return 0
-    print(json.dumps(entries, indent=2))
+    elif args.field:
+        if len(wanted) > 1:
+            return fail(f"{len(wanted)} entries have this title, in: {', '.join(sorted({e['folderName'] for e in wanted}))}. Choose one with --folder.")
+        if not wanted[0].get(args.field):
+            return fail(f"The entry has no field \"{args.field}\".")
+        print(wanted[0][args.field])
+    else:
+        print(json.dumps(wanted, indent=2, ensure_ascii=False))
     return 0
 
 

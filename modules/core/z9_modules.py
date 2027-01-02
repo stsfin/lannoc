@@ -33,6 +33,7 @@ MODULE_KEYS: tuple[str, ...] = (
     "portal",
     "integrations",
     "dns_zones",
+    "passwords",
 )
 
 PROFILES: dict[str, dict[str, bool]] = {
@@ -41,14 +42,14 @@ PROFILES: dict[str, dict[str, bool]] = {
         "services_view": True, "stats": True, "audit": True, "flows": False,
         "rmm": False, "remote_desktop": False, "patching": False,
         "ops_radars": False, "psa_billing": False, "portal": False, "integrations": False,
-        "dns_zones": False,
+        "dns_zones": False, "passwords": False,
     },
     "smb_it": {
         "map": True, "devices": True, "rack_ipam": True, "iot": True,
         "services_view": True, "stats": True, "audit": True, "flows": True,
         "rmm": True, "remote_desktop": True, "patching": True,
         "ops_radars": True, "psa_billing": False, "portal": False, "integrations": False,
-        "dns_zones": True,
+        "dns_zones": True, "passwords": True,
     },
     "enterprise_msp": {k: True for k in MODULE_KEYS},
 }

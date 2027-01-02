@@ -33,6 +33,7 @@ self.addEventListener("fetch", (event) => {
     u.pathname === "/topology.json" ||
     u.pathname === "/topology-data.js" ||
     u.pathname === "/setup.html" ||
+    u.pathname === "/secret-share.html" ||
     u.pathname.startsWith("/status") ||
     u.pathname.startsWith("/guest-wifi/")
   ) return;

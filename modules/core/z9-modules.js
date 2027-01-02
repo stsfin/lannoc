@@ -29,6 +29,7 @@
     rack_ipam: ["v52-rack-env-card"],
     rmm: ["settings-v56-rmm-agent-card", "settings-v62-apppatch-card", "settings-v60-mdm-card", "settings-v60-warranty-card", "settings-v30-rmm-card", "z9-phase29-card"],
     remote_desktop: ["settings-v88-rdwebrtc-card"],
+    passwords: ["tab-passwords"], // made only when the sidebar is there
   };
 
   // ── Apply module visibility to the top bar, and the Settings card ──────────
@@ -88,7 +89,7 @@
         flows: t("searchAllGrpFlows", "Automation Flows"), rmm: t("modRmm", "RMM Agents"), remote_desktop: t("epPageRdBtn", "Remote Desktop"),
         patching: t("epPageTabPatching", "Patching"), ops_radars: t("modRadars", "Ops Radars (TLS/Docker/WAN)"),
         psa_billing: t("psaTabPsa", "PSA & Invoicing"), portal: t("portalTabPortal", "Customer Portal"), integrations: t("rmmHelpTabInt", "M365 & EDR"),
-        dns_zones: t("modDnsZones", "DNS Zones & ACME"),
+        dns_zones: t("modDnsZones", "DNS Zones & ACME"), passwords: t("pwManager", "Password manager"),
       };
       card.innerHTML = `
         <div class="settings-card-head">

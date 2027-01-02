@@ -1,175 +1,96 @@
-/* Z9 Control Center — SSL/TLS certificates in the Password Manager (with encrypted private keys
- * and network-discovered / Let's Encrypt certificates). */
+/* Z9 Control Center — Password manager: TLS certificates with their private key, encrypted here, and those that Z9 has seen on devices. */
 (() => {
   "use strict";
 
-  const { t, esc, ico, fetchJson, postJson, toast, openModal, copyText, askDelete } = window.Z9Core;
+  const { t, esc, ico, fetchJson, postJson, toast, copyText, askDelete, press } = window.Z9Core;
+  const V = window.Z9PasswordsVault, C = window.Z9PasswordsCrypto;
+  const KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g;
 
   function expiryBadge(iso) {
     if (!iso) return "";
-    const days = Math.floor((new Date(iso + "T00:00:00Z").getTime() - Date.now()) / 86400000);
-    const cls = days < 0 ? "danger" : days <= 30 ? "warn" : "ok";
-    const lbl = days < 0 ? t("pwCertExpired", "Expired") : t("pwCertDaysLeft", "{n}d left", { n: days });
-    return `<span class="badge ${cls}" style="font-size:11px">${esc(lbl)} · ${esc(iso)}</span>`;
+    const days = Math.floor((new Date(`${iso}T00:00:00Z`).getTime() - Date.now()) / 86400000);
+    return `<span class="badge ${days <= 30 ? "warn" : "ok"}" data-i18n-skip>${esc(days < 0 ? t("pwCertExpired", "Expired") : t("pwCertDaysLeft", "{n}d left", { n: days }))} · ${esc(iso)}</span>`;
   }
 
-  function openCertModal(defaults, again) {
-    const vault = window.Z9PasswordsVault;
-    const C = window.Z9PasswordsCrypto;
-    if (!vault || !vault.isUnlocked()) {
-      toast(t("pwUnlockFirstCert", "Unlock your password vault first to store or encrypt a certificate."), "info");
-      return;
-    }
-    const existing = defaults && defaults.existing ? defaults.existing : null;
-    const writable = vault.getFolders().filter((f) => (f.myRights || []).includes("write") && vault.getFolderKey(f.id));
-    if (!writable.length) {
-      toast(t("pwErrNoWriteRight", "You do not have permission to change entries in this folder."), "err");
-      return;
-    }
-    const defFolder = (existing && existing.folderId) || (defaults && defaults.folderId) || writable[0].id;
-    const defCmdb = (existing && existing.cmdbItemId) || (defaults && defaults.cmdbItemId) || "";
-    const m = openModal(existing ? t("pwCertEditTitle", "Edit TLS certificate") : t("pwCertAddTitle", "Add TLS certificate"), `
-      <div style="display:grid;gap:10px">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <label style="font-size:12.5px">${esc(t("pwCertNameLbl", "Certificate name"))}
-            <input id="pwc-name" type="text" class="input" value="${esc(existing ? existing.name : (defaults && defaults.name) || "")}" placeholder="web.example.com" style="margin-top:4px;width:100%" />
-          </label>
-          <label style="font-size:12.5px">${esc(t("pwImportFolder", "Destination folder"))}
-            <select id="pwc-folder" class="input" style="margin-top:4px;width:100%">
-              ${writable.map((f) => `<option value="${esc(f.id)}" ${f.id === defFolder ? "selected" : ""}>${esc(f.name)}</option>`).join("")}
-            </select>
-          </label>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 140px;gap:8px">
-          <label style="font-size:12.5px">${esc(t("pwCertCnLbl", "Common name (CN)"))}
-            <input id="pwc-cn" type="text" class="input" value="${esc(existing ? existing.commonName : "")}" style="margin-top:4px;width:100%" />
-          </label>
-          <label style="font-size:12.5px">${esc(t("pwCertIssuerLbl", "Issuer"))}
-            <input id="pwc-issuer" type="text" class="input" value="${esc(existing ? existing.issuer : "")}" placeholder="Let's Encrypt / Internal CA" style="margin-top:4px;width:100%" />
-          </label>
-          <label style="font-size:12.5px">${esc(t("pwCertExpiresLbl", "Expires on"))}
-            <input id="pwc-exp" type="date" class="input" value="${esc(existing ? existing.notAfter : "")}" style="margin-top:4px;width:100%" />
-          </label>
-        </div>
-        <label style="font-size:12.5px">${esc(t("pwCertPemLbl", "Certificate PEM (public)"))}
-          <textarea id="pwc-cert" class="input" rows="3" placeholder="-----BEGIN CERTIFICATE-----" style="margin-top:4px;width:100%;font-family:monospace;font-size:11.5px">${esc(existing ? existing.certPem : "")}</textarea>
-        </label>
-        <label style="font-size:12.5px">${esc(t("pwCertChainLbl", "Intermediate chain PEM (optional)"))}
-          <textarea id="pwc-chain" class="input" rows="2" placeholder="-----BEGIN CERTIFICATE-----" style="margin-top:4px;width:100%;font-family:monospace;font-size:11.5px">${esc(existing ? existing.chainPem : "")}</textarea>
-        </label>
-        <label style="font-size:12.5px">${esc(t("pwCertKeyLbl", "Private key PEM (encrypted in your browser before saving)"))}
-          <textarea id="pwc-key" class="input" rows="3" placeholder="${existing && existing.hasPrivateKey ? esc(t("pwCertKeyKeepPh", "Leave empty to keep the existing encrypted private key")) : "-----BEGIN PRIVATE KEY-----"}" style="margin-top:4px;width:100%;font-family:monospace;font-size:11.5px"></textarea>
-        </label>
-        <div id="pwc-err" style="color:var(--bad,#ef4444);font-size:12.5px"></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button type="button" id="pwc-save" class="btn primary">${ico("lock", 14)} ${esc(t("pwEncryptSave", "Encrypt & save"))}</button>
-        </div>
-      </div>`, { width: 620 });
+  const privateKeyOf = async (c) => (await C.decryptItem(V.key(c.folderId), c.encPrivateKey.ciphertext, c.encPrivateKey.iv, `cert:${c.folderId}`)).privateKeyPem;
 
-    m.querySelector("#pwc-save").addEventListener("click", async () => {
-      const name = m.querySelector("#pwc-name").value.trim();
-      if (!name) { m.querySelector("#pwc-err").textContent = t("pwErrCertName", "Enter a certificate name or common name."); return; }
-      const fid = m.querySelector("#pwc-folder").value;
-      const fkey = vault.getFolderKey(fid);
-      const rawKey = m.querySelector("#pwc-key").value.trim();
-      const body = {
-        id: existing ? existing.id : "",
-        folderId: fid,
-        cmdbItemId: defCmdb,
-        name,
-        commonName: m.querySelector("#pwc-cn").value.trim() || name,
-        issuer: m.querySelector("#pwc-issuer").value.trim(),
-        notAfter: m.querySelector("#pwc-exp").value.trim(),
-        certPem: m.querySelector("#pwc-cert").value.trim(),
-        chainPem: m.querySelector("#pwc-chain").value.trim(),
-      };
+  // A new certificate (old is null) or a change. Everything but its name is read from the certificate itself, by the server.
+  function edit(old, first, saved) {
+    const folders = V.writable(), home = old?.folderId || first.folderId || (folders.find((f) => f.kind === "shared") || folders[0])?.id;
+    const area = (name, label, value, hint) => `<label class="field"><span class="hint">${esc(label)}</span><textarea name="${name}" rows="5" spellcheck="false" placeholder="${esc(hint)}" style="font-family:ui-monospace,monospace;font-size:11.5px">${esc(value)}</textarea></label>`;
+    const d = V.dialog({
+      title: old ? t("pwCertEditTitle", "Edit TLS certificate") : t("pwCertAddTitle", "Add TLS certificate"), icon: "shield", width: 640, html: `<form style="display:flex;flex-direction:column;gap:10px" data-i18n-skip>
+        ${area("pem", t("pwCertPemLbl", "Certificate PEM (public)"), old?.certPem || "", "-----BEGIN CERTIFICATE-----")}
+        ${area("key", t("pwCertKeyLbl", "Private key PEM (encrypted in your browser before saving)"), "", old?.encPrivateKey ? t("pwCertKeyKeepPh", "Leave empty to keep the existing encrypted private key") : "-----BEGIN PRIVATE KEY-----")}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"><label class="field"><span class="hint">${esc(t("pwCertNameLbl", "Certificate name"))}</span><input name="name" maxlength="140" value="${esc(old?.name || first.name || "")}"></label>
+          <label class="field"><span class="hint">${esc(t("pwOneFolder", "Folder"))}</span><select name="folder">${folders.map((f) => `<option value="${esc(f.id)}" ${f.id === home ? "selected" : ""}>${esc(V.nameOf(f))}</option>`).join("")}</select></label></div>
+        <div role="alert" class="hint" style="color:var(--amber)"></div><div style="text-align:end"><button type="submit" class="btn primary">${ico("lock", 14)} ${esc(t("pwEncryptSave", "Encrypt & save"))}</button></div></form>`,
+    });
+    const form = d.el.querySelector("form"), { pem, key } = form.elements;
+    // A file with both in it: the private key goes into its own field, and never to the server in clear.
+    pem.addEventListener("input", () => {
+      const found = pem.value.match(KEY_BLOCK);
+      if (!found) return;
+      key.value = found.join("\n");
+      pem.value = pem.value.replace(KEY_BLOCK, "").trim();
+    });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form)), f = folders.find((x) => x.id === v.folder), btn = form.querySelector("[type=submit]");
+      btn.disabled = true;
       try {
-        if (rawKey) {
-          const enc = await C.encryptItem(fkey, { privateKeyPem: rawKey }, `cert:${fid}`);
-          body.encPrivateKey = { ciphertext: enc.ciphertext, iv: enc.iv };
-        }
-        await postJson("/api/passwords/certs/save", body);
-        toast(t("pwCertSaved", "Certificate saved."), "ok");
-        m.close();
-        if (again) again();
-      } catch (e) {
-        m.querySelector("#pwc-err").textContent = String(e.message || e);
-      }
+        const privateKeyPem = v.key.trim() || (old?.encPrivateKey && old.folderId !== f.id ? await privateKeyOf(old) : ""); // another folder has another key
+        await postJson("/api/passwords/certs/save", {
+          id: old?.id || "", version: old?.version, folderId: f.id, keyVersion: f.keyVersion, name: v.name.trim(), certPem: v.pem.trim(), cmdbItemId: old ? old.cmdbItemId : first.cmdbItemId || "",
+          ...(privateKeyPem ? { encPrivateKey: await C.encryptItem(V.key(f.id), { privateKeyPem }, `cert:${f.id}`) } : {}),
+        });
+        toast(t("pwCertSaved", "Certificate saved."));
+        d.close();
+        await saved();
+      } catch (err) { form.querySelector("[role=alert]").textContent = err.message; btn.disabled = false; }
     });
   }
 
-  async function revealOrCopyKey(cert, mode) {
-    const vault = window.Z9PasswordsVault;
-    const C = window.Z9PasswordsCrypto;
-    const fkey = vault && vault.getFolderKey(cert.folderId);
-    if (!fkey || !cert.encPrivateKey) { toast(t("pwNoFolderKey", "Folder key is not available."), "err"); return; }
-    const plain = await C.decryptItem(fkey, cert.encPrivateKey.ciphertext, cert.encPrivateKey.iv, `cert:${cert.folderId}`);
-    await postJson("/api/passwords/certs/access", { id: cert.id, action: mode }).catch(() => {});
-    if (mode === "copy") {
-      await copyText(plain.privateKeyPem || "");
-    } else {
-      openModal(`${t("pwCertKeyTitle", "Private key")}: ${cert.name}`, `
-        <pre style="margin:0;max-height:360px;overflow:auto;padding:10px;background:var(--bg2);border-radius:6px;font-family:monospace;font-size:11.5px;white-space:pre-wrap;word-break:break-all">${esc(plain.privateKeyPem || "")}</pre>`, { width: 580 });
-    }
+  async function copyKey(c) {
+    await copyText(await privateKeyOf(c));
+    V.note("cert", c.id, "copy");
+  }
+  async function showKey(c) {
+    const pem = await privateKeyOf(c);
+    V.note("cert", c.id, "open");
+    V.dialog({ title: `${t("pwCertKeyTitle", "Private key")}: ${c.name}`, width: 640, html: `<pre style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px" data-i18n-skip>${esc(pem)}</pre>` });
   }
 
-  async function render(box, again) {
-    const vault = window.Z9PasswordsVault;
-    const res = await fetchJson("/api/passwords/certs");
-    const certs = res.certs || [];
-    const discovered = res.discovered || [];
-    const unlocked = vault && vault.isUnlocked();
-
-    box.innerHTML = `
-      <div style="display:grid;gap:12px;max-width:920px">
-        <div class="settings-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-            <h3 style="margin:0;font-size:15px">${ico("shield", 15)} ${esc(t("pwCertsVaultTitle", "Stored SSL/TLS certificates"))}</h3>
-            <button type="button" id="pwc-add-btn" class="btn sm primary" ${unlocked ? "" : "disabled"}>${ico("plus", 13)} ${esc(t("pwCertAddBtn", "Add certificate"))}</button>
-          </div>
-          ${!unlocked ? `<p class="muted" style="font-size:12px;margin:0 0 8px">${esc(t("pwCertsUnlockHint", "Unlock your password vault to decrypt private keys or add certificates."))}</p>` : ""}
-          ${certs.length ? `<div style="display:grid;gap:8px">
-            ${certs.map((c, idx) => {
-              const r = new Set(c.myRights || []);
-              return `<div style="padding:10px;background:var(--bg2);border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <div>
-                  <strong style="font-size:13px">${esc(c.name)}</strong> ${expiryBadge(c.notAfter)}
-                  <div class="muted" style="font-size:11.5px;margin-top:2px">${esc(c.commonName || "")}${c.issuer ? " · " + esc(c.issuer) : ""}${c.cmdbItemId ? " · CMDB: " + esc(c.cmdbItemId) : ""}</div>
-                </div>
-                <div style="display:flex;gap:5px;flex-wrap:wrap">
-                  ${c.certPem ? `<button type="button" class="btn xs" data-pwc-cpem="${idx}">${ico("copy", 12)} PEM</button>` : ""}
-                  ${c.hasPrivateKey && unlocked && r.has("read") ? `<button type="button" class="btn xs" data-pwc-rkey="${idx}">${ico("eye", 12)} ${esc(t("pwCertRevealKey", "Private key"))}</button>` : ""}
-                  ${c.hasPrivateKey && unlocked ? `<button type="button" class="btn xs primary" data-pwc-ckey="${idx}">${ico("copy", 12)} ${esc(t("pwCertCopyKey", "Copy key"))}</button>` : ""}
-                  ${unlocked && r.has("write") ? `<button type="button" class="btn xs" data-pwc-edit="${idx}">${ico("edit", 12)}</button><button type="button" class="btn xs danger" data-pwc-del="${idx}">${ico("trash", 12)}</button>` : ""}
-                </div>
-              </div>`;
-            }).join("")}
-          </div>` : `<p class="muted" style="font-size:12.5px;margin:0">${esc(t("pwCertsEmpty", "No certificates stored in your vault yet."))}</p>`}
-        </div>
-
-        <div class="settings-card">
-          <h3 style="margin:0 0 8px;font-size:14px">${ico("network", 14)} ${esc(t("pwCertsWatchedTitle", "Certificates watched by Z9 (network & Let's Encrypt)"))}</h3>
-          ${discovered.length ? `<div style="display:grid;gap:6px">
-            ${discovered.map((d) => `<div style="padding:8px 10px;background:var(--bg2);border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px">
-              <div><strong>${esc(d.name)}</strong> <span class="muted">${esc(d.issuer || d.service || "")}</span></div>
-              <div><span class="badge" style="font-size:11px;margin-right:6px">${esc(d.source)}</span>${expiryBadge(d.notAfter)}</div>
-            </div>`).join("")}
-          </div>` : `<p class="muted" style="font-size:12.5px;margin:0">${esc(t("pwCertsWatchedNone", "No network or Let's Encrypt certificates detected yet."))}</p>`}
-        </div>
-      </div>`;
-
-    box.querySelector("#pwc-add-btn").addEventListener("click", () => openCertModal({}, again));
-    box.querySelectorAll("[data-pwc-cpem]").forEach((b) => b.addEventListener("click", () => copyText(certs[Number(b.dataset.pwcCpem)].certPem)));
-    box.querySelectorAll("[data-pwc-rkey]").forEach((b) => b.addEventListener("click", () => revealOrCopyKey(certs[Number(b.dataset.pwcRkey)], "open")));
-    box.querySelectorAll("[data-pwc-ckey]").forEach((b) => b.addEventListener("click", () => revealOrCopyKey(certs[Number(b.dataset.pwcCkey)], "copy")));
-    box.querySelectorAll("[data-pwc-edit]").forEach((b) => b.addEventListener("click", () => openCertModal({ existing: certs[Number(b.dataset.pwcEdit)] }, again)));
-    box.querySelectorAll("[data-pwc-del]").forEach((b) => b.addEventListener("click", async () => {
-      const c = certs[Number(b.dataset.pwcDel)];
+  // The rows of some certificates. again() is called after a change.
+  const rows = (certs) => certs.map((c, i) => {
+    const key = c.encPrivateKey && V.key(c.folderId), btn = (what, icon, text, cls = "") => `<button type="button" class="btn xs ${cls}" data-cert="${i}" data-do="${what}" title="${esc(text)}" aria-label="${esc(text)}">${ico(icon, 12)}`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--border);border-radius:8px;padding:8px 10px">
+      <div style="min-width:0" data-i18n-skip><b style="overflow-wrap:anywhere">${esc(c.name)}</b> ${expiryBadge(c.notAfter)}<div class="hint">${esc([c.commonName !== c.name ? c.commonName : "", c.issuer, V.nameOf(V.folders().find((f) => f.id === c.folderId))].filter(Boolean).join(" · "))}</div></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">${btn("pem", "copy", t("pwCertPemLbl", "Certificate PEM (public)"))} PEM</button>
+        ${key && c.myRights.includes("read") ? `${btn("show", "eye", t("pwCertRevealKey", "Private key"))} ${esc(t("pwCertRevealKey", "Private key"))}</button>` : ""}${key ? `${btn("key", "key", t("pwCertCopyKey", "Copy key"))} ${esc(t("pwCertCopyKey", "Copy key"))}</button>` : ""}
+        ${c.myRights.includes("write") && V.key(c.folderId) ? `${btn("edit", "edit", t("commonRoleEdit", "Edit"))}</button>${btn("del", "trash", t("deleteBtn", "Delete"), "danger")}</button>` : ""}</div></div>`;
+  }).join("");
+  function wire(box, certs, again) {
+    const run = { pem: (c) => copyText(c.certPem), show: showKey, key: copyKey, edit: (c) => edit(c, {}, again), del: async (c) => {
       if (!(await askDelete(c.name))) return;
       await postJson("/api/passwords/certs/delete", { id: c.id });
-      again();
-    }));
+      await again();
+    } };
+    box.querySelectorAll("[data-cert]").forEach((b) => press(b, () => run[b.dataset.do](certs[b.dataset.cert])));
+  }
+  const seenRows = (seen) => seen.map((c) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--border);border-radius:8px;padding:6px 10px" data-i18n-skip><span style="min-width:0;overflow-wrap:anywhere"><b>${esc(c.name)}</b> <span class="hint">${esc(c.issuer)}</span></span>${expiryBadge(c.notAfter)}</div>`).join("");
+
+  async function render(box, again) {
+    if (!(await window.Z9PasswordsUnlock.gate(box, again))) return;
+    const { certs, seen } = await fetchJson("/api/passwords/certs");
+    const part = (icon, title, body, button = "") => `<div class="settings-card" style="gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0;font-size:14px;display:flex;gap:6px;align-items:center">${ico(icon, 15)} ${esc(title)}</h3>${button}</div>${body}</div>`;
+    const none = (text) => `<p class="hint" style="margin:0">${esc(text)}</p>`;
+    box.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px;max-width:960px">${part("shield", t("pwCertsVaultTitle", "Stored SSL/TLS certificates"), rows(certs) || none(t("pwCertsEmpty", "No certificates stored in your vault yet.")),
+      V.writable().length ? `<button type="button" class="btn sm primary" data-add>${ico("plus", 13)} ${esc(t("pwCertAddBtn", "Add certificate"))}</button>` : "")}
+      ${window.Z9PageRights?.().only ? "" : part("network", t("pwCertsWatchedTitle", "Certificates watched by Z9 (network & Let's Encrypt)"), seenRows(seen) || none(t("pwCertsWatchedNone", "No network or Let's Encrypt certificates detected yet.")))}</div>`;
+    wire(box, certs, again);
+    box.querySelector("[data-add]")?.addEventListener("click", () => edit(null, {}, again));
   }
 
-  window.Z9PasswordsCerts = { render, openCertModal, revealOrCopyKey, expiryBadge };
+  window.Z9PasswordsCerts = { render, edit, rows, wire, seenRows };
 })();

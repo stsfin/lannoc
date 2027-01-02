@@ -124,7 +124,12 @@
     }));
     box.querySelectorAll(".v34-u-del").forEach((b) => button(b, "v34-nu-msg", async () => {
       if (!(await window.Z9UI.confirm(t("bizUserDelConfirm", "Delete the account {name}? It is signed out everywhere at once.", { name: b.dataset.name }), { danger: true }))) return;
-      await post("/api/v34/business/users/delete", { id: Number(b.dataset.id) });
+      const id = Number(b.dataset.id);
+      try { await post("/api/v34/business/users/delete", { id }); } catch (e) {
+        if (e.key !== "pwErrOnlyManager") throw e;
+        if (!(await window.Z9UI.confirm(`${e.message} ${t("bizUserDelAnyway", "Delete the account anyway?")}`, { danger: true }))) return;
+        await post("/api/v34/business/users/delete", { id, withFolders: true });
+      }
       await load();
     }));
   }

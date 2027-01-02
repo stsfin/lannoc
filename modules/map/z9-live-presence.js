@@ -26,7 +26,7 @@
     pill.title = (users || []).map((u) => `${who(u)} (${where(u)})`).join("\n");
   }
 
-  const notForThem = () => Boolean(window.Z9PageRights?.().only); // the server refuses both to somebody with nothing but the CMDB or ITAM
+  const notForThem = () => Boolean(window.Z9PageRights?.().only); // the server refuses both to somebody with nothing but the CMDB, ITAM or passwords
 
   async function heartbeatPresence() {
     if (notForThem()) return;

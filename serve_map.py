@@ -2086,6 +2086,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "network-map.html",
     "setup.html",
     "mobile.html",
+    "secret-share.html",
     "sw.js",
     "manifest.json",
     "topology-data.js",
@@ -6212,7 +6213,7 @@ class Z9Handler(BaseHTTPRequestHandler):
             self._send_bytes(status, ctype, body, extra, cache=cache)
             return
         body, extra = target.read_bytes(), None
-        if rel in ("network-map.html", "mobile.html", "setup.html"):
+        if rel in ("network-map.html", "mobile.html", "setup.html", "secret-share.html"):
             body, extra = z9_static_files.page_reply(
                 z9_static_files.with_fingerprints(body, APP_DIR), self.headers.get("Accept-Encoding"))
         self._send_bytes(HTTPStatus.OK, ctype, body, extra)

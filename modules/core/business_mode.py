@@ -73,7 +73,7 @@ DEFAULT_GROUPS = [
     ("Viewers", ["map:read"], "Read-only access across maps & stats"),
     ("CMDB & ITAM", list(RIGHTS), "Only the CMDB and IT asset management, read and write"),
     ("ITAM", ["itam:read", "itam:write"], "Only IT asset management, for example for finance"),
-    ("Passwords only", ["passwords:use"], "Use passwords of shared groups only; cannot change entries or view the rest of Z9"),
+    ("Passwords only", ["passwords:use"], "Uses the passwords of teams without changing them, and has own ones; sees nothing else of Z9"),
 ]
 
 
@@ -1369,6 +1369,8 @@ def forget_belongings(req: Any, name: str, actor: str) -> None:
     forget_profile(req.data_dir, name)
     from z9_account_pin import forget_account
     forget_account(req.data_dir, name)
+    from z9_passwords_vaults import forget_account as forget_passwords
+    forget_passwords(req.data_dir, name)
 
 
 def forget_all_accounts(req: Any) -> None:
@@ -1383,9 +1385,21 @@ def forget_all_accounts(req: Any) -> None:
         forget_belongings(req, name, "factory reset")
 
 
+def _keep_team_passwords(req: Any, saved: dict[str, Any], uid: int) -> None:
+    """Refuses when nobody else manages a folder of passwords: nobody could give others the key of it any more, an administrator neither."""
+    from z9_passwords_vaults import only_manager_of
+    name = next((str(u["username"]) for u in list_users_and_groups(saved)["users"] if int(u["id"]) == uid), "")
+    alone = only_manager_of(req.data_dir, name) if name else []
+    if alone:
+        raise KeyedError("pwErrOnlyManager", f"Nobody but {name} manages these password folders: {', '.join(alone)}. Without this account they cannot be shared any more, and what only it "
+                         "can open is lost. Let it share them with somebody first.", {"name": name, "folders": ", ".join(alone)})
+
+
 def _route_users_delete(req: Any) -> None:
     body = req.body(allow_empty=False)
     cur = req.settings()
+    if not body.get("withFolders"):
+        _keep_team_passwords(req, cur, int(body.get("id") or 0))
     name = delete_user(cur, int(body.get("id") or 0), actor=_actor(req, cur)).strip().lower()
     if name in ((cur.get("businessMode") or {}).get("totpUsers") or {}):  # or a new account with this name would need its code
         from z9_totp import disable_user_totp

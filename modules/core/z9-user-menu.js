@@ -17,7 +17,7 @@
   let account = null; // of who is signed in: GET /api/v90/account
   let tab = "profile";
 
-  const onlyRegisters = () => Boolean(window.Z9PageRights?.().only); // somebody with nothing but the CMDB or ITAM: no alerts, and no map to keep safe
+  const onlyRegisters = () => Boolean(window.Z9PageRights?.().only); // somebody with nothing but the CMDB, ITAM or passwords: no alerts, and no map to keep safe
   const isSignedIn = () => Boolean(account) && (account.kind === "user" || !VL.isLocked());
 
   async function loadAccount() {
@@ -48,7 +48,10 @@
     const settings = byId("tab-settings");
     const items = [];
     const add = (icon, text, run, extra = "") => items.push({ html: `${ico(icon, 15)}<span>${esc(text)}</span>${extra}`, run });
-    if (on) tabsNow().forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
+    if (on) {
+      tabsNow().forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
+      if (window.Z9PageRights?.().passwords) add("key", t("pwMine", "My passwords"), () => window.Z9Features.open("passwords", () => window.Z9MyPasswords.open()));
+    }
     else {
       add("key", t("bizAcctSignInBtn", "Sign In"), () => VL.signIn());
       add("palette", t("acctDisplay", "Language & display"), () => open("display"));

@@ -11,7 +11,8 @@ from typing import Any
 from z9_register_rights import RIGHTS, with_implied
 
 # What a read-only account may still send: its own sign-in, its own settings and its own phones.
-OWN_ACCOUNT_PREFIXES = ("/api/v90/account/", "/api/v37/totp/", "/api/v34/business/login", "/api/auth/")
+OWN_ACCOUNT_PREFIXES = ("/api/v90/account/", "/api/v37/totp/", "/api/v34/business/login", "/api/auth/",
+                        "/api/passwords/")  # the own passwords; those of teams it only reads (z9_passwords_store.Person)
 OWN_ACCOUNT_PATHS = frozenset({
     "/api/v34/business/logout", "/api/v34/business/prefs", "/api/v64/android-companion/pair-start", "/api/v64/android-companion/revoke",
     "/api/v40/cidr/plan", "/api/v57/reports/generate",  # only calculate

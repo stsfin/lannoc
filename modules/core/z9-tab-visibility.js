@@ -1,6 +1,6 @@
 /* Z9 Control Center — Hidden tabs: which tabs of the top bar this server hides (card in Settings → Customization), and which tabs
  * and device panels the RMM role of somebody who is signed in shows. Who may use the CMDB and ITAM, and an account that has nothing but
- * these, is in the security groups (z9_register_rights.py). And whether the tabs are in the top bar or in the sidebar: the CMDB
+ * these and the passwords, is in the security groups (z9_register_rights.py). And whether the tabs are in the top bar or in the sidebar: the CMDB
  * is made for the sidebar, and there with the top bar only if this server wants it. */
 (() => {
   "use strict";
@@ -29,7 +29,7 @@
   let withTopBar = []; // what is made for the sidebar and this server shows with the top bar too
   let external = true; // whether the database is on a server of its own
   let role = null;    // the RMM role of somebody whose sign-in groups give one
-  let rights = { cmdb: "", itam: "", only: false, passwordsOnly: false, admin: false }; // "write", "read" or ""; only: nothing else of Z9 is for this account
+  let rights = { cmdb: "", itam: "", only: false, passwords: false, admin: false }; // "write", "read" or ""; only: nothing else of Z9 is for this account
 
   // One style rule, because panels and buttons are drawn again all the time and other code shows and hides the same tabs by itself.
   function applyTabs() {
@@ -54,17 +54,16 @@
     };
     const noCmdb = without("cmdb");
     without("itam");
+    if (!rights.passwords) off.add("passwords");
     sel.push(...[...off].map((id) => `#tab-${id}, .v42-dep-link[data-tab="${id}"]`));
     if (!rights.admin) sel.push(".z9-edit-server");
-    if (rights.only) sel.push(".z9-elsewhere", ".tab-btn:not(#tab-cmdb):not(#tab-itam)", "#subnet-badge", "#btn-quick-scan", "#menu-sync", "#menu-export", "#v61-omni-btn", "#v42-tools-btn", "#z9-nav-edit", "#z9-nav-customer");
-    if (rights.passwordsOnly) sel.push(".z9-elsewhere", ".tab-btn:not(#tab-passwords)", "#subnet-badge", "#btn-quick-scan", "#menu-sync", "#menu-export", "#v61-omni-btn", "#v42-tools-btn", "#z9-nav-edit", "#z9-nav-customer");
-    document.body.classList.toggle("z9-only-registers", Boolean(rights.only || rights.passwordsOnly));
+    if (rights.only) sel.push(".z9-elsewhere", ".tab-btn:not(#tab-cmdb):not(#tab-itam):not(#tab-passwords)", "#subnet-badge", "#btn-quick-scan", "#menu-sync", "#menu-export", "#v61-omni-btn", "#v42-tools-btn", "#z9-nav-edit", "#z9-nav-customer");
     st.textContent = (sel.length ? `${sel.join(", ")} { display: none !important; }` : "") + (noCmdb ? " [data-cmdb-item] { pointer-events: none; }" : "");
     if (off.has("settings") && document.getElementById("settings-view")?.classList.contains("hidden") === false) document.getElementById("tab-map")?.click();
   }
 
   async function loadRole() {
-    if (rights.only || rights.passwordsOnly) return;
+    if (rights.only) return;
     try {
       const mine = await fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() });
       const groups = mine.restricted ? (await fetchJson("/api/v56/rmm-agent/user-groups", { headers: rmmHeaders() })).groups || [] : [];
@@ -76,12 +75,12 @@
 
   const askFirst = async () => { await window.Z9Features.load("advice"); return window.Z9DatabaseAdvice.ask(); };
 
-  // An account with nothing but the CMDB or ITAM gets the sidebar with these, and the first of them open.
+  // An account with nothing but the CMDB, ITAM or passwords gets the sidebar with these, and the first of them open.
   async function applyRights(now) {
     const before = rights.only;
     rights = now;
     if (rights.only !== before) { window.dispatchEvent(new Event("z9:page-rights")); await applyNavigation(); }
-    if (rights.only && !before && !window.Z9CmdbLink.isOpening()) document.getElementById(rights.cmdb ? "tab-cmdb" : "tab-itam")?.click();
+    if (rights.only && !before && !window.Z9CmdbLink.isOpening()) document.getElementById(`tab-${["cmdb", "itam"].find((x) => rights[x]) || "passwords"}`)?.click();
   }
 
   async function mountVisibilityCard(fresh) {
@@ -165,6 +164,7 @@
     const before = wantsSidebar();
     keep(AUTO_KEY, e.detail.sidebar ? "1" : "0");
     if (wantsSidebar() !== before) applyNavigation();
+    if (hidden && rights.passwords !== (e.detail.modules?.passwords !== false)) mountVisibilityCard(); // just switched on or off
   });
   window.addEventListener("z9:langchange", mountNavigationCard);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", applyNavigation);

@@ -23,6 +23,7 @@ class TestModuleSwitchesCloseApi(LiveServerCase):
             ("rmm", "/api/v56/rmm-agent/list"),
             ("psa_billing", "/api/v56/psa/summary"),
             ("flows", "/api/v41/flows"),
+            ("passwords", "/api/passwords/folders"),
         ]
         # Turn all sampled switches off
         st_off, _ = self.call("POST", "/api/v56/modules/save", {

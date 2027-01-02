@@ -69,13 +69,23 @@ def build_expiry_calendar(
         add("license", str(lic.get("name") or ""), _date_of(lic.get("until")), str(lic.get("vendor") or ""))
     for vc in vault_certs:
         if isinstance(vc, dict):
-            add("ssl", str(vc.get("name") or vc.get("commonName") or ""), _date_of(vc.get("notAfter")), str(vc.get("issuer") or "Vault TLS"))
+            add("ssl", str(vc.get("name") or vc.get("commonName") or ""), _date_of(vc.get("notAfter")), str(vc.get("issuer") or ""))
     for vr in vault_rotations:
         if isinstance(vr, dict):
-            add("secret_rotation", str(vr.get("target") or ""), _date_of(vr.get("rotateAt")), str(vr.get("detail") or ""))
+            add("password", str(vr.get("folder") or ""), _date_of(vr.get("rotateAt")))
 
     events.sort(key=lambda e: e["daysRemaining"])
     return events
+
+
+def _from_passwords(req: Any) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Certificates and passwords with a date, in the folders of the account that asks."""
+    from z9_modules import is_module_enabled
+    from z9_passwords_items import dates_for
+    from z9_passwords_store import load, person
+    account = req.http.signed_account() if hasattr(getattr(req, "http", None), "signed_account") and is_module_enabled(req.data_dir, "passwords") else None
+    who = person(req.settings(), str(account["username"]), load(req.data_dir)) if account else None
+    return dates_for(req.data_dir, who) if who else ([], [])
 
 
 def expiry_events(req: Any, topo: dict[str, Any]) -> list[dict[str, Any]]:
@@ -89,9 +99,7 @@ def expiry_events(req: Any, topo: dict[str, Any]) -> list[dict[str, Any]]:
     known = {i["agentId"] for i in items if i.get("agentId")}
     warranties = [{"hostname": i["name"], "vendor": i.get("vendor"), "model": i.get("model"), "warranty_end": i["warrantyEnd"]} for i in items if i.get("warrantyEnd") and i["stage"] not in OUT]
     warranties += [w for w in fleet_warranties(req.data_dir, scope) if str(w.get("device_id") or "") not in known]  # looked up by hand
-    from z9_passwords_store import calendar_entries_for
-    actor = req.actor() if hasattr(getattr(req, "http", None), "_rmm_actor") else ""
-    v_certs, v_rots = calendar_entries_for(req.data_dir, req.settings(), actor or "")
+    v_certs, v_rots = _from_passwords(req)
     return build_expiry_calendar(topo, tracked if isinstance(tracked, list) else [], warranties, licenses_for(req.data_dir, scope), v_certs, v_rots)
 
 

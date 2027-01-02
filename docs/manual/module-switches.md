@@ -11,6 +11,7 @@ Choose a deployment profile (*Home Lite*, *SMB IT*, or *Enterprise MSP*) or togg
 - **Profiles**: *Home Lite*, *SMB IT*, and *Enterprise MSP* set a matching group of module switches in one click. Toggling an individual switch switches the profile to `custom`.
 - **What a switch does**: the module's tab and its cards in Settings go away, and its API routes answer HTTP `403` (`moduleDisabled`).
 - **Main menu**: *SMB IT* and *Enterprise MSP* show the [sidebar](sidebar.md), *Home Lite* the tabs in the top bar.
+- **Password manager**: with its switch off, one-time links and script tokens stop too. What is saved stays, still encrypted. See [password manager](password-manager.md#turn-it-off).
 - **Core map always stays on**: `map` cannot be turned off.
 
 ## Where it is kept

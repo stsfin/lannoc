@@ -1,7 +1,7 @@
 """Who may read and change the CMDB and ITAM: the permissions cmdb:read, cmdb:write, itam:read and itam:write of the security groups.
 
-Administrators (settings:write) have all four, and who may change one may read it. An account that has nothing but these, and no RMM role, sees
-only these pages: the server refuses it everything else (refusal), and the page shows nothing else (page_rights, z9-tab-visibility.js).
+Administrators (settings:write) have all four, and who may change one may read it. An account that has nothing but these and passwords:use, and no
+RMM role, sees only these pages: the server refuses it everything else (refusal), and the page shows nothing else (page_rights, z9-tab-visibility.js).
 """
 from __future__ import annotations
 
@@ -19,18 +19,12 @@ _OPEN_GET = frozenset({
 _OPEN_GET_PREFIXES = ("/api/v90/account", "/api/v37/totp/", "/api/auth/")
 _OPEN_POST = frozenset({"/api/v34/business/logout", "/api/v34/business/prefs", "/api/v64/android-companion/revoke"})
 _OPEN_POST_PREFIXES = ("/api/v90/account/", "/api/v37/totp/", "/api/v34/business/login", "/api/auth/")
-_PW_PREFIX = "/api/passwords/"
+PASSWORDS = "passwords:use"  # everybody may use the password manager but an account with nothing but the four rights above: that one needs this
 
 
-def is_passwords_only_http(http: Any) -> bool:
-    """Whether the signed-in account has only passwords:use (and no RMM role): sees only the Password Manager."""
-    if http.is_trusted_caller():
-        return False
-    perms = set((http.signed_account() or {}).get("permissions") or [])
-    if perms != {"passwords:use"}:
-        return False
-    from z9_rmm_roles import RMM_NO_ROLE
-    return http._rmm_group() == RMM_NO_ROLE
+def uses_only(perms: set[str]) -> bool:
+    """Whether the group Passwords only says what the account does with the passwords of teams: use them, not change them."""
+    return PASSWORDS in perms and not perms - set(RIGHTS) - {PASSWORDS}
 
 
 def with_implied(perms: set[str]) -> set[str]:
@@ -52,11 +46,11 @@ def may(req: Any, right: str) -> bool:
 
 
 def has_only_these(http: Any) -> bool:
-    """Whether the account is for the CMDB and ITAM alone. One with an RMM role has more to do here."""
+    """Whether the account is for the CMDB, ITAM and passwords alone. One with an RMM role has more to do here."""
     if http.is_trusted_caller():
         return False
     perms = set((http.signed_account() or {}).get("permissions") or [])
-    if not perms or perms - set(RIGHTS):
+    if not perms or perms - set(RIGHTS) - {PASSWORDS}:
         return False
     from z9_rmm_roles import RMM_NO_ROLE
     return http._rmm_group() == RMM_NO_ROLE
@@ -73,15 +67,18 @@ def refusal(http: Any, method: str, path: str, need: str | None, open_to_all: bo
         return 403, no_permission(need if need in RIGHTS else need.replace("register", "itam"))
     if open_to_all:
         return None
-    if is_passwords_only_http(http):
-        if path.startswith(_PW_PREFIX):
-            return None
-        exact, prefixes = (_OPEN_GET, _OPEN_GET_PREFIXES) if method == "GET" else (_OPEN_POST, _OPEN_POST_PREFIXES)
-        return None if path in exact or path.startswith(prefixes) else (403, no_permission("map:read"))
     if not has_only_these(http):
         return None
     exact, prefixes = (_OPEN_GET, _OPEN_GET_PREFIXES) if method == "GET" else (_OPEN_POST, _OPEN_POST_PREFIXES)
-    return None if path in exact or path.startswith(prefixes) else (403, no_permission("map:read"))
+    if path in exact or path.startswith(prefixes) or (path.startswith("/api/passwords/") and may_use_passwords(http)):
+        return None
+    return 403, no_permission(PASSWORDS if path.startswith("/api/passwords/") else "map:read")
+
+
+def may_use_passwords(http: Any) -> bool:
+    """Passwords belong to an account: a session of an emergency code has none."""
+    account = None if http.is_trusted_caller() else http.signed_account()
+    return account is not None and (PASSWORDS in (account.get("permissions") or []) or not has_only_these(http))
 
 
 def without_items(req: Any, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -100,11 +97,12 @@ def customers_of(req: Any) -> list[str] | None:
 
 
 def page_rights(req: Any) -> dict[str, Any]:
-    """What the page shows: {"cmdb": "write", "read" or "", "itam": the same, "only", "admin", "customers"}. customers: for the forms of somebody
-    whom the list of RMM is closed to."""
+    """What the page shows: {"cmdb": "write", "read" or "", "itam": the same, "only", "passwords", "admin", "customers"}. customers: for the forms of
+    somebody whom the list of RMM is closed to."""
+    from z9_modules import is_module_enabled
     have = rights_of(req.http)
     out: dict[str, Any] = {x: "write" if f"{x}:write" in have else "read" if f"{x}:read" in have else "" for x in ("cmdb", "itam")}
-    out.update(only=has_only_these(req.http), passwordsOnly=is_passwords_only_http(req.http), admin=req.is_admin())
+    out.update(only=has_only_these(req.http), passwords=is_module_enabled(req.data_dir, "passwords") and may_use_passwords(req.http), admin=req.is_admin())
     if have and not req.http.is_trusted_caller():
         from z9_msp_fleet_data import fleet_customers
         from z9_rmm_roles import RMM_NO_ROLE

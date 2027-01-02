@@ -48,6 +48,7 @@ The groups decide it.
 | Viewers | see the map |
 | CMDB & ITAM | read and change the [CMDB](cmdb.md) and [ITAM](itam.md), and nothing else |
 | ITAM | read and change ITAM, and nothing else, for example for finance |
+| Passwords only | use the passwords of the team folders that were shared with it, and nothing else. See [password manager](password-manager.md#team-folders) |
 
 You can change these groups and add your own. At least one active account has to stay an administrator.
 

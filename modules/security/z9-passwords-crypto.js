@@ -1,6 +1,5 @@
-/* Z9 Control Center — Zero-knowledge WebCrypto engine for the Password Manager.
- * Requires a Secure Context (HTTPS or localhost) so window.crypto.subtle is available.
- * Never sends master passwords, recovery keys, private keys, or plaintext secrets to the server. */
+/* Z9 Control Center — Password manager: everything that is encrypted or decrypted, in the browser with its own WebCrypto. That needs HTTPS or localhost.
+ * Nothing here sends anything. How it fits together is in docs/manual/password-manager.md. */
 (() => {
   "use strict";
 
@@ -76,67 +75,38 @@
     return crypto.subtle.importKey("raw", rawBytes, { name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
   }
 
-  async function importPrivateKey(pkcs8Bytes) {
-    return crypto.subtle.importKey("pkcs8", pkcs8Bytes, { name: "RSA-OAEP", hash: "SHA-256" }, true, ["decrypt"]);
-  }
+  // Nothing on the page can read the key itself out of this one.
+  const importPrivateKey = (pkcs8) => crypto.subtle.importKey("pkcs8", pkcs8, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
 
-  async function generateMasterSetup(masterPassword) {
-    const kp = await crypto.subtle.generateKey(
-      { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
-      true,
-      ["encrypt", "decrypt"]
-    );
-    const publicKeyJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
-    const privRaw = new Uint8Array(await crypto.subtle.exportKey("pkcs8", kp.privateKey));
-    const personalKey = await generateFolderKey();
-    const persRaw = new Uint8Array(await crypto.subtle.exportKey("raw", personalKey));
-    const recoveryKey = makeRecoveryKey();
-    const normRec = recoveryKey.replace(/-/g, "");
-
+  // The two keys of a vault, encrypted with the master password and with a new Recovery Key.
+  async function seal(master, privRaw, persRaw) {
+    const recoveryKey = makeRecoveryKey(), rec = recoveryKey.replace(/-/g, "");
     const payload = {
-      publicKeyJwk,
-      encPrivateKey: await wrapWithPass(masterPassword, privRaw, KDF_ITERS),
-      encPersonalKey: await wrapWithPass(masterPassword, persRaw, KDF_ITERS),
-      recoveryEncPrivateKey: await wrapWithPass(normRec, privRaw, KDF_ITERS),
-      recoveryEncPersonalKey: await wrapWithPass(normRec, persRaw, KDF_ITERS),
-      kdfIterations: KDF_ITERS,
+      encPrivateKey: await wrapWithPass(master, privRaw), encPersonalKey: await wrapWithPass(master, persRaw),
+      recoveryEncPrivateKey: await wrapWithPass(rec, privRaw), recoveryEncPersonalKey: await wrapWithPass(rec, persRaw), kdfIterations: KDF_ITERS,
     };
-    return { payload, recoveryKey, privateKey: kp.privateKey, personalKey, publicKeyJwk };
+    return { payload, recoveryKey, privateKey: await importPrivateKey(privRaw), personalKey: await importAesKey(persRaw) };
   }
 
-  async function unlockWithPassword(status, masterPassword) {
-    const iters = Number(status.kdfIterations) || KDF_ITERS;
-    const privRaw = await unwrapWithPass(masterPassword, status.encPrivateKey, iters);
-    const persRaw = await unwrapWithPass(masterPassword, status.encPersonalKey, iters);
-    return {
-      privateKey: await importPrivateKey(privRaw),
-      personalKey: await importAesKey(persRaw),
-      publicKeyJwk: status.publicKeyJwk,
-    };
+  // The raw keys, with the master password or the Recovery Key (only its letters and digits). Rejects when it is the wrong one.
+  async function rawKeys(status, secret, isRecovery) {
+    const [priv, pers] = isRecovery ? [status.recoveryEncPrivateKey, status.recoveryEncPersonalKey] : [status.encPrivateKey, status.encPersonalKey];
+    return Promise.all([unwrapWithPass(secret, priv, status.kdfIterations), unwrapWithPass(secret, pers, status.kdfIterations)]);
   }
 
-  async function recoverWithKey(status, recoveryKeyInput, newMasterPassword) {
-    const normRec = String(recoveryKeyInput || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const iters = Number(status.kdfIterations) || KDF_ITERS;
-    const privRaw = await unwrapWithPass(normRec, status.recoveryEncPrivateKey, iters);
-    const persRaw = await unwrapWithPass(normRec, status.recoveryEncPersonalKey, iters);
-    const newRecoveryKey = makeRecoveryKey();
-    const newNormRec = newRecoveryKey.replace(/-/g, "");
-    const payload = {
-      encPrivateKey: await wrapWithPass(newMasterPassword, privRaw, KDF_ITERS),
-      encPersonalKey: await wrapWithPass(newMasterPassword, persRaw, KDF_ITERS),
-      recoveryEncPrivateKey: await wrapWithPass(newNormRec, privRaw, KDF_ITERS),
-      recoveryEncPersonalKey: await wrapWithPass(newNormRec, persRaw, KDF_ITERS),
-      kdfIterations: KDF_ITERS,
-    };
-    return {
-      payload,
-      newRecoveryKey,
-      privateKey: await importPrivateKey(privRaw),
-      personalKey: await importAesKey(persRaw),
-      publicKeyJwk: status.publicKeyJwk,
-    };
+  async function makeVault(master) {
+    const kp = await crypto.subtle.generateKey({ name: "RSA-OAEP", modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"]);
+    const made = await seal(master, new Uint8Array(await crypto.subtle.exportKey("pkcs8", kp.privateKey)), randBytes(32));
+    made.payload.publicKeyJwk = await crypto.subtle.exportKey("jwk", kp.publicKey);
+    return made;
   }
+
+  async function openVault(status, master) {
+    const [priv, pers] = await rawKeys(status, master, false);
+    return { privateKey: await importPrivateKey(priv), personalKey: await importAesKey(pers) };
+  }
+
+  const changeMaster = async (status, secret, isRecovery, master) => seal(master, ...(await rawKeys(status, secret, isRecovery)));
 
   async function wrapFolderKeyFor(folderKey, publicKeyJwk) {
     const pub = await crypto.subtle.importKey("jwk", publicKeyJwk, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
@@ -211,7 +181,7 @@
   }
 
   window.Z9PasswordsCrypto = {
-    KDF_ITERS, isSecure, generateMasterSetup, unlockWithPassword, recoverWithKey,
+    isSecure, makeVault, openVault, changeMaster,
     generateFolderKey, wrapFolderKeyFor, unwrapFolderKey,
     encryptItem, decryptItem, encryptOneTimeShare, decryptOneTimeShare, generateScriptKey, wrapFolderKeyWithScriptKey, generatePassword,
   };

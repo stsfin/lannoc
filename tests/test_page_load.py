@@ -20,7 +20,7 @@ class PageLoadTests(unittest.TestCase):
         self.assertEqual(sorted(tags), sorted(set(tags)))
         page = pl.start_files() + sorted(set(sum(pl.late_files().values(), [])))
         self.assertEqual(sorted(page), sorted(set(page)))
-        others = "".join(p.read_text(encoding="utf-8") for p in [pl.ROOT / "mobile.html", pl.ROOT / "setup.html", *(pl.ROOT / "modules").glob("*/*.py")])
+        others = "".join(p.read_text(encoding="utf-8") for p in [pl.ROOT / "mobile.html", pl.ROOT / "setup.html", pl.ROOT / "secret-share.html", *(pl.ROOT / "modules").glob("*/*.py")])
         scripts = [p.relative_to(pl.ROOT).as_posix() for p in (pl.ROOT / "modules").glob("*/z9-*.js")]
         self.assertGreater(len(scripts), 400)
         self.assertEqual([s for s in scripts if s not in page and s not in others], [], "no page loads these scripts")

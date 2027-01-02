@@ -2,12 +2,12 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1203
+- **Total `/api/...` routes**: 1209
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
 - **Confirmation**: needs a fresh confirmation too, sent as `X-Z9-StepUp-Token` (from `POST /api/v56/rmm-agent/step-up`).
-- **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for `audit`, `devices`, `dns_zones`, `flows`, `integrations`, `iot`, `map`, `ops_radars`, `patching`, `portal`, `psa_billing`, `rack_ipam`, `remote_desktop`, `rmm`, `services_view`, `stats`.
+- **Switch**: the module switch the route belongs to. Turned off, a module disappears from the page. Its routes only stop answering for `audit`, `devices`, `dns_zones`, `flows`, `integrations`, `iot`, `map`, `ops_radars`, `passwords`, `patching`, `portal`, `psa_billing`, `rack_ipam`, `remote_desktop`, `rmm`, `services_view`, `stats`.
 - **Regenerate**: run `py -3 scripts/generate_api_reference.py` after adding or changing routes.
 
 ## `aruba_central_client` (2)
@@ -1542,37 +1542,43 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v43/push/config` | `always` | `read` | Sign-in | Inbox |
 | `POST` | `/api/v43/push/test` | `always` | `settings` | Administrator | A test alert in the open pages of who asks, and of nobody else. |
 
-## `z9_passwords` (27)
+## `z9_passwords` (33)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `GET` | `/api/passwords/audit` | `always` | `read` | Sign-in; administrator for all or part of it | Audit |
-| `GET` | `/api/passwords/certs` | `always` | `read` | Sign-in | Certs |
-| `GET` | `/api/passwords/directory` | `always` | `read` | Sign-in | Directory |
-| `GET` | `/api/passwords/folders` | `always` | `read` | Sign-in | Folders |
-| `GET` | `/api/passwords/items` | `always` | `read` | Sign-in | Items |
-| `GET` | `/api/passwords/items/history` | `always` | `read` | Sign-in | Item history |
-| `GET` | `/api/passwords/script/items` | `always` | `read` | No sign-in | Script items |
-| `GET` | `/api/passwords/share/meta` | `always` | `read` | No sign-in | Share meta |
-| `GET` | `/api/passwords/shares` | `always` | `read` | Sign-in; administrator for all or part of it | Shares list |
-| `GET` | `/api/passwords/status` | `always` | `read` | Sign-in | Status |
-| `GET` | `/api/passwords/tokens` | `always` | `read` | Sign-in; administrator for all or part of it | Tokens list |
-| `POST` | `/api/passwords/certs/access` | `always` | `settings` | Sign-in | Cert access |
-| `POST` | `/api/passwords/certs/delete` | `always` | `settings` | Sign-in | Cert delete |
-| `POST` | `/api/passwords/certs/save` | `always` | `settings` | Sign-in | Cert save |
-| `POST` | `/api/passwords/folders/delete` | `always` | `settings` | Sign-in | Folder delete |
-| `POST` | `/api/passwords/folders/grants` | `always` | `settings` | Sign-in | Folder grants |
-| `POST` | `/api/passwords/folders/save` | `always` | `settings` | Sign-in | Folder save |
-| `POST` | `/api/passwords/items/access` | `always` | `settings` | Sign-in | Item access |
-| `POST` | `/api/passwords/items/delete` | `always` | `settings` | Sign-in | Item delete |
-| `POST` | `/api/passwords/items/save` | `always` | `settings` | Sign-in | Item save |
-| `POST` | `/api/passwords/recover` | `always` | `settings` | Sign-in | Recover |
-| `POST` | `/api/passwords/setup` | `always` | `settings` | Sign-in | Setup |
-| `POST` | `/api/passwords/share/claim` | `always` | `settings` | No sign-in, or a token of its own | Share claim |
-| `POST` | `/api/passwords/shares/create` | `always` | `settings` | Sign-in | Share create |
-| `POST` | `/api/passwords/shares/revoke` | `always` | `settings` | Administrator | Share revoke |
-| `POST` | `/api/passwords/tokens/create` | `always` | `settings` | Sign-in | Token create |
-| `POST` | `/api/passwords/tokens/revoke` | `always` | `settings` | Administrator | Token revoke |
+| `GET` | `/api/passwords/audit` | `passwords` | `read` | Sign-in | Audit |
+| `GET` | `/api/passwords/certs` | `passwords` | `read` | Sign-in | Certs |
+| `GET` | `/api/passwords/creators` | `passwords` | `read` | Sign-in | Creators |
+| `GET` | `/api/passwords/directory` | `passwords` | `read` | Sign-in | Directory |
+| `GET` | `/api/passwords/folders` | `passwords` | `read` | Sign-in | Folders |
+| `GET` | `/api/passwords/folders/contents` | `passwords` | `read` | Sign-in | Folder contents |
+| `GET` | `/api/passwords/items` | `passwords` | `read` | Sign-in | Items |
+| `GET` | `/api/passwords/items/history` | `passwords` | `read` | Sign-in | Item history |
+| `GET` | `/api/passwords/script/items` | `passwords` | `read` | No sign-in | Script items |
+| `GET` | `/api/passwords/share/meta` | `passwords` | `read` | No sign-in | Link look |
+| `GET` | `/api/passwords/shares` | `passwords` | `read` | Sign-in | Links |
+| `GET` | `/api/passwords/status` | `passwords` | `read` | Sign-in | Status |
+| `GET` | `/api/passwords/tokens` | `passwords` | `read` | Sign-in | Tokens |
+| `POST` | `/api/passwords/certs/access` | `passwords` | `settings` | Sign-in | Cert access |
+| `POST` | `/api/passwords/certs/delete` | `passwords` | `settings` | Sign-in | Cert delete |
+| `POST` | `/api/passwords/certs/save` | `passwords` | `settings` | Sign-in | Cert save |
+| `POST` | `/api/passwords/creators` | `passwords` | `settings` | Sign-in | Creators save |
+| `POST` | `/api/passwords/folders/access` | `passwords` | `settings` | Sign-in | Folder access |
+| `POST` | `/api/passwords/folders/delete` | `passwords` | `settings` | Sign-in | Folder delete |
+| `POST` | `/api/passwords/folders/keys` | `passwords` | `settings` | Sign-in | Folder keys |
+| `POST` | `/api/passwords/folders/save` | `passwords` | `settings` | Sign-in | Folder save |
+| `POST` | `/api/passwords/items/access` | `passwords` | `settings` | Sign-in | Item access |
+| `POST` | `/api/passwords/items/delete` | `passwords` | `settings` | Sign-in | Item delete |
+| `POST` | `/api/passwords/items/import` | `passwords` | `settings` | Sign-in | Item import |
+| `POST` | `/api/passwords/items/save` | `passwords` | `settings` | Sign-in | Item save |
+| `POST` | `/api/passwords/master` | `passwords` | `settings` | Sign-in | New master |
+| `POST` | `/api/passwords/reset` | `passwords` | `settings` | Sign-in | Reset |
+| `POST` | `/api/passwords/setup` | `passwords` | `settings` | Sign-in | Setup |
+| `POST` | `/api/passwords/share/claim` | `passwords` | `settings` | No sign-in, or a token of its own | Link open |
+| `POST` | `/api/passwords/shares/create` | `passwords` | `settings` | Sign-in | Link create |
+| `POST` | `/api/passwords/shares/revoke` | `passwords` | `settings` | Sign-in | Link revoke |
+| `POST` | `/api/passwords/tokens/create` | `passwords` | `settings` | Sign-in | Token create |
+| `POST` | `/api/passwords/tokens/revoke` | `passwords` | `settings` | Sign-in | Token revoke |
 
 ## `z9_patch_approval` (6)
 

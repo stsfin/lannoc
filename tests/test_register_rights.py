@@ -123,6 +123,14 @@ class RegisterRightsTests(FleetCase):
         self.assertEqual((st, raw), (200, b"window.TOPOLOGY_DATA = null;\n"))
         self.assertEqual(self.ask(tok, "GET", "/api/v90/account")[1]["username"], "syn-only")
 
+    def test_two_such_groups_open_nothing_else(self) -> None:
+        for name, perms in (("syn-finance", ("itam:write", "passwords:use")), ("syn-all", ("cmdb:read", "itam:read", "passwords:use")), ("syn-pw", ("passwords:use",))):
+            tok = self.person(name, *perms)
+            self.assertTrue(self.rights(tok)[2], name)
+            for path in ("/api/topology", "/topology.json", "/api/helpdesk/tickets", "/api/rmm/agents", "/metrics"):
+                self.assertEqual(self.ask(tok, "GET", path)[0], 403, (name, path))
+            self.assertEqual(self.ask(tok, "GET", "/api/passwords/status")[0], 200, name)
+
     def test_more_rights_open_the_rest(self) -> None:
         self.assertEqual(self.rights(self.person("syn-map", "map:read", "itam:read")), ("", "read", False))
         self.person("syn-net", group="Network Engineers")

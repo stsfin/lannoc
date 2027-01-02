@@ -26,11 +26,11 @@
         body.textContent = t("expiryNoExpiries", "Nothing with an expiry date yet. Certificates and domains come from the domain and certificate tracker and from scans, warranties from RMM.");
         return;
       }
-      const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("commonWarranty", "Warranty"), license: t("itamLicense", "License") };
+      const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("commonWarranty", "Warranty"), license: t("itamLicense", "License"), password: t("pwFieldRotateAt", "Rotation due") };
       const days = new Intl.NumberFormat(window.Z9I18n?.getLang?.() || "en", { style: "unit", unit: "day", unitDisplay: "narrow" });
       const rows = evs.map((e) => {
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");
-        return `<tr><td>${esc(kinds[e.kind] || e.kind)}: ${esc(e.target)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${esc(days.format(e.daysRemaining))}</span></td><td>${esc(e.detail)}</td></tr>`;
+        return `<tr><td>${esc(kinds[e.kind] || e.kind)}: ${esc(e.target || t("pwMine", "My passwords"))}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${esc(days.format(e.daysRemaining))}</span></td><td>${esc(e.detail)}</td></tr>`;
       }).join("");
       body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("expiryColItem", "Item"))}</th><th>${esc(t("ispUptimeColDate", "Date"))}</th><th>${esc(t("expiryColRemaining", "Remaining"))}</th><th>${esc(t("expiryColDetails", "Details"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
