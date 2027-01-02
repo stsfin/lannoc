@@ -5,6 +5,7 @@ import csv
 import io
 from typing import Any
 
+from z9_backup import map_version
 from z9_common import csv_cell, number_between, to_float
 from z9_currency import get_server_currency_info
 
@@ -35,7 +36,9 @@ def update_node_asset(topology: dict[str, Any], body: dict[str, Any]) -> dict[st
     node = next((n for n in (topology or {}).get("nodes") or [] if str(n.get("id")) == nid), None)
     if not node:
         raise ValueError("Device not found in topology")
+    kept = node.get("asset") if isinstance(node.get("asset"), dict) else {}
     node["asset"] = {
+        **kept,  # such as its ID in the CMDB
         "serial": str(body.get("serial") or "").strip()[:64],
         "purchaseDate": str(body.get("purchaseDate") or "").strip()[:20],
         "warrantyEnd": str(body.get("warrantyEnd") or "").strip()[:20],
@@ -70,6 +73,7 @@ def _route_assets_save(req: Any) -> None:
         with req.service("scan_lock"):  # a scan saving its older copy of the map would undo it
             topo = req.topology()
             res = update_node_asset(topo, body)
+            topo.setdefault("meta", {})["version"] = map_version(topo) + 1  # else a browser with the older map saves that over it
             req.service("save_topology")(topo)
         req.send(200, res)
     except Exception as exc:
