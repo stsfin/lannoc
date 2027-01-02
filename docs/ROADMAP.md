@@ -27,17 +27,43 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 - **Blocks for the CMDB in flows** *(2027)*: *exists*: flows can open tickets, and the CMDB has an API ([manual](manual/cmdb.md#permissions)). *To do*: blocks that create and update items: owner, stage, specifications, configuration and dependencies. And one that looks an item up, so that later blocks can use its details, for example to open a ticket for its owner.
 
 ### core
-- **Live sync to the standby server** *(2027)*: *exists*: the main server sends an encrypted copy of the map, the endpoints, the tickets, the golden templates and the accounts every 15 minutes, or when somebody presses the button ([manual](manual/backups-and-standby-ha.md)). What changed since the last copy is lost if the main server fails. *To do*:
+- **What belongs in the database instead of files** *(2027)*: *exists*: the accounts are in a database, in Business Mode the map too, and everything in the CMDB: in an external database, or in the SQLite database that comes with Z9. The rest is in files in the data folder. *To do*: go through those files and decide for each whether it moves:
+  - Probably: racks, the cable book, the history of devices, endpoints, tickets, customers, the knowledge base, incidents, flows and settings. They belong together, several people change them, or they grow.
+  - Probably not: pictures and attached files, keys, certificates, logs, and what Z9 needs before it can reach a database.
+  - One step at a time. Z9 takes over the files at the start, and backups keep working.
+  - This makes the change from SQLite to PostgreSQL, MySQL / MariaDB or SQL Server a real move of everything. It has to come before the live sync and a cluster of several servers.
+- **Live sync to the standby server** *(2027)*: a second database with the same data, which is always up to date. *Exists*: the main server sends an encrypted copy of the map, the endpoints, the tickets, the CMDB, the golden templates and the accounts every 15 minutes, or when somebody presses the button ([manual](manual/backups-and-standby-ha.md)). What changed since the last copy is lost if the main server fails. *To do*:
+  - First, the data has to be in the database instead of files (see above). Then the database can do much of the work: PostgreSQL, MySQL / MariaDB and SQL Server can keep a second copy themselves. For the built-in SQLite, Z9 sends the changes.
   - Send each change within seconds, and only what changed. If the standby server was away, it catches up by itself, and the full copy on a schedule stays as a check.
-  - Also send what is missing today: racks, the cable book, the CMDB, the knowledge base with its files, files of tickets, incidents and the settings. Passwords and keys in them have to be readable on the standby server.
+  - Also send what is missing today: racks, the cable book, the knowledge base with its files, files of tickets, incidents and the settings. Passwords and keys in them have to be readable on the standby server.
   - Show on both servers how far behind the copy is, and alert when it stops.
   - Make clear which server is in charge. Only that one scans, sends alerts and e-mails and runs flows, so that nothing happens twice.
   - The way back: when the main server returns, it first gets what changed on the standby server, and doesn't overwrite it with its older data.
   - Try it with two real servers. So far the copy has been tested with synthetic data only.
+- **Password manager** *(2027)*: *exists*: Z9 keeps the passwords it needs itself, and the local administrator passwords of Windows computers ([LAPS](manual/laps.md)). *To do*: a place for everybody's passwords, for one person, a team or a customer, with a browser extension and in the Android companion app.
+  - Encrypt in the browser, the extension or the app, so that the Z9 server and its backups only ever hold encrypted data. Decide this first, also what happens when somebody forgets the master password or leaves the company.
+  - Personal and shared folders, for accounts and groups, with the right to read, change or pass on. A history, and a log of who opened what.
+  - Browser extension: fills in passwords only on the address that they belong to, saves new ones and makes strong ones.
+  - Companion app: fills in passwords in other apps and websites through Android's autofill, and opens with a fingerprint.
+  - Import from other password managers, and links to items of the CMDB, endpoints and customers.
+  - Send a password once: a link that works one time, or until a date, for somebody without an account. Encrypted in the browser, with the key only in the link.
+  - For scripts: read a password with a command or an [API token](manual/api-tokens.md) that may open only chosen folders.
+  - Examples to learn from. Check how each one does it, and name the licence if code is taken over:
+    - [Psono](https://github.com/psono/psono-server) (Apache 2.0): the server, sharing with people and groups, and the browser extension.
+    - [Passwordcockpit](https://github.com/passwordcockpit/passwordcockpit) (BSD 3-Clause): rights for each folder, sign-in over LDAP and a log. It encrypts on the server, and only with an extra PIN in the browser too. Z9 should always do it in the browser.
+    - [Yopass](https://github.com/jhaals/yopass) (Apache 2.0): links that work once. The server never sees the key.
+    - [AIPOS](https://github.com/gininaba/AIPOSPasswordManager) (Apache 2.0) and [KeyPass](https://github.com/yogeshPaliyal/KeyPass) (MIT): the phone. Both work without the internet and have autofill. AIPOS keeps its keys in the Android Keystore and knows passkeys, KeyPass imports from Chrome, KeePass and Bitwarden.
+    - [pass-cli](https://github.com/reyamira/pass-cli) (Apache 2.0): the command line, use in scripts, and a log that shows when somebody has changed it.
+  - Somebody from outside should check the encryption before people are told to trust it.
+- **Encryption that quantum computers can't break** *(2027)*: a large quantum computer could one day break today's key exchange and signatures, and data that is recorded now could be read then. *To do*: first a list of every place where Z9 encrypts, signs or exchanges keys, then the change, one place at a time:
+  - Key exchange first, because recorded traffic can be read later: HTTPS of the web page, the connection of the agents, Remote Desktop over WebRTC, SSH to devices, and sign-in to other servers. With TLS 1.3 this is the mix X25519MLKEM768, which current browsers already offer. It depends on the OpenSSL version that Z9 runs with. The agent needs another crypto library, as the one it has (*ring*) does not know it.
+  - Then signatures: updates and commands for the agents (Ed25519), the private CA, certificates and passkeys (P-256). The new kind is ML-DSA, next to the old one until every agent, browser and device knows it.
+  - Backups, the standby copy and stored passwords use only symmetric encryption and hashes. Those are considered safe if the keys are long enough, so there it is enough to check the lengths.
+  - Browser alerts, VPNs, Wi-Fi and older switches and routers use what the other side prescribes. Show where the old methods are still in use.
+  - Never replace, only add: old and new together, so a mistake in the new method doesn't make a connection weaker than today.
 
 ### rmm
 - **Tickets and articles on the page of an endpoint** *(2027)*: *exists*: the tickets of an endpoint are on its page in the CMDB. *To do*: show them, and the articles linked to it, on its page in RMM. Below them similar tickets and articles, by the alert, the model or the program, to help find a fix that is already known.
-- **System icons in the endpoint list** *(2027)*: *exists*: the page of an endpoint shows the logo of its system, and TrueNAS hosts have theirs in a badge in the list. *To do*: every row of the list gets an icon in front of the name: Windows, Linux, macOS, TrueNAS or network probe. All have the same width, so that the names stay in line.
 
 ## Deferred
 
