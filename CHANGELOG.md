@@ -18,6 +18,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **CMDB on the Standby Server**: the copy for the standby server now has what you write in the CMDB too.
 - **Device Icons in the Endpoint List**: each row shows an icon for the type of device, such as server, virtual machine, laptop or network probe. The icon and the status dot can be turned off under *Columns*. See [the manual](docs/manual/managing-endpoints.md).
 - **Label Printers**: the Z9 server now prints on a DYMO LabelWriter by itself: on a Wireless, 550 Turbo or 5XL over the network, and on a 550 or 450 by USB at a Linux server. So labels can be printed from any browser, also on a phone. Not tried with a real printer yet. See [the manual](docs/manual/label-printers.md).
+- **Guest Vouchers**: make a code for one guest on your UniFi console and print it as a small label, with the network, the code and how long it is valid. The front desk needs no sign-in of the console. Tested only with a synthetic console so far. See [the manual](docs/manual/guest-wifi.md#guest-vouchers).
 - **More in the Device History**: it now also shows changes of the name, serial number and ID.
 
 ### Fixed

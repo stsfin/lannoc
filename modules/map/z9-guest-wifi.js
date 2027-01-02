@@ -318,5 +318,9 @@
     }, () => t("guestRotateAsk", "Change the guest Wi-Fi password now? Guests who are connected have to join again with the new one."));
   }
 
-  window.Z9ToolsTab.addPage({ id: "guestwifi", order: 30, label: () => `📶 ${t("guestWifiToolsGuestTab", "Daily Guest Wi-Fi & QR")}`, draw: (box) => draw(box) });
+  window.Z9ToolsTab.addPage({ id: "guestwifi", order: 30, label: () => `📶 ${t("guestWifiToolsGuestTab", "Daily Guest Wi-Fi & QR")}`, draw: (box) => {
+    if (!box.firstElementChild) box.innerHTML = `<div></div><div data-vouchers style="margin-top:14px"></div>`;
+    window.Z9GuestVouchers.mount(box.lastElementChild);
+    return draw(box.firstElementChild);
+  } });
 })();

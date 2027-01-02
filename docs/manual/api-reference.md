@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1159
+- **Total `/api/...` routes**: 1162
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1001,6 +1001,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/noc/guest-tokens` | `always` | `read` | Sign-in | Tokens list |
 | `GET` | `/api/noc/guest/check` | `always` | `read` | No sign-in | Guest check |
 | `POST` | `/api/noc/guest-tokens` | `always` | `settings` | Administrator | Tokens post |
+
+## `z9_guest_vouchers` (3)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/guest-vouchers` | `always` | `read` | Sign-in | Without ?console= only the consoles; with it its networks and the vouchers that can still be used, newest first. |
+| `POST` | `/api/guest-vouchers/delete` | `always` | `settings` | Sign-in | Delete |
+| `POST` | `/api/guest-vouchers/make` | `always` | `settings` | Sign-in | Make |
 
 ## `z9_guest_wifi` (7)
 

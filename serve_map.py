@@ -521,6 +521,7 @@ import z9_port_matrix as _port_matrix  # noqa: E402
 import z9_cmdb_page as _cmdb_page  # noqa: E402
 import z9_cmdb_edit as _cmdb_edit  # noqa: E402
 import z9_label_printer as _label_printer  # noqa: E402
+import z9_guest_vouchers as _guest_vouchers  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import z9_prusa as _prusa_mod  # noqa: E402
 import z9_backup_audit as _backup_audit_mod  # noqa: E402
@@ -896,7 +897,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _change_feed,
     _neighbour_links,
     _routing_tunnels,
-    _port_matrix, _label_printer, _cmdb_page, _cmdb_edit, _z9_incident_links_mod,
+    _port_matrix, _label_printer, _guest_vouchers, _cmdb_page, _cmdb_edit, _z9_incident_links_mod,
     _router_fw,
     z9_secret_refs,
     z9_client_networks,
@@ -1345,8 +1346,8 @@ _last_ha_status: dict[str, Any] = {
 DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/power-cycle", "/api/v37/quick-action"})
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
-# Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
-TICKET_POST_PATHS = frozenset({"/api/label-printers/print", "/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags", "/api/v57/tickets/items", "/api/v57/tickets/checklist-template", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-wiki", "/api/v57/tickets/ai-draft", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
+# Tickets, labels and guest vouchers: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
+TICKET_POST_PATHS = frozenset({"/api/label-printers/print", "/api/guest-vouchers/make", "/api/guest-vouchers/delete", "/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags", "/api/v57/tickets/items", "/api/v57/tickets/checklist-template", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-wiki", "/api/v57/tickets/ai-draft", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
 # RMM routes for whoever may change the settings of the server, whatever the RMM role says.
 RMM_SETTINGS_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",

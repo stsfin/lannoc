@@ -1,5 +1,5 @@
 """Z9 Control Center: reads a UniFi console (clients, access points, internet line, neighbours, nearby Wi-Fi). Changes the password of a
-Wi-Fi network for the guest Wi-Fi card, blocks clients for the quarantine, and sets the ports of a switch (z9_switch_control.py).
+Wi-Fi network for the guest Wi-Fi card, makes guest vouchers (z9_guest_vouchers.py), blocks clients for the quarantine, and sets the ports of a switch (z9_switch_control.py).
 
 Two ways to sign in: a local admin with a password, or an API key of the console. A key is saved as the password, with
 API_KEY_USER as the user name; the page shows that as an empty user name.
@@ -118,6 +118,20 @@ class UnifiConsole:
     def power_cycle_port(self, mac: str, port: int) -> None:
         self._ask("cmd/devmgr", {"cmd": "power-cycle", "mac": mac.lower(), "port_idx": port}, method="POST")
 
+    # Guest vouchers, as in the UniFi API client of Art of WiFi (https://github.com/Art-of-WiFi/UniFi-API-client, MIT)
+
+    def vouchers(self, created: int | None = None) -> list[dict[str, Any]]:
+        """All vouchers of the site, or those made in one second."""
+        return self._ask("stat/voucher", {} if created is None else {"create_time": created}, method="POST")
+
+    def create_voucher(self, minutes: int, devices: int, note: str) -> int:
+        """Makes one voucher, valid for so many minutes from its first use. devices: how many may use it, 0 for any number. Gives its create_time."""
+        made = self._ask("cmd/hotspot", {"cmd": "create-voucher", "expire": minutes, "n": 1, "quota": devices, **({"note": note} if note else {})}, method="POST")
+        return int(to_float(next(iter(made), {}).get("create_time")) or 0)
+
+    def delete_voucher(self, voucher_id: str) -> None:
+        self._ask("cmd/hotspot", {"cmd": "delete-voucher", "_id": voucher_id}, method="POST")
+
     def set_wlan_password(self, wlan_id: str, password: str) -> None:
         self._ask(f"rest/wlanconf/{wlan_id}", {"x_passphrase": password})
 
@@ -201,6 +215,11 @@ def read_console(console: UnifiConsole) -> dict[str, Any]:
     return out
 
 
+def console_of(row: dict[str, Any]) -> UnifiConsole:
+    """Signs in to a console of the Network devices card."""
+    return UnifiConsole(row["host"], row["port"], row["https"], row["verifySsl"], row["user"] or "admin", row["password"], site=row.get("site") or "default")
+
+
 def _saved_consoles(settings: dict[str, Any]) -> list[tuple[dict[str, Any], UnifiConsole | None]]:
     """The active UniFi devices of the Network devices card; None where the sign-in failed."""
     from z9_network_devices import devices  # it imports this module's reader through z9_alt_router
@@ -208,7 +227,7 @@ def _saved_consoles(settings: dict[str, Any]) -> list[tuple[dict[str, Any], Unif
     for row in devices(settings or {}):
         if row["type"] == "unifi" and row["enabled"]:
             try:
-                out.append((row, UnifiConsole(row["host"], row["port"], row["https"], row["verifySsl"], row["user"] or "admin", row["password"], site=row.get("site") or "default")))
+                out.append((row, console_of(row)))
             except Exception:
                 out.append((row, None))
     return out

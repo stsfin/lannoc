@@ -7,7 +7,7 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 ## Planned
 
 ### map
-- **Guest Wi-Fi vouchers on a label printer** *(2027)*: *exists*: one guest password for everybody, with a poster and a QR code ([manual](manual/guest-wifi.md)). *To do*: a voucher for each guest, with a time limit, made by a UniFi controller with a guest portal, and printed as a small label: network, code and how long it is valid. One click in Z9 makes and prints it, so the front desk needs no access to the controller. A real button next to the printer could come later. The idea is from a [Raspberry Pi with a button and a LabelWriter 450](https://community.ui.com/questions/RPI-Dashbutton-Turn-RaspberryPI-with-Dymo-LabelWriter-into-a-Vouchermachine/64f32ca7-2f1c-4362-a3cd-0b811ea142cb). Its code has no licence and is ten years old, so only the idea is of use.
+- **A button for guest vouchers** *(maybe)*: a real button next to the label printer that makes and prints a [guest voucher](manual/guest-wifi.md#guest-vouchers), without a computer.
 - **IT asset management (ITAM)** *(2027)*: *exists*: a page for each item in the CMDB with its owner and lifecycle stage ([manual](manual/cmdb.md)), serial number, price, purchase date and end of warranty for devices on the map, with a replacement forecast and a CSV export ([manual](manual/asset-register.md)), warranty dates of computers from their maker ([manual](manual/hardware-warranty.md)), and the list of installed programs on each endpoint. *To do*:
   - Who has it: a person, or a customer and site, with the dates it was handed out and returned, and a history.
   - A heading of its own in the sidebar, below the CMDB.

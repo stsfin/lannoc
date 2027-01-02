@@ -44,6 +44,9 @@ api /api/docker-containers
 api /api/domains-certs
 api /api/domains-certs/check
 api /api/external-lookups
+api /api/guest-vouchers${id
+api /api/guest-vouchers/delete
+api /api/guest-vouchers/make
 api /api/history
 api /api/homey/clear-nodes
 api /api/homey/sync
@@ -4176,6 +4179,7 @@ setting z9_dymo_v1
 setting z9_ent_map_filter_v1
 setting z9_gdrive_oauth
 setting z9_grid_cols_v1
+setting z9_guest_vouchers
 setting z9_hidden_cards_v1
 setting z9_hide_sample_sdk_stats_v1
 setting z9_hud_collapsed_v1
@@ -4304,6 +4308,7 @@ window Z9FlowBlocks
 window Z9FlowBuilder
 window Z9FlowWebhooks
 window Z9Flyby
+window Z9GuestVouchers
 window Z9HA
 window Z9HealthAdvisor
 window Z9Help

@@ -10,7 +10,7 @@
   function linesOf(g, text, width) {
     const lines = [];
     let line = "";
-    for (const word of String(text).split(/\s+/).filter(Boolean)) {
+    for (const word of String(text).split(/[^\S\u00a0]+/).filter(Boolean)) { // a no-break space keeps two words together
       if (line && g.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
       if (line) lines.push(line);
       line = "";
@@ -23,10 +23,13 @@
   }
 
   // The largest letters with which title and text fit; what does not fit with the smallest ones is cut off.
+  // A word of the title, such as a code, is broken only when it would need less than half of the largest letters.
   function fitText(g, { title, sub }, w, h) {
-    for (let px = Math.min(h * 0.34, w * 0.2); ; px *= 0.93) {
+    const most = Math.min(h * 0.34, w * 0.2), words = String(title).split(/\s+/);
+    for (let px = most; ; px *= 0.93) {
       const small = Math.max(px * 0.62, 20), last = px < 24;
       g.font = `800 ${px}px system-ui, sans-serif`;
+      if (!last && px > most / 2 && words.some((word) => g.measureText(word).width > w)) continue;
       let head = linesOf(g, title, w);
       g.font = `500 ${small}px system-ui, sans-serif`;
       let rest = linesOf(g, sub, w);

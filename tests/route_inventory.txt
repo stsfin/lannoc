@@ -20,6 +20,7 @@ GET /api/docs
 GET /api/domains-certs
 GET /api/export-bundle
 GET /api/external-lookups
+GET /api/guest-vouchers
 GET /api/ha/status
 GET /api/history
 GET /api/hue/status
@@ -483,6 +484,8 @@ POST /api/docker-containers
 POST /api/domains-certs
 POST /api/domains-certs/check
 POST /api/external-lookups
+POST /api/guest-vouchers/delete
+POST /api/guest-vouchers/make
 POST /api/ha/clear-nodes
 POST /api/ha/mdns-discover
 POST /api/ha/publish-sensors
