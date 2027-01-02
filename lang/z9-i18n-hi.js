@@ -7216,6 +7216,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"अभी अपडेट करें\" यहाँ तब दिखता है जब Windows एजेंट भी इस कंप्यूटर पर चल रहा हो और उसे कमांड चलाने की अनुमति हो।",
   "bizOnlyHere": "दूसरे कंप्यूटर इस Z9 को नहीं खोल सकते और उन पर लगे एजेंट कनेक्ट नहीं हो सकते: यह केवल इसी कंप्यूटर पर जवाब देता है। इसे बदलने के लिए GitHub से Z9-Setup चलाएँ और “Server for the whole network” चुनें।",
   "bizUseServer": "टीम या कंपनी के लिए हम GitHub से सर्वर इंस्टॉलर, जो सेवा के रूप में चल सकता है, या Docker संस्करण की पुरज़ोर सलाह देते हैं।",
+  "bizUserRegisterHint": "cmdb और itam: CMDB और ITAM के पेज कौन देख (read) या बदल (write) सकता है। settings:write वाले समूहों के अलावा कोई और ये पेज नहीं देखता। जिनके पास केवल ये अनुमतियाँ हैं, उन्हें Z9 का और कुछ नहीं दिखता, इसलिए उनके लिए map:read से टिक हटाएँ।",
   "repAlertLicEnd": "लाइसेंस समाप्त हो रहा है",
   "repAlertLicOver": "खरीदे गए से अधिक लाइसेंस उपयोग में हैं",
   "itamPage": "संपत्तियाँ",

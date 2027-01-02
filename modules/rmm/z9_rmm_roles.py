@@ -323,6 +323,11 @@ def _limited_scope(base: list[str] | None, limits: dict[str, Any]) -> CustomerSc
     return CustomerScope([c["id"] for c in rows if not c["sites"]], {c["id"]: {s.casefold() for s in c["sites"]} for c in rows if c["sites"]})
 
 
+def account_scope(limits: dict[str, Any]) -> CustomerScope | None:
+    """The customers that the limits of an account leave, without any role. None: all of them."""
+    return _limited_scope(None, limits)
+
+
 def _role(data_dir: Path, gid: str) -> dict[str, Any] | None:
     """The user group with this id, or the role of an API token or of an account with limits."""
     if gid.startswith(USER_PREFIX):

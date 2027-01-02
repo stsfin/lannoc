@@ -17,6 +17,7 @@
   let account = null; // of who is signed in: GET /api/v90/account
   let tab = "profile";
 
+  const onlyRegisters = () => Boolean(window.Z9PageRights?.().only); // somebody with nothing but the CMDB or ITAM: no alerts, and no map to keep safe
   const isSignedIn = () => Boolean(account) && (account.kind === "user" || !VL.isLocked());
 
   async function loadAccount() {
@@ -33,7 +34,7 @@
   function drawButton() {
     const btn = byId("btn-auth-lock");
     if (!btn) return;
-    const on = isSignedIn(), ro = VL.isReadOnly();
+    const on = isSignedIn(), ro = VL.isReadOnly() && !onlyRegisters();
     const name = on ? People.shownName(account) : t("bizAcctSignInBtn", "Sign In");
     const first = on ? name.trim().split(/\s+/)[0] : name; // the whole name is in the menu
     btn.innerHTML = `${on ? People.face(account, 20) : ico("key", 14)}<span class="user-menu-name">${esc(first)}</span>${on && ro ? ico("eye", 13) : ""}${ico("chevronDown", 12)}`;
@@ -47,13 +48,13 @@
     const settings = byId("tab-settings");
     const items = [];
     const add = (icon, text, run, extra = "") => items.push({ html: `${ico(icon, 15)}<span>${esc(text)}</span>${extra}`, run });
-    if (on) TABS.forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
+    if (on) tabsNow().forEach(([id, icon, text]) => add(icon, text(), () => open(id)));
     else {
       add("key", t("bizAcctSignInBtn", "Sign In"), () => VL.signIn());
       add("palette", t("acctDisplay", "Language & display"), () => open("display"));
     }
     items.push(null);
-    if (on && !VL.isLocked()) add("eye", t("readOnlyModeErr", "Read-only mode"), VL.toggleReadOnly, VL.isReadOnly() ? ico("check", 14) : "");
+    if (on && !VL.isLocked() && !onlyRegisters()) add("eye", t("readOnlyModeErr", "Read-only mode"), VL.toggleReadOnly, VL.isReadOnly() ? ico("check", 14) : "");
     if (settings && getComputedStyle(settings).display !== "none") add("settings", t("userMenuMobSettings", "Settings"), () => settings.click());
     add("help", t("wallboardHelpWbBtn", "Help"), () => window.Z9OpenContextHelp?.());
     if (on) {
@@ -77,7 +78,7 @@
 
   const signOut = () => (account?.kind === "user" ? BM.signOut() : VL.signOut());
 
-  const tabsNow = () => (isSignedIn() ? TABS : TABS.filter(([id]) => id === "display"));
+  const tabsNow = () => TABS.filter(([id]) => (isSignedIn() ? id !== "notify" || !onlyRegisters() : id === "display"));
   const isOpen = () => Boolean(byId("account-window")?.classList.contains("open"));
 
   function showTab(id) {
@@ -141,6 +142,7 @@
   }, true);
   window.addEventListener("z9:langchange", () => { draw(); mountPointer(); if (isOpen()) showTab(tab); });
   window.addEventListener("z9:signed-in", loadAccount);
+  window.addEventListener("z9:page-rights", draw);
   draw();
   loadAccount();
   mountPointer();

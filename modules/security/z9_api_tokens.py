@@ -167,7 +167,7 @@ _AREA_PREFIXES: dict[str, tuple[str, ...]] = {
     ),
     "map": (
         "/api/save-topology", "/api/v24/racks", "/api/v40/assets", "/api/v38/ipam", "/api/v29/annotations", "/api/v43/risers",
-        "/api/v45/cable-book", "/api/cmdb/", "/api/noc/saved-views", "/api/images", "/api/v39/lldp/apply", "/api/v42/inbox",
+        "/api/v45/cable-book", "/api/cmdb/", "/api/itam/", "/api/noc/saved-views", "/api/images", "/api/v39/lldp/apply", "/api/v42/inbox",
     ),
     "power": (
         "/api/wol", "/api/power-action", "/api/v1/devices/", "/api/v24/wol-automation", "/api/v33/power-cycle", "/api/v41/wol/",
@@ -190,6 +190,7 @@ _AREA_PREFIXES: dict[str, tuple[str, ...]] = {
         "/api/v30/ansible", "/api/v41/flows", "/api/v43/flow-webhooks", "/api/v61/green-energy", "/api/v82/flow-blocks/",
         "/api/automation/git-library",
     ),
+    "settings": ("/api/itam/options",),
 }
 _AREA_OF_PREFIX = sorted(((prefix, area) for area, prefixes in _AREA_PREFIXES.items() for prefix in prefixes), key=lambda x: -len(x[0]))
 

@@ -46,8 +46,28 @@ The groups decide it.
 | Network Engineers | change the map, switch devices on and off, run Ansible, read the audit log |
 | Operators | see the map, switch devices on and off, read the audit log |
 | Viewers | see the map |
+| CMDB & ITAM | read and change the [CMDB](cmdb.md) and [ITAM](itam.md), and nothing else |
+| ITAM | read and change ITAM, and nothing else, for example for finance |
 
 You can change these groups and add your own. At least one active account has to stay an administrator.
+
+### Who may use the CMDB and ITAM
+
+Both pages are only for groups that have a permission for them. Network Engineers, Operators and Viewers have none, so a technician sees neither page until you allow it.
+
+| Permission | For |
+|---|---|
+| `cmdb:read` | seeing the CMDB |
+| `cmdb:write` | seeing and changing it |
+| `itam:read` | seeing ITAM, with prices and licenses |
+| `itam:write` | seeing and changing it |
+
+- **In addition to the rest of Z9**: tick the permission in the group of the technicians, or put single people in *ITAM* or *CMDB & ITAM* as a second group.
+- **Nothing but these pages**: put the person only in such a group. For a group of your own, untick `map:read`, which is ticked at first. Z9 then opens the page after the sign-in and shows nothing else, and the server refuses everything else. They keep their own profile, password, PIN, two-factor sign-in and language. They get no alerts and cannot pair a phone.
+- Groups with `settings:write`, such as Administrators, always have all four.
+- If the group also has a role in RMM, its people see what the role allows, too.
+- [Limits of one account](#limits-of-one-account) count here as well.
+- With [single sign-on](business-mode.md#single-sign-on), give the group the same name as the one at the sign-in service.
 
 ## Limits of one account
 
@@ -64,6 +84,7 @@ What an account with customers or sites sees and may do:
 |---|---|---|
 | Endpoints, their scripts, updates and live sessions | Yes | Of these sites |
 | Tickets | Yes | Those that name one of the sites |
+| CMDB and ITAM, if a group allows them | Of this customer | Of these sites |
 | Network probes | Yes | Of these sites |
 | Reports, billing, contracts, runbooks, customer portal, TrueNAS | Of this customer | No |
 | Changing the map, the settings, accounts, Ansible, the audit log | No, they reach every customer | No |
@@ -150,5 +171,6 @@ What else changes:
 - `modules/core/z9_my_account.py`: The user menu: who is signed in, their own name, picture and password, and the names and pictures of everybody for the pages that show who did something
 - `modules/core/z9_account_pin.py`: The PIN of an account: a quick way to open a locked page and to confirm risky actions, never a password for everywhere
 - `modules/core/z9_account_limits.py`: Limits of one account: some customers or sites only, or read-only
+- `modules/core/z9_register_rights.py`: The permissions for the CMDB and ITAM, and accounts that have nothing else
 - `modules/core/z9_totp.py`: Two-factor codes of an app
 - `modules/core/z9_admin_pin_routes.py`: The first setup, the API key, and whether signing in is required

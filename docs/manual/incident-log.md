@@ -19,7 +19,7 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 Below the title of an incident stand:
 
 - **Its devices**, as Z9 saw them go offline. Click one to open its page in the [CMDB](cmdb.md).
-- **Items of the CMDB**: *Attach item* adds what else is concerned, such as a service or an application. The incident then also stands on the page of that item.
+- **Items of the CMDB**: *Attach item* adds what else is concerned, such as a service or an application. The incident then also stands on the page of that item. This needs the [permission](cmdb.md#permissions) `cmdb:read`.
 - **Tickets**: *Link a ticket* adds one that exists. *Create ticket* makes a new one with the title, the cause and the items and devices of the incident, and opens it. Its priority follows the severity: critical, high for a warning, low for information.
 
 The cross beside an item or a ticket removes only the link. The ticket shows the incident too, and a click on it opens the *Audit* page. Resolving an incident doesn't close its tickets, and closing a ticket doesn't resolve the incident.

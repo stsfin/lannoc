@@ -7214,6 +7214,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Aktualizovať teraz“ sa tu zobrazí, keď v tomto počítači pobeží aj agent pre Windows a bude smieť spúšťať príkazy.",
   "bizOnlyHere": "Iné počítače tento Z9 neotvoria a agenti na nich sa nepripoja: odpovedá len na tomto počítači. Ak to chcete zmeniť, spustite Z9-Setup z GitHubu a vyberte “Server for the whole network”.",
   "bizUseServer": "Pre tím alebo firmu dôrazne odporúčame serverovú inštaláciu z GitHubu, ktorá môže bežať ako služba, alebo verziu pre Docker.",
+  "bizUserRegisterHint": "cmdb a itam: kto smie vidieť (read) alebo meniť (write) stránky CMDB a ITAM. Nikto iný tieto stránky nevidí, okrem skupín so settings:write. Ľudia, ktorí majú iba tieto oprávnenia, nevidia zo Z9 nič iné, preto im zrušte začiarknutie map:read.",
   "repAlertLicEnd": "Licencia končí",
   "repAlertLicOver": "Používa sa viac licencií, než bolo kúpených",
   "itamPage": "Majetok",

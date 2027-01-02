@@ -101,9 +101,9 @@ def licenses_for(data_dir: Path, scope: Any) -> list[dict[str, Any]]:
 
 
 def _mine(req: Any) -> Callable[[dict[str, Any]], bool]:
-    from z9_msp_fleet_data import customer_scope
+    from z9_register_rights import customers_of
     from z9_rmm_roles import in_scope
-    scope = customer_scope(req)
+    scope = customers_of(req)
     return lambda x: in_scope(scope, x.get("customerId"), "")
 
 
@@ -116,8 +116,9 @@ def _find(doc: dict[str, Any], lic_id: Any, mine: Callable[[dict[str, Any]], boo
 
 def _route_list(req: Any) -> None:
     from z9_currency import get_server_currency_info
-    from z9_msp_fleet_data import customer_scope, fleet_agents
-    scope, now = customer_scope(req), today()
+    from z9_msp_fleet_data import fleet_agents
+    from z9_register_rights import customers_of
+    scope, now = customers_of(req), today()
     agents, rows = fleet_agents(req.data_dir, scope), []
     for lic in licenses_for(req.data_dir, scope):
         found = found_on(lic, agents)
@@ -192,8 +193,8 @@ def _route_delete(req: Any) -> None:
 
 # HTTP routes (modules/core/z9_router.py)
 ROUTES = [
-    ("GET", "/api/itam/licenses", _route_list, None),
-    ("POST", "/api/itam/licenses/save", _route_save, None),
-    ("POST", "/api/itam/licenses/holder", _route_holder, None),
-    ("POST", "/api/itam/licenses/delete", _route_delete, None),
+    ("GET", "/api/itam/licenses", _route_list, None, "itam:read"),
+    ("POST", "/api/itam/licenses/save", _route_save, None, "itam:write"),
+    ("POST", "/api/itam/licenses/holder", _route_holder, None, "itam:write"),
+    ("POST", "/api/itam/licenses/delete", _route_delete, None, "itam:write"),
 ]

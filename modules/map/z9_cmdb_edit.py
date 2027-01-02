@@ -7,7 +7,7 @@ from z9_cmdb_items import find_item, load_items
 from z9_cmdb_store import delete_item, delete_type, save_details, save_item, save_type, set_need
 from z9_common import KeyedError
 from z9_device_history import add_changes, forget_changes, now_text
-from z9_itam_assets import forget
+from z9_itam_assets import forget, is_equipment
 
 
 def wanted(items: list[dict[str, Any]], ref: Any) -> dict[str, Any]:
@@ -23,14 +23,26 @@ def record(req: Any, item: dict[str, Any], rows: list[dict[str, Any]]) -> None:
         add_changes(req.data_dir, {item.get("nodeId") or item.get("formerNode") or item["key"]: [{"ts": now, "by": who, "from": "", "to": "", **r} for r in rows]})
 
 
+def _no_cmdb() -> KeyedError:
+    return KeyedError("errNoPermission", "Missing permission: cmdb:write", {"permission": "cmdb:write"})
+
+
+def _for_all_customers(req: Any) -> None:
+    from z9_register_rights import customers_of
+    if customers_of(req) is not None and not req.is_admin():
+        raise KeyedError("commonErrScope", "Your role is limited to some customers. It can only change what belongs to them.")
+
+
 def _route_save(req: Any) -> None:
     """Makes an item, or changes the name, type, customer and site of one that people made."""
-    from z9_msp_fleet_data import customer_scope
+    from z9_register_rights import customers_of, may
     from z9_rmm_roles import in_scope
     body = req.body(allow_empty=False)
+    if not (may(req, "cmdb:write") or is_equipment({"kind": str(body.get("type") or "")})):
+        raise _no_cmdb()
     if body.get("id"):
         wanted(load_items(req), f"item:{body['id']}")
-    if not in_scope(customer_scope(req), body.get("customerId"), body.get("site")):
+    if not in_scope(customers_of(req), body.get("customerId"), body.get("site")):
         raise KeyedError("commonErrScope", "Your role is limited to some customers. It can only change what belongs to them.")
     row, before = save_item(req.data_dir, body)
     key = f"item:{row['id']}"
@@ -72,20 +84,22 @@ def _route_need(req: Any) -> None:
 
 
 def _route_type_save(req: Any) -> None:
+    _for_all_customers(req)
     req.send(200, {"ok": True, "type": save_type(req.data_dir, req.body(allow_empty=False))})
 
 
 def _route_type_delete(req: Any) -> None:
+    _for_all_customers(req)
     delete_type(req.data_dir, str(req.body(allow_empty=False).get("id") or ""))
     req.send(200, {"ok": True})
 
 
 # HTTP routes (modules/core/z9_router.py)
 ROUTES = [
-    ("POST", "/api/cmdb/item/save", _route_save, None),
-    ("POST", "/api/cmdb/item/delete", _route_delete, None),
-    ("POST", "/api/cmdb/item/details", _route_details, None),
-    ("POST", "/api/cmdb/item/need", _route_need, None),
-    ("POST", "/api/cmdb/type/save", _route_type_save, None),
-    ("POST", "/api/cmdb/type/delete", _route_type_delete, None),
+    ("POST", "/api/cmdb/item/save", _route_save, None, "register:write"),
+    ("POST", "/api/cmdb/item/delete", _route_delete, None, "register:write"),
+    ("POST", "/api/cmdb/item/details", _route_details, None, "cmdb:write"),
+    ("POST", "/api/cmdb/item/need", _route_need, None, "cmdb:write"),
+    ("POST", "/api/cmdb/type/save", _route_type_save, None, "cmdb:write"),
+    ("POST", "/api/cmdb/type/delete", _route_type_delete, None, "cmdb:write"),
 ]

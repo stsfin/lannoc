@@ -6380,6 +6380,7 @@
       "updServiceNoAgent": "„Actualizează acum” apare aici când agentul Windows rulează și el pe acest computer și are voie să execute comenzi.",
       "bizOnlyHere": "Alte computere nu pot deschide acest Z9, iar agenții de pe ele nu se pot conecta: răspunde doar pe acest computer. Pentru a schimba acest lucru, rulați Z9-Setup de pe GitHub și alegeți “Server for the whole network”.",
       "bizUseServer": "Pentru o echipă sau o firmă, recomandăm insistent instalarea pentru server de pe GitHub, care poate rula ca serviciu, sau versiunea Docker.",
+  "bizUserRegisterHint": "cmdb și itam: cine poate vedea (read) sau modifica (write) paginile CMDB și ITAM. Nimeni altcineva nu vede aceste pagini, în afară de grupurile cu settings:write. Persoanele care au doar aceste permisiuni nu văd nimic altceva din Z9, așa că debifați map:read pentru ele.",
   "repAlertLicEnd": "O licență expiră",
   "repAlertLicOver": "Mai multe licențe folosite decât cumpărate",
   "itamPage": "Active",

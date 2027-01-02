@@ -7224,6 +7224,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Uppfæra núna“ birtist hér þegar Windows-fulltrúinn keyrir líka á þessari tölvu og má keyra skipanir.",
   "bizOnlyHere": "Aðrar tölvur geta ekki opnað þetta Z9 og útsendarar á þeim geta ekki tengst: það svarar aðeins á þessari tölvu. Til að breyta því skaltu keyra Z9-Setup frá GitHub og velja “Server for the whole network”.",
   "bizUseServer": "Fyrir teymi eða fyrirtæki mælum við eindregið með þjónsuppsetningunni frá GitHub, sem getur keyrt sem þjónusta, eða Docker-útgáfunni.",
+  "bizUserRegisterHint": "cmdb og itam: hver má sjá (read) eða breyta (write) síðunum CMDB og ITAM. Enginn annar sér þessar síður, nema hópar með settings:write. Fólk sem hefur aðeins þessar heimildir sér ekkert annað í Z9, svo taktu hakið af map:read fyrir það.",
   "repAlertLicEnd": "Leyfi rennur út",
   "repAlertLicOver": "Fleiri leyfi í notkun en keypt voru",
   "itamPage": "Eignir",

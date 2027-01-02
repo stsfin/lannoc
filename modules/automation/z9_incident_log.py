@@ -380,8 +380,9 @@ def close_resolved_incidents(data_dir: Path) -> int:
 
 def _route_incidents_get(req: Any) -> None:
     from z9_incident_links import tickets_for
+    from z9_register_rights import without_items
     items = sync_incidents_from_history(req.data_dir, req.service("history_payload"), req.topology())
-    req.send(200, {"ok": True, "incidents": items, "tickets": tickets_for(req, items)})
+    req.send(200, {"ok": True, "incidents": without_items(req, items), "tickets": tickets_for(req, items)})
 
 
 def _route_incidents_post(req: Any) -> None:

@@ -67,6 +67,7 @@ Only what is still open stands here: delete an item when it works, and the finis
 **In the browser, with real customers**
 
 - **Limits of one account** ([manual](manual/accounts.md#limits-of-one-account)): a technician with one customer, one with a single site, and a read-only account. Try a script, Remote Desktop and a ticket with each, also as *Network Engineers* and *Operators*.
+- **Accounts for the CMDB and ITAM only** ([manual](manual/accounts.md#who-may-use-the-cmdb-and-itam)): with a real sign-in service, put somebody in a group *Finance* there and here. Do they get only ITAM after the sign-in, and a technician neither page?
 - **Recording Remote Desktop** ([manual](manual/live-sessions.md#recording-remote-desktop)): run a consented session on a Windows PC (verify the user is told) and note active-use size per hour.
 - **Support with a PIN** ([manual](manual/support-with-a-pin.md)): needs agent 6.0.0. Use a Windows PC without an agent, also one outside the network: does Windows or the virus scanner block the program, does the question come, do picture, keyboard and chat work, and is the file gone afterwards?
 - **Support with a PIN on a Mac** [31.5] ([manual](manual/support-with-a-pin.md#on-a-mac)): GitHub's Mac checks that the app keeps its signature and finds its server. *To test* on a real Mac, downloaded with Safari: *Open Anyway*, the question for consent, whether *Screen Recording* and *Accessibility* list *Z9 Support*, whether the session goes on after they are switched on, and an Intel Mac.

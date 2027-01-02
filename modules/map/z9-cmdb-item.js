@@ -7,7 +7,7 @@
   const Kinds = window.Z9CmdbKinds;
   // button: the name of the button on the right of the title, with the word and the icon on it.
   const card = (icon, title, body, button, word = t("commonRoleEdit", "Edit"), sign = "edit") => `<section class="settings-card" style="margin:0;gap:8px"><h3 style="margin:0;display:flex;gap:6px;align-items:center;font-size:14px">${ico(icon, 15)} <span style="flex:1">${esc(title)}</span>${
-    button ? `<button type="button" class="btn xs" data-do="${button}" aria-label="${esc(`${word}: ${title}`)}">${ico(sign, 12)} ${esc(word)}</button>` : ""}</h3>${body}</section>`;
+    button ? `<button type="button" class="btn xs ${button === "ticket" ? "z9-elsewhere" : "z9-edit-cmdb"}" data-do="${button}" aria-label="${esc(`${word}: ${title}`)}">${ico(sign, 12)} ${esc(word)}</button>` : ""}</h3>${body}</section>`;
   const box2 = (rows) => `<div class="kv-box" data-i18n-skip>${rows.map(([k, v]) => `<div class="kv-row"><span>${esc(k)}</span><span style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(v)}</span></div>`).join("")}</div>`;
   const empty = () => `<div class="hint" style="margin:0">${esc(t("cmdbEmpty", "Nothing written yet."))}</div>`;
   const link = (key, name) => (key ? `<button type="button" class="btn xs" data-goto="${esc(key)}" data-i18n-skip>${esc(name)}</button>` : `<span data-i18n-skip>${esc(name)}</span>`);
@@ -39,7 +39,7 @@
   const RELS = () => ({ runs_on: t("cmdbRunsOn", "Runs on"), uses: t("cmdbUses", "Uses") });
   function needs(d) {
     const rows = d.details.needs.map((x) => `<tr><td style="width:1%;white-space:nowrap"><span class="hint" style="margin:0">${esc(RELS()[x.rel])}</span></td><td>${link(x.key, x.name)}</td><td data-i18n-skip>${esc(x.about)}</td>
-      <td style="width:1%"><button type="button" class="btn xs" data-unneed="${esc(x.key)}" title="${esc(t("quarRelease", "Remove"))}" aria-label="${esc(`${t("quarRelease", "Remove")}: ${x.name}`)}">${ico("close", 11, true)}</button></td></tr>`);
+      <td style="width:1%"><button type="button" class="btn xs z9-edit-cmdb" data-unneed="${esc(x.key)}" title="${esc(t("quarRelease", "Remove"))}" aria-label="${esc(`${t("quarRelease", "Remove")}: ${x.name}`)}">${ico("close", 11, true)}</button></td></tr>`);
     return rows.length ? `<table class="v24-table"><tbody>${rows.join("")}</tbody></table>` : empty();
   }
 
@@ -85,31 +85,35 @@
   }
 
   function draw(box, d, goTo, again) {
-    const i = d.item, w = d.details, kind = Kinds.of(i.kind);
+    const i = d.item, kind = Kinds.of(i.kind);
+    const R = window.Z9PageRights();
+    const mayEdit = R.cmdb === "write" || (R.itam === "write" && Boolean(d.asset));
+    const part = d.onlyAsset; // for somebody who has ITAM and not the CMDB
+    const w = d.details || {};
     box.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="btn xs" data-back>${ico("arrowLeft", 13)} ${esc(t("cmdbAll", "All items"))}</button>
+        <button type="button" class="btn xs z9-in-cmdb" data-back>${ico("arrowLeft", 13)} ${esc(t("cmdbAll", "All items"))}</button>
         <h2 style="margin:0;font-size:18px;display:inline-flex;gap:8px;align-items:center;overflow-wrap:anywhere" data-i18n-skip>${ico(kind[0], 18)} ${esc(i.name)}</h2>${window.Z9CmdbList.isOnline(i.online)}
         <span style="margin-inline-start:auto;display:inline-flex;gap:6px;flex-wrap:wrap">
-          ${i.nodeId ? `<button type="button" class="btn xs" data-map>${ico("map", 13)} ${esc(t("epPageShowOnMap", "Show on Map"))}</button>` : ""}
-          ${i.agentId ? `<button type="button" class="btn xs" data-agent>${ico("monitor", 13)} ${esc(t("commonRmmColEndpoint", "Endpoint"))}</button>` : ""}
-          ${i.ownItem ? `<button type="button" class="btn xs" data-do="item">${ico("edit", 13)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}${i.ownItem || i.kept ? `<button type="button" class="btn xs danger" data-do="delete">${ico("trash", 13)} ${esc(t("deleteBtn", "Delete"))}</button>` : ""}
-          ${i.kind === "cable" ? `<button type="button" class="btn xs primary" data-cable>${ico("edit", 13)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}</span>
+          ${i.nodeId ? `<button type="button" class="btn xs z9-elsewhere" data-map>${ico("map", 13)} ${esc(t("epPageShowOnMap", "Show on Map"))}</button>` : ""}
+          ${i.agentId ? `<button type="button" class="btn xs z9-elsewhere" data-agent>${ico("monitor", 13)} ${esc(t("commonRmmColEndpoint", "Endpoint"))}</button>` : ""}
+          ${i.ownItem && mayEdit ? `<button type="button" class="btn xs" data-do="item">${ico("edit", 13)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}${(i.ownItem || i.kept) && mayEdit ? `<button type="button" class="btn xs danger" data-do="delete">${ico("trash", 13)} ${esc(t("deleteBtn", "Delete"))}</button>` : ""}
+          ${i.kind === "cable" ? `<button type="button" class="btn xs primary z9-edit-server z9-elsewhere" data-cable>${ico("edit", 13)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}</span>
       </div>
-      ${i.faults.length ? `<div role="status" style="border:1px solid var(--amber);border-radius:10px;padding:8px 12px;color:var(--amber);font-size:12.5px" data-i18n-skip>${i.faults.map((f) => `<div style="display:flex;gap:6px;align-items:center">${ico("alert", 14)} ${esc(window.Z9CmdbList.faultText(f))}${f.need ? ` <button type="button" class="btn xs" data-unneed="${esc(f.need)}">${esc(t("quarRelease", "Remove"))}</button>` : ""}</div>`).join("")}</div>` : ""}
+      ${i.faults.length ? `<div role="status" style="border:1px solid var(--amber);border-radius:10px;padding:8px 12px;color:var(--amber);font-size:12.5px" data-i18n-skip>${i.faults.map((f) => `<div style="display:flex;gap:6px;align-items:center">${ico("alert", 14)} ${esc(window.Z9CmdbList.faultText(f))}${f.need ? ` <button type="button" class="btn xs z9-edit-cmdb" data-unneed="${esc(f.need)}">${esc(t("quarRelease", "Remove"))}</button>` : ""}</div>`).join("")}</div>` : ""}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;align-items:start">
         <div style="display:flex;flex-direction:column;gap:12px">${card("info", t("probePageDetails", "Details"), `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
           <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><code style="font-size:14px;font-weight:700;user-select:all" data-i18n-skip>${esc(i.id)}</code>
-            ${i.ownId ? "" : `<span class="badge">${esc(t("cmdbAutoId", "Automatic ID"))}</span>`}${i.kind === "cable" || i.kept ? "" : `<button type="button" class="btn xs" data-id aria-label="${esc(t("commonRoleEdit", "Edit"))}" title="${esc(t("commonRoleEdit", "Edit"))}">${ico("edit", 12)}</button>`}</div>${facts(i)}</div>
-          <a href="${esc(d.link)}" aria-label="${esc(i.id)}" title="${esc(location.origin + d.link)}" style="background:#fff;padding:6px;border-radius:8px;line-height:0">${d.qr}</a></div>`)}
-        ${card("user", t("cmdbResponsible", "Responsibility and lifecycle"), people(i, w.notes), "people")}
+            ${i.ownId ? "" : `<span class="badge">${esc(t("cmdbAutoId", "Automatic ID"))}</span>`}${i.kind === "cable" || i.kept ? "" : `<button type="button" class="btn xs z9-edit-cmdb" data-id aria-label="${esc(t("commonRoleEdit", "Edit"))}" title="${esc(t("commonRoleEdit", "Edit"))}">${ico("edit", 12)}</button>`}</div>${facts(i)}</div>
+          ${part ? "" : `<a href="${esc(d.link)}" aria-label="${esc(i.id)}" title="${esc(location.origin + d.link)}" style="background:#fff;padding:6px;border-radius:8px;line-height:0">${d.qr}</a>`}</div>`)}
+        ${card("user", t("cmdbResponsible", "Responsibility and lifecycle"), people(i, w.notes), part ? "" : "people")}
         ${d.asset ? window.Z9ItamCard.html(d.asset) : ""}
-        ${card("cpu", t("cmdbSpecs", "Technical specifications"), written(w.specs), "specs")}
+        ${part ? "</div>" : `${card("cpu", t("cmdbSpecs", "Technical specifications"), written(w.specs), "specs")}
         ${card("sliders", t("navConfig", "Configuration"), written(w.config), "config")}</div>
         <div style="display:flex;flex-direction:column;gap:12px">${card("layers", t("cmdbNeeds", "What it needs"), needs(d), "need", t("cmdbNeedAdd", "Add dependency"), "plus")}
         ${card("alert", t("cmdbDepends", "What depends on it"), depending(d.depends))}
         ${d.connections.length || !(i.ownItem || i.kept) ? card("link", t("hueConnected", "Connected to").replace(/\s*:$/, ""), connected(d.connections)) : ""}
-        ${card("ticket", t("cmdbTickets", "Tickets and incidents"), tickets(d), "ticket", t("mobNewTkt", "New ticket"), "plus")}</div>
+        <div class="z9-elsewhere">${card("ticket", t("cmdbTickets", "Tickets and incidents"), tickets(d), "ticket", t("mobNewTkt", "New ticket"), "plus")}</div></div>`}
       </div>
       ${card("clock", t("cmdbHistory", "History"), history(d.history))}</div>`;
     const on = (sel, run) => box.querySelectorAll(sel).forEach((el) => el.addEventListener("click", () => run(el)));

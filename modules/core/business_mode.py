@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from z9_account_limits import clean_limits, limited_permissions, read_limits, write_limits
+from z9_register_rights import RIGHTS
 from z9_windows_network import public_network
 from z9_common import KeyedError, caller_address
 from pg_client import PGWireClient, sql_lit
@@ -61,6 +62,7 @@ ALL_PERMISSIONS = (
     "settings:write",
     "users:manage",
     "audit:read",
+    *RIGHTS,
 )
 
 DEFAULT_GROUPS = [
@@ -68,6 +70,8 @@ DEFAULT_GROUPS = [
     ("Network Engineers", ["map:read", "map:write", "devices:power", "ansible:run", "audit:read"], "Edit topology, run diagnostics & Ansible"),
     ("Operators", ["map:read", "devices:power", "audit:read"], "View maps & trigger power/WoL actions"),
     ("Viewers", ["map:read"], "Read-only access across maps & stats"),
+    ("CMDB & ITAM", list(RIGHTS), "Only the CMDB and IT asset management, read and write"),
+    ("ITAM", ["itam:read", "itam:write"], "Only IT asset management, for example for finance"),
 ]
 
 
@@ -1049,7 +1053,10 @@ def login_or_provision_oidc_user(
     ip_addr: str = "",
     user_agent: str = "",
     may_be_new: bool = True,
+    provider_groups: set[str] | None = None,
 ) -> str:
+    """provider_groups: the names of the person's groups at the sign-in service. One that is also the name of a security group here which gives
+    only the CMDB or ITAM puts them in it, and then not in Viewers, where somebody without a group comes."""
     # It would get this user's group, and the real administrator would lose theirs.
     if account_key(username) == "admin" and group_name != "Administrators":
         raise SignInError("The built-in admin account is not open to this single sign-on user.", "signInErrSsoAdmin")
@@ -1089,9 +1096,14 @@ def login_or_provision_oidc_user(
             )
             uid = int(ins[0]["id"])
         g_rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(group_name)};")
-        if g_rows:
+        named = [g for g in pg.query("SELECT id, name, permissions FROM lanmap_security_groups;")
+                 if g["name"] in (provider_groups or ()) and g.get("permissions") and set(map(str, g["permissions"])) <= set(RIGHTS)]
+        if named and group_name == "Viewers" and "Viewers" not in (provider_groups or ()):
+            g_rows = []
+        if g_rows or named:
             pg.query(f"DELETE FROM lanmap_user_groups WHERE user_id = {uid};")
-            pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {int(g_rows[0]['id'])}) ON CONFLICT DO NOTHING;")
+            for g in [*g_rows, *named]:
+                pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {int(g['id'])}) ON CONFLICT DO NOTHING;")
         tok = "lmb_" + secrets.token_urlsafe(32)
         tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
         pg.query(

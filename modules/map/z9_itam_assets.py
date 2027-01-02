@@ -311,12 +311,13 @@ def _who(loan: dict[str, Any]) -> str:
 
 def _route_hand_out(req: Any) -> None:
     from z9_cmdb_edit import record
-    from z9_msp_fleet_data import customer_scope, fleet_customers
+    from z9_msp_fleet_data import fleet_customers
+    from z9_register_rights import customers_of
     body = req.body(allow_empty=False)
     item = _wanted(req, body)
     cid, customer = str(body.get("customerId") or ""), ""
     if cid:
-        customer = next((str(c.get("name") or "") for c in fleet_customers(req.data_dir, customer_scope(req)) if c.get("id") == cid), "")
+        customer = next((str(c.get("name") or "") for c in fleet_customers(req.data_dir, customers_of(req)) if c.get("id") == cid), "")
         if not customer:
             raise KeyedError("commonErrScope", "Your role is limited to some customers. It can only change what belongs to them.")
     loan = hand_out(req.data_dir, item, body, customer)
@@ -349,10 +350,10 @@ def _route_options(req: Any) -> None:
 
 # HTTP routes (modules/core/z9_router.py)
 ROUTES = [
-    ("GET", "/api/itam/assets", _route_assets, None),
-    ("POST", "/api/itam/purchase", _route_purchase, None),
-    ("POST", "/api/itam/hand-out", _route_hand_out, None),
-    ("POST", "/api/itam/return", _route_return, None),
-    ("POST", "/api/itam/dispose", _route_dispose, None),
+    ("GET", "/api/itam/assets", _route_assets, None, "itam:read"),
+    ("POST", "/api/itam/purchase", _route_purchase, None, "itam:write"),
+    ("POST", "/api/itam/hand-out", _route_hand_out, None, "itam:write"),
+    ("POST", "/api/itam/return", _route_return, None, "itam:write"),
+    ("POST", "/api/itam/dispose", _route_dispose, None, "itam:write"),
     ("POST", "/api/itam/options", _route_options, None, "settings:write"),
 ]

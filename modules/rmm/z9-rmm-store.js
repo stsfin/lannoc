@@ -123,7 +123,7 @@
       loadList("/api/proxmox-hosts", "hosts", S.proxmoxHosts),
       fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => (S.myRoles || { restricted: false })),
     ]);
-    S.customers = customers;
+    S.customers = customers.length ? customers : window.Z9PageRights?.().customers || []; // somebody without an RMM role, for the CMDB and ITAM
     S.probes = probes.filter((p) => !p.agentId); // the scan of a server is part of its endpoint
     // Added without a name, it is called after its address: then its own name says more.
     S.truenasHosts = truenasHosts.map((h) => ({ ...h, title: (h.name && h.name !== h.host ? h.name : h.hostname) || h.host || h.id }));

@@ -7528,6 +7528,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Atnaujinti dabar“ atsiranda čia, kai šiame kompiuteryje veikia ir „Windows“ agentas ir jam leidžiama vykdyti komandas.",
   "bizOnlyHere": "Kiti kompiuteriai negali atverti šio Z9, o juose esantys agentai negali prisijungti: jis atsako tik šiame kompiuteryje. Norėdami tai pakeisti, paleiskite Z9-Setup iš GitHub ir pasirinkite “Server for the whole network”.",
   "bizUseServer": "Komandai ar įmonei primygtinai rekomenduojame serverio diegimą iš GitHub, kuris gali veikti kaip paslauga, arba Docker versiją.",
+  "bizUserRegisterHint": "cmdb ir itam: kas gali matyti (read) arba keisti (write) CMDB ir ITAM puslapius. Niekas kitas šių puslapių nemato, išskyrus grupes su settings:write. Žmonės, turintys tik šias teises, nieko kito Z9 nemato, todėl nuimkite jiems map:read žymėjimą.",
   "repAlertLicEnd": "Baigiasi licencija",
   "repAlertLicOver": "Naudojama daugiau licencijų, nei nupirkta",
   "itamPage": "Turtas",

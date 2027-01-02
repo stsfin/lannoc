@@ -20,6 +20,8 @@
 
   const page = window.Z9SidebarPages.add({ id: "itam", name: pageName, feature: "itam", render });
 
+  window.addEventListener("z9:item-closed", () => { if (document.getElementById("itam-view")?.classList.contains("hidden") === false) page.open(); });
+
   // The entries below the page in the sidebar.
   subpages.itam = {
     list: () => PARTS().map(([id, , label]) => ({ id, label })),

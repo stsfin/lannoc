@@ -18,7 +18,10 @@ def join_items(one: list[dict[str, Any]], more: list[dict[str, Any]]) -> list[di
 def chosen_items(req: Any, keys: Any, customer_id: Any) -> list[dict[str, Any]]:
     """The items with these keys, as a ticket keeps them: only those that the caller may see, and none of another customer."""
     from z9_cmdb_items import find_item, load_items
+    from z9_register_rights import may
     wanted = [str(k or "") for k in keys][:MOST] if isinstance(keys, list) else []
+    if wanted and not may(req, "cmdb:read"):
+        raise KeyedError("errNoPermission", "Missing permission: cmdb:read", {"permission": "cmdb:read"})
     items = load_items(req) if wanted else []
     out = []
     for key in dict.fromkeys(wanted):

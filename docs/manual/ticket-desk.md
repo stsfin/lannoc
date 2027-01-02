@@ -55,6 +55,7 @@ On the right are the facts: status, priority, person, customer, site, e-mail add
 Under *Configuration items* stands what the ticket is about: a device, a cable, an application, a service or anything else in the [CMDB](cmdb.md).
 
 - *Attach item* opens a list to search in. Items of another customer are not offered. Click an item on the ticket to open its page, or the cross to take it off. A ticket can have up to 30.
+- Only people with the [permission](cmdb.md#permissions) `cmdb:read` see the items and attach some.
 - The page of the item shows the ticket, and has a button *New ticket* that starts one with the item in it.
 - If the ticket is merged into another one, its items go along.
 - *Incidents* below shows the [incidents](incident-log.md#devices-items-and-tickets) that the ticket is linked to.

@@ -26,7 +26,10 @@
     pill.title = (users || []).map((u) => `${who(u)} (${where(u)})`).join("\n");
   }
 
+  const notForThem = () => Boolean(window.Z9PageRights?.().only); // the server refuses both to somebody with nothing but the CMDB or ITAM
+
   async function heartbeatPresence() {
+    if (notForThem()) return;
     try {
       const tab = document.querySelector(".tab-btn.active")?.id?.replace("tab-", "") || "map";
       const j = await fetchJson(`/api/v35/presence?clientId=${encodeURIComponent(_clientId)}&tab=${encodeURIComponent(tab)}`, {
@@ -42,7 +45,7 @@
     clearTimeout(again);
     events?.close();
     events = null;
-    if (document.hidden || typeof EventSource === "undefined") return;
+    if (document.hidden || notForThem() || typeof EventSource === "undefined") return;
     const es = events = new EventSource("/api/v35/events");
     es.addEventListener("topology_updated", () => window.Z9App?.loadNewerMap?.());  // does nothing when this page has that version
     es.onerror = () => {
@@ -56,6 +59,7 @@
     setInterval(heartbeatPresence, 15000);
     listen();
     document.addEventListener("visibilitychange", listen);
+    window.addEventListener("z9:page-rights", listen);
     window.addEventListener("z9:langchange", () => { if (last) renderPresencePill(...last); });
   }
 

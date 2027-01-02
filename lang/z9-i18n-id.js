@@ -6380,6 +6380,7 @@
       "updServiceNoAgent": "\"Perbarui Sekarang\" muncul di sini setelah agen Windows juga berjalan di komputer ini dan boleh menjalankan perintah.",
       "bizOnlyHere": "Komputer lain tidak dapat membuka Z9 ini, dan agen di komputer tersebut tidak dapat terhubung: Z9 ini hanya menjawab di komputer ini. Untuk mengubahnya, jalankan Z9-Setup dari GitHub dan pilih “Server for the whole network”.",
       "bizUseServer": "Untuk tim atau perusahaan, kami sangat menyarankan instalasi server dari GitHub, yang dapat berjalan sebagai layanan, atau versi Docker.",
+  "bizUserRegisterHint": "cmdb dan itam: siapa yang boleh melihat (read) atau mengubah (write) halaman CMDB dan ITAM. Tidak ada orang lain yang melihat halaman ini, kecuali grup dengan settings:write. Orang yang hanya memiliki izin ini tidak melihat bagian Z9 lainnya, jadi hapus centang map:read untuk mereka.",
   "repAlertLicEnd": "Lisensi akan berakhir",
   "repAlertLicOver": "Lebih banyak lisensi dipakai daripada yang dibeli",
   "itamPage": "Aset",

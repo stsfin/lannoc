@@ -1,5 +1,6 @@
 /* Z9 Control Center — Hidden tabs: which tabs of the top bar this server hides (card in Settings → Customization), and which tabs
- * and device panels the RMM role of somebody who is signed in shows. And whether the tabs are in the top bar or in the sidebar: the CMDB
+ * and device panels the RMM role of somebody who is signed in shows. Who may use the CMDB and ITAM, and an account that has nothing but
+ * these, is in the security groups (z9_register_rights.py). And whether the tabs are in the top bar or in the sidebar: the CMDB
  * is made for the sidebar, and there with the top bar only if this server wants it. */
 (() => {
   "use strict";
@@ -28,6 +29,7 @@
   let withTopBar = []; // what is made for the sidebar and this server shows with the top bar too
   let external = true; // whether the database is on a server of its own
   let role = null;    // the RMM role of somebody whose sign-in groups give one
+  let rights = { cmdb: "", itam: "", only: false, admin: false }; // "write", "read" or ""; only: nothing else of Z9 is for this account
 
   // One style rule, because panels and buttons are drawn again all the time and other code shows and hides the same tabs by itself.
   function applyTabs() {
@@ -41,20 +43,27 @@
     }
     let st = document.getElementById("z9-hidden-tabs");
     if (!st) { st = document.createElement("style"); st.id = "z9-hidden-tabs"; document.head.appendChild(st); }
-    const sel = [...off].map((id) => `#tab-${id}, .v42-dep-link[data-tab="${id}"]`).concat(panels);
+    const sel = [...panels];
     const without = (id) => {
-      const no = !wantsSidebar() && !withTopBar.includes(id);
+      const no = !rights[id] || (!wantsSidebar() && !withTopBar.includes(id));
+      if (!rights[id]) off.add(id);
+      if (rights[id] !== "write") sel.push(`.z9-edit-${id}`);
       document.body.classList.toggle(`z9-no-${id}`, no);
       if (no) sel.push(`.z9-in-${id}`); // what is only there for the CMDB or ITAM
       return no;
     };
     const noCmdb = without("cmdb");
     without("itam");
+    sel.push(...[...off].map((id) => `#tab-${id}, .v42-dep-link[data-tab="${id}"]`));
+    if (!rights.admin) sel.push(".z9-edit-server");
+    if (rights.only) sel.push(".z9-elsewhere", ".tab-btn:not(#tab-cmdb):not(#tab-itam)", "#subnet-badge", "#btn-quick-scan", "#menu-sync", "#menu-export", "#v61-omni-btn", "#v42-tools-btn", "#z9-nav-edit", "#z9-nav-customer");
+    document.body.classList.toggle("z9-only-registers", rights.only);
     st.textContent = (sel.length ? `${sel.join(", ")} { display: none !important; }` : "") + (noCmdb ? " [data-cmdb-item] { pointer-events: none; }" : "");
     if (off.has("settings") && document.getElementById("settings-view")?.classList.contains("hidden") === false) document.getElementById("tab-map")?.click();
   }
 
   async function loadRole() {
+    if (rights.only) return;
     try {
       const mine = await fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() });
       const groups = mine.restricted ? (await fetchJson("/api/v56/rmm-agent/user-groups", { headers: rmmHeaders() })).groups || [] : [];
@@ -66,13 +75,23 @@
 
   const askFirst = async () => { await window.Z9Features.load("advice"); return window.Z9DatabaseAdvice.ask(); };
 
+  // An account with nothing but the CMDB or ITAM gets the sidebar with these, and the first of them open.
+  async function applyRights(now) {
+    const before = rights.only;
+    rights = now;
+    if (rights.only !== before) { window.dispatchEvent(new Event("z9:page-rights")); await applyNavigation(); }
+    if (rights.only && !before && !window.Z9CmdbLink.isOpening()) document.getElementById(rights.cmdb ? "tab-cmdb" : "tab-itam")?.click();
+  }
+
   async function mountVisibilityCard(fresh) {
     let fault = null;
     try {
-      const d = await fetchJson("/api/v57/ui-visibility");
+      const d = await fetchJson("/api/v57/ui-visibility", { headers: rmmHeaders() });
       [hidden, withTopBar, external] = [d.hidden_tabs || [], d.with_top_bar || [], d.external_database];
+      await applyRights(d.rights);
     } catch (e) { fault = e; }
     applyTabs();
+    if (rights.only) return;
     const card = newSettingsCard("p17-ui-visibility-card", "customization");
     if (!card) return;
     const title = `${ico("layers", 15)} ${esc(t("tabVisUiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}`;
@@ -110,7 +129,7 @@
   const NAV_KEY = "z9_sidebar_nav_v1", AUTO_KEY = "z9_sidebar_auto_v1";
   const kept = (key) => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   const keep = (key, v) => { try { if (v === "") localStorage.removeItem(key); else localStorage.setItem(key, v); } catch (_) { /* until the next reload */ } };
-  const wantsSidebar = () => (kept(NAV_KEY) ?? kept(AUTO_KEY)) === "1";
+  const wantsSidebar = () => rights.only || (kept(NAV_KEY) ?? kept(AUTO_KEY)) === "1";
   const makeRoom = (on) => document.body.classList.toggle("z9-sidebar-on", on);
 
   async function applyNavigation() {
@@ -152,4 +171,6 @@
 
   keepCard(mountVisibilityCard);
   keepCard(loadRole);
+
+  window.Z9PageRights = () => rights; // z9-user-menu.js and z9-live-presence.js draw again at z9:page-rights
 })();

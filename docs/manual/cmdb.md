@@ -125,9 +125,14 @@ The [off-site backup](backups-and-standby-ha.md) contains all of this. The stand
 
 ## Permissions
 
-- Everybody who may see the map sees the list. Endpoints, and tickets in the history, are limited to the customers of the role.
-- An account that is limited to some customers sees only their items, and those without a customer.
-- Only an administrator adds and changes items, types, details, dependencies, IDs and cables. Operators and technicians can attach items to tickets.
+The [security groups](accounts.md#who-may-use-the-cmdb-and-itam) decide who may use the CMDB:
+
+- `cmdb:read`: see the list and the pages of the items, search for items, and attach them to tickets and incidents.
+- `cmdb:write`: also add, change and delete items, types, details, dependencies and IDs.
+- Without one of them, somebody sees no CMDB in the menu, no items in tickets, incidents and the search, and the server refuses the data. Administrators have both.
+- What was bought, for how much and who has it is part of [ITAM](itam.md#permissions) and needs `itam:read`.
+- Somebody whose [role](rmm-customers-groups-roles.md#roles) or account is limited to some customers sees only what belongs to them: their endpoints, the items with their customer, and the devices of the map with their customer or site. A rack or cable is shown if everything at it is theirs. Only somebody without such a limit changes types.
+- Only an administrator edits cables, because these are part of the map.
 - API: `GET /api/cmdb/items`, `GET /api/cmdb/item?ref=ID`, and `POST` to `/api/cmdb/item/id`, `/api/cmdb/item/save`, `/api/cmdb/item/details`, `/api/cmdb/item/need`, `/api/cmdb/item/delete`, `/api/cmdb/type/save` and `/api/cmdb/type/delete`. An [API token](api-tokens.md) needs the area of the map.
 
 ## Limits and what is not supported
@@ -146,6 +151,7 @@ The [off-site backup](backups-and-standby-ha.md) contains all of this. The stand
 - `modules/map/z9_cmdb_store.py`: Items and types that people add, and the owner, stage, specifications, configuration and dependencies of all items
 - `modules/core/z9_data_store.py`: The records in the database: reading, saving, and moving them to another database
 - `modules/core/z9_ui_visibility.py`: Whether the CMDB is there with the top bar
+- `modules/core/z9_register_rights.py`: Who may read and change the CMDB and ITAM, and what an account sees that has nothing else
 - `modules/map/z9_cmdb_edit.py`: Adding and changing them
 - `modules/map/z9_cmdb_history.py`: What changed on cables and racks
 - `modules/map/z9_cable_register.py`: The cables of the map and of the cable book as one list

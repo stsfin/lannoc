@@ -545,12 +545,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
-| `POST` | `/api/cmdb/item/delete` | `always` | `map` | Administrator | Delete |
-| `POST` | `/api/cmdb/item/details` | `always` | `map` | Administrator | Details |
-| `POST` | `/api/cmdb/item/need` | `always` | `map` | Administrator | {key, other, rel}: the item needs the other one. rel "" takes that away, also for one that is gone. |
-| `POST` | `/api/cmdb/item/save` | `always` | `map` | Administrator | Makes an item, or changes the name, type, customer and site of one that people made. |
-| `POST` | `/api/cmdb/type/delete` | `always` | `map` | Administrator | Type delete |
-| `POST` | `/api/cmdb/type/save` | `always` | `map` | Administrator | Type save |
+| `POST` | `/api/cmdb/item/delete` | `always` | `map` | Sign-in | Delete |
+| `POST` | `/api/cmdb/item/details` | `always` | `map` | Sign-in | Details |
+| `POST` | `/api/cmdb/item/need` | `always` | `map` | Sign-in | {key, other, rel}: the item needs the other one. rel "" takes that away, also for one that is gone. |
+| `POST` | `/api/cmdb/item/save` | `always` | `map` | Sign-in | Makes an item, or changes the name, type, customer and site of one that people made. |
+| `POST` | `/api/cmdb/type/delete` | `always` | `map` | Sign-in | Type delete |
+| `POST` | `/api/cmdb/type/save` | `always` | `map` | Sign-in | Type save |
 
 ## `z9_cmdb_page` (3)
 
@@ -558,7 +558,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/cmdb/item` | `always` | `read` | Sign-in | Item |
 | `GET` | `/api/cmdb/items` | `always` | `read` | Sign-in; administrator for all or part of it | Items |
-| `POST` | `/api/cmdb/item/id` | `always` | `map` | Administrator | Set id |
+| `POST` | `/api/cmdb/item/id` | `always` | `map` | Sign-in | Set id |
 
 ## `z9_companion_device` (1)
 
@@ -1190,29 +1190,29 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/itam/assets` | `always` | `read` | Sign-in; administrator for all or part of it | Assets |
-| `POST` | `/api/itam/dispose` | `always` | `settings` | Administrator | Dispose |
-| `POST` | `/api/itam/hand-out` | `always` | `settings` | Administrator | Hand out |
+| `POST` | `/api/itam/dispose` | `always` | `map` | Sign-in | Dispose |
+| `POST` | `/api/itam/hand-out` | `always` | `map` | Sign-in | Hand out |
 | `POST` | `/api/itam/options` | `always` | `settings` | Sign-in | Options |
-| `POST` | `/api/itam/purchase` | `always` | `settings` | Administrator | Purchase |
-| `POST` | `/api/itam/return` | `always` | `settings` | Administrator | Return |
+| `POST` | `/api/itam/purchase` | `always` | `map` | Sign-in | Purchase |
+| `POST` | `/api/itam/return` | `always` | `map` | Sign-in | Return |
 
 ## `z9_itam_licenses` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/itam/licenses` | `always` | `read` | Sign-in | List |
-| `POST` | `/api/itam/licenses/delete` | `always` | `settings` | Administrator | Delete |
-| `POST` | `/api/itam/licenses/holder` | `always` | `settings` | Administrator | {id, person} or {id, key}: gives one to a person or to an item of the CMDB. {id, off}: takes it back. |
-| `POST` | `/api/itam/licenses/save` | `always` | `settings` | Administrator | Save |
+| `POST` | `/api/itam/licenses/delete` | `always` | `map` | Sign-in | Delete |
+| `POST` | `/api/itam/licenses/holder` | `always` | `map` | Sign-in | {id, person} or {id, key}: gives one to a person or to an item of the CMDB. {id, off}: takes it back. |
+| `POST` | `/api/itam/licenses/save` | `always` | `map` | Sign-in | Save |
 
 ## `z9_itam_stock` (4)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/itam/stock` | `always` | `read` | Sign-in | Stock |
-| `POST` | `/api/itam/stock/book` | `always` | `settings` | Administrator | {id, change, who}: pieces put in (more than 0) or taken out (less than 0), and for whom or from where. |
-| `POST` | `/api/itam/stock/delete` | `always` | `settings` | Administrator | Delete |
-| `POST` | `/api/itam/stock/save` | `always` | `settings` | Administrator | Save |
+| `POST` | `/api/itam/stock/book` | `always` | `map` | Sign-in | {id, change, who}: pieces put in (more than 0) or taken out (less than 0), and for whom or from where. |
+| `POST` | `/api/itam/stock/delete` | `always` | `map` | Sign-in | Delete |
+| `POST` | `/api/itam/stock/save` | `always` | `map` | Sign-in | Save |
 
 ## `z9_itglue` (5)
 

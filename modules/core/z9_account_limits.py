@@ -8,6 +8,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from z9_register_rights import RIGHTS, with_implied
+
 # What a read-only account may still send: its own sign-in, its own settings and its own phones.
 OWN_ACCOUNT_PREFIXES = ("/api/v90/account/", "/api/v37/totp/", "/api/v34/business/login", "/api/auth/")
 OWN_ACCOUNT_PATHS = frozenset({
@@ -44,22 +46,27 @@ def write_limits(limits: dict[str, Any]) -> str:
 
 
 def limited_permissions(perms: set[str], limits: dict[str, Any]) -> set[str]:
-    """What is left of the permissions of the groups. The map, the settings, Ansible and the audit log belong to all customers,
-    so an account that is limited to some of them does not get them."""
+    """The permissions of the groups with what they include, and what the limits leave of them. The map, the settings, Ansible and the audit
+    log belong to all customers, so an account that is limited to some of them does not get them. In the CMDB and ITAM it sees what is theirs."""
+    perms = with_implied(perms)
     if limits.get("customers"):
-        return perms & {"map:read"}
-    return perms & {"map:read", "audit:read"} if limits.get("readOnly") else perms
+        perms &= {"map:read", *RIGHTS}
+    return perms & {"map:read", "audit:read", "cmdb:read", "itam:read"} if limits.get("readOnly") else perms
+
+
+def customer_of_device(node: dict[str, Any], customers: list[dict[str, Any]]) -> str:
+    """The id of the customer that a device of the map belongs to. customers: all of the server. A device without a customer belongs to the one
+    that has its site. When two have a site of that name, nobody can tell: ""."""
+    cid, site = str(node.get("customerId") or ""), str(node.get("site") or "").strip().casefold()
+    having = [] if cid else [str(c.get("id") or "") for c in customers if site and site in {str(s).strip().casefold() for s in c.get("sites") or []}]
+    return having[0] if len(having) == 1 else cid
 
 
 def own_map_device(node: dict[str, Any], limits: dict[str, Any], customers: list[dict[str, Any]]) -> bool:
-    """Whether a device of the map belongs to the customers and sites of this account. customers: all of the server.
-    A device without a customer belongs to the one that has its site. When two have a site of that name, nobody can tell: no."""
+    """Whether a device of the map belongs to the customers and sites of this account. When nobody can tell whose it is: no."""
     if not limits.get("customers"):
         return True
-    cid, site = str(node.get("customerId") or ""), str(node.get("site") or "").strip().casefold()
-    if not cid:
-        having = [str(c.get("id") or "") for c in customers if site and site in {str(s).strip().casefold() for s in c.get("sites") or []}]
-        cid = having[0] if len(having) == 1 else ""
+    cid, site = customer_of_device(node, customers), str(node.get("site") or "").strip().casefold()
     own = next((c for c in limits["customers"] if c["id"] == cid), None)
     return own is not None and (not own["sites"] or site in {s.casefold() for s in own["sites"]})
 

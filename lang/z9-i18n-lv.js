@@ -7525,6 +7525,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "“Atjaunināt tagad” parādās šeit, kad šajā datorā darbojas arī Windows aģents un tam ir atļauts izpildīt komandas.",
   "bizOnlyHere": "Citi datori nevar atvērt šo Z9, un tajos esošie aģenti nevar izveidot savienojumu: tas atbild tikai šajā datorā. Lai to mainītu, palaidiet Z9-Setup no GitHub un izvēlieties “Server for the whole network”.",
   "bizUseServer": "Komandai vai uzņēmumam ļoti iesakām servera instalāciju no GitHub, kas var darboties kā pakalpojums, vai Docker versiju.",
+  "bizUserRegisterHint": "cmdb un itam: kas drīkst redzēt (read) vai mainīt (write) CMDB un ITAM lapas. Neviens cits šīs lapas neredz, izņemot grupas ar settings:write. Cilvēki, kuriem ir tikai šīs atļaujas, neko citu no Z9 neredz, tāpēc noņemiet viņiem atzīmi pie map:read.",
   "repAlertLicEnd": "Beidzas licence",
   "repAlertLicOver": "Tiek lietots vairāk licenču, nekā nopirkts",
   "itamPage": "Aktīvi",

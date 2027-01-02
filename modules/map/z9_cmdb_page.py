@@ -12,7 +12,7 @@ from z9_cables import has_cable, link_ends, page_address
 from z9_cable_register import node_name
 from z9_change_log import list_change_requests
 import z9_data_store
-from z9_cmdb_items import find_item, load_items
+from z9_cmdb_items import find_item, items_for, load_items
 from z9_cmdb_store import all_keys, details_of, read_store, set_item_tag
 from z9_common import KeyedError
 from z9_currency import get_server_currency_info
@@ -21,6 +21,7 @@ from z9_failover_simulation import simulate_chaos_failover
 from z9_itam_assets import is_equipment, read_itam, shown, today, years_of_use
 from z9_qr_code import qr_svg
 from z9_racks import saved_racks, set_rack_tag
+from z9_register_rights import customers_of, has_only_these, may, rights_of
 from z9_ups import get_ups_power_mappings
 
 _IN_LIST = ("key", "kind", "id", "ownId", "otherIds", "name", "about", "place", "serial", "online", "faults", "category", "agentId", "macs", "ips", "hostname", "stage", "owner", "technical", "team", "customerId", "site")
@@ -157,8 +158,22 @@ def history_of(item: dict[str, Any], data_dir: Path, events: dict[str, Any], tic
     return sorted(rows, key=lambda e: epoch_of(e.get("ts")), reverse=True)[:80]
 
 
+# What somebody who may only use ITAM does not get of an item, and what stays in its history. And what one without ITAM does not get.
+_NETWORK = ("ips", "macs", "hostname", "os", "online", "agentId", "nodeId", "needs", "technical", "team")
+_ITAM_FIELDS = ("purchase", "handed_out", "returned")
+_ITAM_HISTORY = (*_ITAM_FIELDS, "stage", "item_added", "name", "item_id")
+_MONEY = ("price", "asset", "holder")
+
+
+def _seen(req: Any, item: dict[str, Any]) -> dict[str, Any]:
+    """The item as the caller may see it."""
+    have = rights_of(req.http)
+    off = (*(_NETWORK if "cmdb:read" not in have else ()), *(_MONEY if "itam:read" not in have else ()))
+    return {k: v for k, v in item.items() if k not in off}
+
+
 def _route_items(req: Any) -> None:
-    req.send(200, {"ok": True, "items": [{k: i[k] for k in _IN_LIST if k in i} for i in load_items(req)], "types": read_store(req.data_dir)["types"],
+    req.send(200, {"ok": True, "items": [_seen(req, {k: i[k] for k in _IN_LIST if k in i}) for i in load_items(req)], "types": read_store(req.data_dir)["types"],
                    "adviseDatabase": not z9_data_store.is_external() and req.is_admin()})
 
 
@@ -170,7 +185,7 @@ def _wanted(items: list[dict[str, Any]], ref: str) -> dict[str, Any]:
 
 
 def _asset_of(req: Any, item: dict[str, Any]) -> dict[str, Any] | None:
-    if not is_equipment(item):
+    if not is_equipment(item) or not may(req, "itam:read"):
         return None
     return {**shown(item, years_of_use(read_itam(req.data_dir)), today()), **get_server_currency_info(saved=req.settings())}
 
@@ -178,24 +193,28 @@ def _asset_of(req: Any, item: dict[str, Any]) -> dict[str, Any] | None:
 def _route_item(req: Any) -> None:
     from z9_incident_links import incidents_of
     from z9_msp_fleet_data import customer_scope, fleet_customers
-    items, scope = load_items(req), customer_scope(req)
+    items, scope, have = load_items(req), customer_scope(req), rights_of(req.http)
     try:
         item = _wanted(items, req.query("ref")[:200])
     except KeyedError as exc:
         req.send(404, exc.refusal())
         return
     if item.get("customerId"):
-        item["customer"] = next((str(c.get("name") or "") for c in fleet_customers(req.data_dir, scope) if c.get("id") == item["customerId"]), "")
+        item["customer"] = next((str(c.get("name") or "") for c in fleet_customers(req.data_dir, customers_of(req)) if c.get("id") == item["customerId"]), "")
+    if "cmdb:read" not in have:
+        rows = [e for e in history_of(item, req.data_dir, {}, [], []) if e["field"] in _ITAM_HISTORY]
+        req.send(200, {"ok": True, "item": _seen(req, item), "asset": _asset_of(req, item), "types": read_store(req.data_dir)["types"], "history": rows, "onlyAsset": True})
+        return
     topo, racks, ups = req.topology(), saved_racks(req.data_dir), get_ups_power_mappings(req.data_dir)
     # The code has the ID that is made from the key, which also works after somebody gave it another one.
     link = item["cable"]["open"] if item["kind"] == "cable" else "/?" + urllib.parse.urlencode({"item": item["otherIds"][0]})
-    tickets, incidents = tickets_of(item, req.data_dir, scope), incidents_of(req.data_dir, all_keys(item))
+    tickets, incidents = tickets_of(item, req.data_dir, scope), [] if has_only_these(req.http) else incidents_of(req.data_dir, all_keys(item))
     req.send(200, {
-        "ok": True, "item": item, "asset": _asset_of(req, item), "details": details(item, items, req.data_dir, scope), "types": read_store(req.data_dir)["types"],
+        "ok": True, "item": _seen(req, item), "asset": _asset_of(req, item), "details": details(item, items, req.data_dir, scope), "types": read_store(req.data_dir)["types"],
         "tickets": tickets, "incidents": incidents, "link": link, "qr": qr_svg(page_address(req) + link, 112),
-        "connections": connections(item, items, topo, racks, ups),
+        "connections": [c for c in connections(item, items, topo, racks, ups) if c["key"] or customers_of(req) is None],  # not the names of what others have
         "depends": what_depends(item, items, req.settings(), topo, racks, ups),
-        "history": history_of(item, req.data_dir, req.service("history").get_payload(), tickets, incidents),
+        "history": [e for e in history_of(item, req.data_dir, req.service("history").get_payload(), tickets, incidents) if "itam:read" in have or e["field"] not in _ITAM_FIELDS],
     })
 
 
@@ -249,18 +268,21 @@ def _route_set_id(req: Any) -> None:
     new = " ".join(str(body.get("id") or "").split())[:40]
     if new.lower() in [str(x).lower() for x in item["otherIds"][:1]]:
         new = ""  # the automatic one, typed in
-    other = next((i for i in items if new and i is not item and new.lower() in (i["id"].lower(), *(str(x).lower() for x in i["otherIds"]))), None)
+    known = {i["key"] for i in items}
+    everything = items if customers_of(req) is None else items_for(req.data_dir, req.topology(), None)
+    other = next((i for i in everything if new and i["key"] != item["key"] and new.lower() in (i["id"].lower(), *(str(x).lower() for x in i["otherIds"]))), None)
     if other:
-        raise KeyedError("cmdbErrTaken", f"The ID {new} already belongs to {other['name']}.", {"id": new, "name": other["name"]})
+        name = other["name"] if other["key"] in known else "…"  # of another customer
+        raise KeyedError("cmdbErrTaken", f"The ID {new} already belongs to {name}.", {"id": new, "name": name})
     if item.get("kept"):
         raise KeyedError("cmdbErrKept", "It is no longer there, so its ID can't be changed.")
     _set_id(req, item, new)
-    req.send(200, {"ok": True, "item": _wanted(load_items(req), item["key"])})
+    req.send(200, {"ok": True, "item": _seen(req, _wanted(load_items(req), item["key"]))})
 
 
 # HTTP routes (modules/core/z9_router.py)
 ROUTES = [
-    ("GET", "/api/cmdb/items", _route_items, None),
-    ("GET", "/api/cmdb/item", _route_item, None),
-    ("POST", "/api/cmdb/item/id", _route_set_id, None),
+    ("GET", "/api/cmdb/items", _route_items, None, "register:read"),
+    ("GET", "/api/cmdb/item", _route_item, None, "register:read"),
+    ("POST", "/api/cmdb/item/id", _route_set_id, None, "cmdb:write"),
 ]

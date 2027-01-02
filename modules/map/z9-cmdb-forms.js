@@ -35,7 +35,8 @@
   // i: the item, or only {kind} for a new one. done gets its key.
   async function item(i, done) {
     if (!Store.S.customers.length) await Store.refreshRmmCoreCache().catch(() => {});
-    const names = Object.fromEntries(Object.entries(Kinds.made()).map(([id, [, name]]) => [id, name]));
+    const onlyEquipment = window.Z9PageRights().cmdb !== "write"; // what somebody with ITAM may make, as in z9_itam_assets.py
+    const names = Object.fromEntries(Object.entries(Kinds.made()).filter(([id]) => !onlyEquipment || !["os", "application", "database", "service", "cloud", "saas"].includes(id)).map(([id, [, name]]) => [id, name]));
     const sites = (id) => suggest("cmdb-sites", Store.S.customers.find((c) => c.id === id)?.sites || []);
     form(i.key ? t("commonRoleEdit", "Edit") : t("cmdbNew", "New item"), "database", `
       ${field(t("colType", "Type"), `<select data-f="type">${options(names, i.kind)}</select>`)}

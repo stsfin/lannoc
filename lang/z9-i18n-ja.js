@@ -7216,6 +7216,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "このコンピューターで Windows エージェントも動作し、コマンドの実行が許可されると、ここに「今すぐ更新」が表示されます。",
   "bizOnlyHere": "ほかのコンピューターからこの Z9 を開くことはできず、そこにあるエージェントも接続できません。応答するのはこのコンピューター上だけです。変更するには、GitHub の Z9-Setup を実行し、“Server for the whole network” を選んでください。",
   "bizUseServer": "チームや会社で使う場合は、サービスとして実行できる GitHub のサーバー用インストーラー、または Docker 版を強くおすすめします。",
+  "bizUserRegisterHint": "cmdb と itam: CMDB と ITAM のページを表示 (read) または変更 (write) できる人を決めます。settings:write を持つグループを除き、ほかの人にはこれらのページは表示されません。この権限だけを持つ人には Z9 のほかの部分は何も表示されないので、その場合は map:read のチェックを外してください。",
   "repAlertLicEnd": "ライセンスの期限切れ",
   "repAlertLicOver": "購入数を超えるライセンスが使用中",
   "itamPage": "資産",

@@ -54,8 +54,8 @@
         return n || !id ? `<button type="button" class="btn xs ${show === id ? "primary" : ""}" data-show="${id}" aria-pressed="${show === id}">${ico(icon, 13)} ${esc(name())} <b>${n}</b></button>` : "";
       }).join("")}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input type="search" data-find value="${esc(words)}" placeholder="${esc(t("cmdbFind", "Search ID, name, serial number, address or port…"))}" style="flex:1;min-width:200px;max-width:460px" />
-        <button type="button" class="btn xs primary" data-new>${ico("plus", 13)} ${esc(t("cmdbNew", "New item"))}</button>
-        <button type="button" class="btn xs" data-years>${ico("sliders", 13)} ${esc(t("itamYears", "Years of use"))}: ${d.years}</button>
+        <button type="button" class="btn xs primary z9-edit-itam" data-new>${ico("plus", 13)} ${esc(t("cmdbNew", "New item"))}</button>
+        <button type="button" class="btn xs z9-edit-server" data-years>${ico("sliders", 13)} ${esc(t("itamYears", "Years of use"))}: ${d.years}</button>
         <span style="margin-inline-start:auto;font-size:12.5px">${esc(t("itamPrice", "Price"))}: <b>${esc(Forms.money(sum("price"), d))}</b> · ${esc(t("itamValue", "Value today"))}: <b>${esc(Forms.money(sum("value"), d))}</b></span></div>
       ${rows.length ? `<div class="table-card" style="overflow-x:auto;margin:0"><table class="inv-table"><thead><tr>${COLUMNS().map(([key, label]) => `<th aria-sort="${key !== sort.key ? "none" : sort.dir > 0 ? "ascending" : "descending"}"><button type="button" data-sort="${key}" style="all:unset;cursor:pointer;white-space:nowrap">${esc(label)}${key === sort.key ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead>
         <tbody>${rows.slice((page - 1) * PER_PAGE, page * PER_PAGE).map((a) => row(a, d)).join("")}</tbody></table></div>` : `<div class="hint">${esc(t("navNothing", "Nothing found."))}</div>`}

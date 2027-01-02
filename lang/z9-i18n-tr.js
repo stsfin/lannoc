@@ -6380,6 +6380,7 @@
       "updServiceNoAgent": "Windows ajanı da bu bilgisayarda çalıştığında ve komut çalıştırmasına izin verildiğinde burada \"Şimdi güncelle\" görünür.",
       "bizOnlyHere": "Diğer bilgisayarlar bu Z9'u açamaz ve üzerlerindeki ajanlar bağlanamaz: yalnızca bu bilgisayarda yanıt verir. Bunu değiştirmek için GitHub'daki Z9-Setup'ı çalıştırın ve “Server for the whole network” seçeneğini seçin.",
       "bizUseServer": "Bir ekip veya şirket için GitHub'daki, hizmet olarak çalışabilen sunucu kurulumunu veya Docker sürümünü önemle öneririz.",
+  "bizUserRegisterHint": "cmdb ve itam: CMDB ve ITAM sayfalarını kimin görebileceği (read) veya değiştirebileceği (write). settings:write izni olan gruplar dışında bu sayfaları başka kimse görmez. Yalnızca bu izinlere sahip kişiler Z9'un başka hiçbir bölümünü görmez, bu yüzden onlar için map:read işaretini kaldırın.",
   "repAlertLicEnd": "Lisans bitiyor",
   "repAlertLicOver": "Satın alınandan fazla lisans kullanılıyor",
   "itamPage": "Varlıklar",

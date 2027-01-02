@@ -4378,6 +4378,7 @@ window Z9OpenContextHelp
 window Z9OpsWindow
 window Z9Page
 window Z9PageAlerts
+window Z9PageRights
 window Z9PatchPanel
 window Z9PathFocus
 window Z9PathTrace

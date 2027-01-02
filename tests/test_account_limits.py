@@ -123,7 +123,7 @@ class AccountLimitTests(FleetCase):
 
     def test_a_limited_account_cannot_lift_its_limit(self) -> None:
         tok = self.account({"customers": [{"id": "syn-a", "sites": []}]})
-        self.assertEqual(self.ask(tok, "GET", "/api/v34/business/me")[1]["user"]["permissions"], ["map:read"])
+        self.assertEqual(self.ask(tok, "GET", "/api/v34/business/me")[1]["user"]["permissions"], ["cmdb:read", "cmdb:write", "itam:read", "itam:write", "map:read"])
         self.assertEqual(self.ask(tok, "POST", USERS, {"username": "syn-tech", "limits": {}})[0], 403)
         self.assertEqual(self.ask(tok, "POST", RMM + "user-groups/save", {"name": "x"})[0], 403)
         self.assertFalse(self.bm.account_may({}, "syn-tech", "settings:write"))

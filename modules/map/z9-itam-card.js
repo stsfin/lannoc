@@ -8,7 +8,7 @@
 
   function html(a) {
     const out = a.stage === "disposed";
-    const btn = (id, icon, word) => `<button type="button" class="btn xs" data-itam="${id}">${ico(icon, 12)} ${esc(word)}</button>`;
+    const btn = (id, icon, word) => `<button type="button" class="btn xs z9-edit-itam" data-itam="${id}">${ico(icon, 12)} ${esc(word)}</button>`;
     const rows = [
       [t("itamPrice", "Price"), a.price ? Forms.money(a.price, a) : ""], [t("itamValue", "Value today"), a.value === null || a.value === undefined ? "" : Forms.money(a.value, a)],
       [t("itamYears", "Years of use"), a.price && !out ? a.yearsOfUse : ""], [t("itamSupplier", "Supplier"), a.supplier], [t("itamInvoice", "Invoice number"), a.invoice],

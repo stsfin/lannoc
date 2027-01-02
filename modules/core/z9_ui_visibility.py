@@ -38,7 +38,8 @@ def save_ui_visibility(data_dir: Path | str, body: dict[str, Any]) -> dict[str, 
 
 
 def route_v57_ui_vis_get(req: Any) -> None:
-    req.send(200, get_ui_visibility(req.data_dir))
+    from z9_register_rights import page_rights
+    req.send(200, {**get_ui_visibility(req.data_dir), "rights": page_rights(req)})
 
 
 def route_v57_ui_vis_save(req: Any) -> None:

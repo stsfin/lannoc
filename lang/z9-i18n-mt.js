@@ -7215,6 +7215,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Aġġorna Issa\" jidher hawn meta l-aġent tal-Windows ikun qed jaħdem ukoll fuq dan il-kompjuter u jkun jista' jħaddem kmandi.",
   "bizOnlyHere": "Kompjuters oħra ma jistgħux jiftħu dan iż-Z9, u l-aġenti fuqhom ma jistgħux jaqbdu: jirrispondi biss fuq dan il-kompjuter. Biex tibdel dan, ħaddem Z9-Setup minn GitHub u agħżel “Server for the whole network”.",
   "bizUseServer": "Għal tim jew kumpanija, nirrakkomandaw bil-qawwa l-installazzjoni tas-server minn GitHub, li tista’ taħdem bħala servizz, jew il-verżjoni Docker.",
+  "bizUserRegisterHint": "cmdb u itam: min jista' jara (read) jew ibiddel (write) il-paġni CMDB u ITAM. Ħadd ieħor ma jara dawn il-paġni, ħlief il-gruppi b'settings:write. Min għandu dawn il-permessi biss ma jara xejn aktar minn Z9, għalhekk neħħi l-marka minn map:read għalihom.",
   "repAlertLicEnd": "Liċenzja tiskadi",
   "repAlertLicOver": "Aktar liċenzji qed jintużaw milli nxtraw",
   "itamPage": "Assi",

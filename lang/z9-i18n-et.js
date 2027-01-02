@@ -7525,6 +7525,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "„Uuenda kohe“ ilmub siia, kui selles arvutis töötab ka Windowsi agent ja see tohib käske käivitada.",
   "bizOnlyHere": "Teised arvutid ei saa seda Z9-t avada ja nendes olevad agendid ei saa ühendust: see vastab ainult selles arvutis. Selle muutmiseks käivitage GitHubist Z9-Setup ja valige “Server for the whole network”.",
   "bizUseServer": "Meeskonnale või ettevõttele soovitame tungivalt GitHubi serveripaigaldust, mis saab töötada teenusena, või Dockeri versiooni.",
+  "bizUserRegisterHint": "cmdb ja itam: kes tohib CMDB ja ITAM-i lehti näha (read) või muuta (write). Keegi teine neid lehti ei näe, välja arvatud rühmad, millel on settings:write. Inimesed, kellel on ainult need õigused, ei näe Z9-st midagi muud, seega eemaldage neil linnuke map:read eest.",
   "repAlertLicEnd": "Litsents lõpeb",
   "repAlertLicOver": "Kasutusel on rohkem litsentse kui ostetud",
   "itamPage": "Varad",

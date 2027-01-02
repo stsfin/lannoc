@@ -27,8 +27,8 @@ def _online(value: Any) -> str:
 
 
 def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, limit_per_group: int = 8,
-                scope: list[str] | None = None, saved: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Every word of the query must be in the item. scope: the customers the caller's role is limited to."""
+                scope: list[str] | None = None, saved: dict[str, Any] | None = None, with_cmdb: bool = True) -> dict[str, Any]:
+    """Every word of the query must be in the item. scope: the customers the caller's role is limited to. with_cmdb: the caller may read the CMDB."""
     from z9_flows import list_flows
     from z9_change_log import list_change_requests
     from z9_cmdb_items import items_for
@@ -91,7 +91,7 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
                            lambda a: (a.get("agent_id"), a.get("hostname"), a.get("ip"), a.get("os"), a.get("site"), a.get("device_role"), a.get("serial_number"),
                                       a.get("manufacturer"), a.get("model"), a.get("tags"), a.get("notes"), customer(a), ids.get(f"endpoint:{a['agent_id']}")),
                            lambda a: _item(a["agent_id"], a.get("hostname"), (a.get("ip"), a.get("os"), customer(a), a.get("site")), _online(a["online"]), "open_rmm_agent")),
-        "cmdb": find([i for i in items if i["kind"] not in ("device", "endpoint")],
+        "cmdb": find([i for i in items if with_cmdb and i["kind"] not in ("device", "endpoint")],
                      lambda i: (i["id"], i["otherIds"], i["name"], i["about"], i["place"], i["owner"], i["team"], (i.get("cable") or {}).get("note")),
                      lambda i: _item(i["key"], i["name"], (i["id"], i["about"], i["place"]), "", "open_item", kind=i["kind"])),
         "mdm_devices": find(fleet_mdm_devices(data_dir, scope),
@@ -123,9 +123,10 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
 
 
 def _route_search(req: Any) -> None:
+    from z9_register_rights import may
     limit = req.query("limit", "8")
     req.send(200, omni_search(req.data_dir, req.topology(), req.query("q"), max(1, min(25, int(limit) if limit.isdecimal() else 8)),
-                              customer_scope(req), req.settings()))
+                              customer_scope(req), req.settings(), may(req, "cmdb:read")))
 
 
 ROUTES = [

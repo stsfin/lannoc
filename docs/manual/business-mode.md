@@ -64,6 +64,7 @@ People can sign in with Google, Entra ID, Authentik, Authelia, Keycloak or anoth
 - **Google**: enter *Allowed domain*. Anybody can have a Google account, so without a domain Z9 lets in only people who have an account here already, or whose address is in the list of administrators or engineers.
 - **Unchecked email address**: Z9 refuses it when rights, the allowed domain or the username depend on the address. Mark the address as verified in the sign-in service, or give the rights through groups.
 - **Groups** are read at every sign-in. If the service no longer makes the last administrator one, Z9 refuses that sign-in and changes nothing.
+- **CMDB and ITAM**: a security group in Z9 that gives only [these permissions](accounts.md#who-may-use-the-cmdb-and-itam) also takes the people of the group with the same name at the service. Name it *Finance*, for example, if the group is called that there. Whoever has no other group is then not put in *Viewers*.
 - **An account belongs to one person at the service**: Z9 stores the ID that the service gives for the person. A new username at the service does not matter, and somebody else with the same name is refused.
 - **Local accounts**, also the built-in `admin`, cannot use single sign-on. An account that signed in this way before the update keeps working.
 - **Another sign-in service**: the IDs change with it. Delete the old single sign-on accounts, and they are made again at the next sign-in.

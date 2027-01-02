@@ -222,7 +222,7 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str, same_br
     raw_sub = str(id_sub or claims.get("sub") or "").strip()
     iss = str(id_iss or o.get("issuerUrl") or "").strip().rstrip("/")
     oidc_sub = f"{iss}|{raw_sub}" if raw_sub else ""
-    out = {"username": username, "displayName": display_name, "groupName": mapped_group, "sub": oidc_sub,
+    out = {"username": username, "displayName": display_name, "groupName": mapped_group, "providerGroups": idp_groups, "sub": oidc_sub,
            # Anybody can have a Google account, so without a domain it says nothing about who may come in.
            "mayBeNew": bool(allowed_dom) or mapped_group != "Viewers" or not _is_google(iss)}
     if st.get("stepUpUser"):
@@ -359,7 +359,7 @@ def _route_oidc_callback(req: Any) -> None:
             return
         tok = login_or_provision_oidc_user(
             saved, info["username"], info["displayName"], info["groupName"],
-            oidc_sub=str(info.get("sub") or ""), may_be_new=info["mayBeNew"],
+            oidc_sub=str(info.get("sub") or ""), may_be_new=info["mayBeNew"], provider_groups=info.get("providerGroups"),
             ip_addr=req.http.client_address[0] if req.http.client_address else "",
             user_agent=str(req.headers.get("User-Agent") or ""),
         )

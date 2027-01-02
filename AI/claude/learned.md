@@ -3,6 +3,7 @@
 ## How it is built
 
 - `serve_map.py` starts the server and hands requests to the modules. A module has a list `ROUTES = [(method, path, handler, module switch, permission)]`.
+- Accounts that have only the permissions for the CMDB and ITAM are refused every other address (`modules/core/z9_register_rights.py`). If both pages need another address, add it there, and give its route a permission.
 - `modules/core/z9_common.py` has `KeyedError(key, english, params)`: a refusal that the page shows in the user's language.
 - What belongs in a database goes through `modules/core/z9_data_store.py`: into the database of Business Mode, or the SQLite file that comes with Z9.
 - In the browser, `window.Z9Core` has the shared helpers (`t`, `esc`, `postJson`, `press`, `toast`, `drawCard`). A new settings card also needs a line in `modules/core/z9-settings-cards.js`.

@@ -7528,6 +7528,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Aggiorna ora\" appare qui quando anche l'agente Windows è in esecuzione su questo computer e può eseguire comandi.",
   "bizOnlyHere": "Gli altri computer non possono aprire questo Z9 e i loro agenti non possono connettersi: risponde solo su questo computer. Per cambiare, esegui Z9-Setup da GitHub e scegli “Server for the whole network”.",
   "bizUseServer": "Per un team o un’azienda consigliamo vivamente l’installazione server da GitHub, che può funzionare come servizio, o la versione Docker.",
+  "bizUserRegisterHint": "cmdb e itam: chi può vedere (read) o modificare (write) le pagine CMDB e ITAM. Nessun altro vede queste pagine, tranne i gruppi con settings:write. Chi ha solo queste autorizzazioni non vede altro di Z9, quindi togli la spunta da map:read per queste persone.",
   "repAlertLicEnd": "Una licenza scade",
   "repAlertLicOver": "Più licenze in uso che acquistate",
   "itamPage": "Beni",

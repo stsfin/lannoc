@@ -142,6 +142,7 @@ from z9_common import KeyedError, main_ip_follows, no_permission, node_macs as g
 from z9_image_store import ImageStore
 from z9_old_text_keys import new_keys_in as _new_text_keys_in
 from z9_wan_latency import WanLatencyMonitor
+import z9_register_rights
 import z9_account_limits
 import z9_mail_sender as _mail_sender
 from z9_report_files import build_pdf_report, number_or
@@ -1591,23 +1592,6 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/watchdogs/run",
     "/api/v45/cable-book",
     "/api/v45/cable-book/delete",
-    "/api/cmdb/item/id",
-    "/api/cmdb/item/save",
-    "/api/cmdb/item/delete",
-    "/api/cmdb/item/details",
-    "/api/cmdb/item/need",
-    "/api/itam/purchase",
-    "/api/itam/hand-out",
-    "/api/itam/return",
-    "/api/itam/dispose",
-    "/api/itam/stock/save",
-    "/api/itam/stock/book",
-    "/api/itam/stock/delete",
-    "/api/itam/licenses/save",
-    "/api/itam/licenses/holder",
-    "/api/itam/licenses/delete",
-    "/api/cmdb/type/save",
-    "/api/cmdb/type/delete",
     "/api/v45/ai/config",
     "/api/v45/ai/models",
     "/api/v45/fw-matrix",
@@ -5529,7 +5513,7 @@ class Z9Handler(BaseHTTPRequestHandler):
     def parse_request(self) -> bool:
         # One handler serves every request of a connection, and a reverse proxy sends those of many people over one:
         # who asked before says nothing about this request.
-        self._api_tok_state = self._api_token = self._rmm_group_cache = None
+        self._api_tok_state = self._api_token = self._rmm_group_cache = self._account_cache = None
         ok = super().parse_request()
         for new, old in OLD_HEADERS.items() if ok else ():
             if self.headers.get(new) is None and self.headers.get(old) is not None:
@@ -5700,6 +5684,25 @@ class Z9Handler(BaseHTTPRequestHandler):
             if req_path in guest_allowed_exact or req_path.startswith("/api/images/"):
                 return True
         return False
+
+    def is_trusted_caller(self) -> bool:
+        """An emergency code, the old Admin PIN or an API token: no account, so its permissions don't come from groups."""
+        toks = [str(self.headers.get("X-Z9-Token") or "").strip(), self._cookie_token() if self.command == "GET" else ""]
+        return any(tok and _auth.is_valid_token(tok) for tok in toks) or self._check_api_token()[0] is not None
+
+    def signed_account(self) -> dict[str, Any] | None:
+        """The account that asks, with its permissions, groups and limits. The cookie counts only for what reads (see _login_gate_ok)."""
+        if getattr(self, "_account_cache", None) is None:
+            saved, toks = _read_settings_under_lock(), [str(self.headers.get("X-Z9-Token") or "").strip(), self._cookie_token() if self.command == "GET" else ""]
+            self._account_cache = (next((u for u in (bm_get_session_user(saved, tok) for tok in toks if tok) if u), None),)
+        return self._account_cache[0]
+
+    def _register_refused(self, path: str, open_to_all: bool) -> bool:
+        """Answers 401 or 403 when the CMDB or ITAM is not for this account, or nothing else is (z9_register_rights.py)."""
+        refused = z9_register_rights.refusal(self, self.command, path, ROUTER.permission_for(self.command, path), open_to_all)
+        if refused:
+            self._send_json(*refused)
+        return refused is not None
 
     def _rmm_group(self, requested: str | None = None) -> str:
         """The RMM role (user group) this request acts as, decided by the server.
@@ -6048,6 +6051,11 @@ class Z9Handler(BaseHTTPRequestHandler):
                 return
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error_key": "authLoginRequired", "error": "Login required"})
             return
+        if gated and path.endswith("/topology-data.js") and z9_register_rights.has_only_these(self):  # a <script> of the page
+            self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8", b"window.TOPOLOGY_DATA = null;\n")
+            return
+        if self._register_refused(path, not gated):
+            return
         if path.startswith("/api/v56/rmm-agent/") and (qs.get("agent_id") or qs.get("agentId")):
             why = self._rmm_agent_scope_refusal([*qs.get("agent_id", []), *qs.get("agentId", [])])
             if why:
@@ -6315,6 +6323,9 @@ class Z9Handler(BaseHTTPRequestHandler):
         _refused = z9_account_limits.post_refusal(bm_get_session_user(_read_settings_under_lock(), _tok), path) if _tok.startswith("lmb_") else None
         if _refused:
             self._send_json(HTTPStatus.FORBIDDEN, _refused)
+            return
+
+        if self._register_refused(path, not path.startswith("/api/") or path in LOGIN_GATE_EXEMPT_POST_PATHS or path.startswith(LOGIN_GATE_EXEMPT_POST_PREFIXES)):
             return
 
         if path in SETTINGS_RBAC_POST_PATHS:

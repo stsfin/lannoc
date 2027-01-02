@@ -15,9 +15,9 @@ _MOST, _MOST_LOG, _MOST_PIECES = 2000, 100, 1_000_000
 
 
 def _mine(req: Any) -> Any:
-    from z9_msp_fleet_data import customer_scope
+    from z9_register_rights import customers_of
     from z9_rmm_roles import in_scope
-    scope = customer_scope(req)
+    scope = customers_of(req)
     return lambda x: in_scope(scope, x.get("customerId"), "")
 
 
@@ -97,8 +97,8 @@ def _route_delete(req: Any) -> None:
 
 # HTTP routes (modules/core/z9_router.py)
 ROUTES = [
-    ("GET", "/api/itam/stock", _route_stock, None),
-    ("POST", "/api/itam/stock/save", _route_save, None),
-    ("POST", "/api/itam/stock/book", _route_book, None),
-    ("POST", "/api/itam/stock/delete", _route_delete, None),
+    ("GET", "/api/itam/stock", _route_stock, None, "itam:read"),
+    ("POST", "/api/itam/stock/save", _route_save, None, "itam:write"),
+    ("POST", "/api/itam/stock/book", _route_book, None, "itam:write"),
+    ("POST", "/api/itam/stock/delete", _route_delete, None, "itam:write"),
 ]

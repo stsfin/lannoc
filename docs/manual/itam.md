@@ -77,9 +77,14 @@ The serial number, price, purchase date and end of warranty of a device on the m
 
 ## Permissions
 
-- Everybody who may see the map sees ITAM. An account that is limited to some customers sees only their equipment, stock and licenses, and what has no customer.
-- Administrators, operators and technicians can hand out, take back, dispose, book stock and change licenses. An account that may only look changes nothing.
-- Only an administrator adds items to the CMDB, and changes the years of use for all equipment.
+The [security groups](accounts.md#who-may-use-the-cmdb-and-itam) decide who may use ITAM:
+
+- `itam:read`: see the equipment, the stock and the licenses, with prices, suppliers and who has what.
+- `itam:write`: also change them, hand out, take back, dispose, book stock, and add or delete equipment.
+- Without one of them, somebody sees no ITAM in the menu, and the server refuses the data. Administrators have both.
+- **Finance**: put these people in the ready-made group *ITAM*. After the sign-in they see the three pages of ITAM and nothing else of Z9: no map, no endpoints, no settings. On the page of a device they see its purchase, price, who has it, and its history, but no addresses, connections or tickets.
+- An account that is limited to some customers sees only their equipment, stock and licenses.
+- Only an administrator changes the years of use for all equipment.
 - API: `GET /api/itam/assets`, `GET /api/itam/stock` and `GET /api/itam/licenses`, and `POST` as listed in the [API reference](api-reference.md).
 
 ## Limits and what is not supported
@@ -95,4 +100,5 @@ The serial number, price, purchase date and end of warranty of a device on the m
 - `modules/map/z9_itam_stock.py`: The stock
 - `modules/map/z9_itam_licenses.py`: Licenses, what is in use, and the warnings
 - `modules/core/z9_data_store.py`: The records in the database
+- `modules/core/z9_register_rights.py`: Who may read and change ITAM, and what an account sees that has nothing else
 - `modules/core/z9_ui_visibility.py`: Whether ITAM is there with the top bar

@@ -15,6 +15,10 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 - **Blocks for the CMDB in flows** *(2027)*: *exists*: flows can open tickets, and the CMDB has an API ([manual](manual/cmdb.md#permissions)). *To do*: blocks that create and update items: owner, stage, specifications, configuration and dependencies. And one that looks an item up, so that later blocks can use its details, for example to open a ticket for its owner.
 
 ### core
+- **Audit of what each group can see and change** *(2027)*: *exists*: the permissions of the [security groups](manual/accounts.md#what-an-account-may-do), the roles in RMM, and accounts that have nothing but the CMDB or ITAM. *To do*: go through every page, button and address of the server, and check for each group that what it may not use is missing in the menus and refused by the server.
+  - Found already: `map:read` is not checked when data is read. A group without it, but with any permission besides those for the CMDB and ITAM, can still read the map.
+  - Permissions for more parts of Z9, where a group today gets all or nothing, and a name and a short explanation in place of codes such as `map:read`.
+  - A table in the manual: every page, and which permission it needs.
 - **What belongs in the database instead of files** *(2027)*: *exists*: the accounts are in a database, in Business Mode the map too, and everything in the CMDB: in an external database, or in the SQLite database that comes with Z9. The rest is in files in the data folder. *To do*: go through those files and decide for each whether it moves:
   - Probably: racks, the cable book, the history of devices, endpoints, tickets, customers, the knowledge base, incidents, flows and settings. They belong together, several people change them, or they grow.
   - Probably not: pictures and attached files, keys, certificates, logs, and what Z9 needs before it can reach a database.

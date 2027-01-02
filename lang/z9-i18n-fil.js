@@ -6380,6 +6380,7 @@
       "updServiceNoAgent": "Lalabas dito ang \"I-update Ngayon\" kapag tumatakbo rin sa computer na ito ang Windows agent at pinapayagan itong magpatakbo ng mga command.",
       "bizOnlyHere": "Hindi mabubuksan ng ibang computer ang Z9 na ito, at hindi makakakonekta ang mga agent sa mga iyon: sa computer na ito lang ito sumasagot. Para baguhin iyon, patakbuhin ang Z9-Setup mula sa GitHub at piliin ang “Server for the whole network”.",
       "bizUseServer": "Para sa isang team o kumpanya, mahigpit naming inirerekomenda ang server installer mula sa GitHub, na puwedeng tumakbo bilang serbisyo, o ang bersyong Docker.",
+  "bizUserRegisterHint": "cmdb at itam: kung sino ang puwedeng tumingin (read) o magbago (write) sa mga page ng CMDB at ITAM. Walang ibang nakakakita sa mga page na ito, maliban sa mga grupong may settings:write. Ang mga taong ito lang ang pahintulot ay walang ibang nakikita sa Z9, kaya alisin ang tsek sa map:read para sa kanila.",
   "repAlertLicEnd": "Matatapos ang lisensya",
   "repAlertLicOver": "Mas maraming lisensya ang gamit kaysa binili",
   "itamPage": "Mga Ari-arian",

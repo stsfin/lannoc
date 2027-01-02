@@ -5,7 +5,7 @@
   const { t, esc, ico, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, askDelete, say, press } = window.Z9Core;
   const BM = window.Z9Business;
   const ID = "settings-v34-users-card";
-  const PERMISSIONS = ["map:read", "map:write", "devices:power", "ansible:run", "settings:write", "users:manage", "audit:read"];
+  const PERMISSIONS = ["map:read", "map:write", "devices:power", "ansible:run", "settings:write", "users:manage", "audit:read", "cmdb:read", "cmdb:write", "itam:read", "itam:write"];
   const el = (id) => document.getElementById(id);
   const post = (url, body) => fetchOk(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body), ...BM.TIMEOUT });
   let asked = 0, customers = [];
@@ -141,6 +141,7 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         ${PERMISSIONS.map((p) => `<label class="chk" style="margin:0;font-size:11.5px"><input type="checkbox" class="v34-g-perm" id="v34-g-perm-${p.replace(":", "-")}" value="${p}" ${p === "map:read" ? "checked" : ""} /><code>${p}</code></label>`).join("")}
       </div>
+      <div class="hint" style="margin-bottom:6px">${esc(t("bizUserRegisterHint", "cmdb and itam: who may see (read) or change (write) the CMDB and the ITAM pages. Nobody else sees these pages, apart from groups with settings:write. People who have only these permissions see nothing else of Z9, so untick map:read for them."))}</div>
       <div class="hint" id="v34-ng-msg" style="margin-bottom:8px"></div>
       <div style="display:flex;flex-direction:column;gap:4px">
         ${groups.map((g) => `<div style="${ROW};font-size:11.5px">

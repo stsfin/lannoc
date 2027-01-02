@@ -7216,6 +7216,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "Feicfear \"Nuashonraigh Anois\" anseo nuair a bheidh an gníomhaire Windows ag rith ar an ríomhaire seo freisin agus cead aige orduithe a rith.",
   "bizOnlyHere": "Ní féidir le ríomhairí eile an Z9 seo a oscailt, agus ní féidir leis na gníomhairí orthu ceangal: ní fhreagraíonn sé ach ar an ríomhaire seo. Chun é sin a athrú, rith Z9-Setup ó GitHub agus roghnaigh “Server for the whole network”.",
   "bizUseServer": "D’fhoireann nó do chomhlacht, molaimid go láidir an tsuiteáil freastalaí ó GitHub, ar féidir léi rith mar sheirbhís, nó an leagan Docker.",
+  "bizUserRegisterHint": "cmdb agus itam: cé a fhéadfaidh leathanaigh CMDB agus ITAM a fheiceáil (read) nó a athrú (write). Ní fheiceann aon duine eile na leathanaigh seo, seachas grúpaí a bhfuil settings:write acu. Ní fheiceann daoine nach bhfuil acu ach na ceadanna seo aon rud eile de Z9, mar sin bain an tic de map:read dóibh.",
   "repAlertLicEnd": "Ceadúnas ag dul in éag",
   "repAlertLicOver": "Níos mó ceadúnas in úsáid ná mar a ceannaíodh",
   "itamPage": "Sócmhainní",

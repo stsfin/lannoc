@@ -138,6 +138,7 @@
   document.addEventListener("keydown", (e) => {
     const typing = e.target?.closest?.("input, textarea, select") || e.target?.isContentEditable;
     const ctrlK = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k";
+    if (window.Z9PageRights?.().only) return; // there is nothing to go to
     if (!ctrlK && (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || typing)) return;
     e.preventDefault();
     openCommandPalette();

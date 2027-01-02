@@ -6380,6 +6380,7 @@
       "updServiceNoAgent": "„Ažuriraj sada” se pojavljuje ovdje kada i Windows agent radi na ovom računalu i smije pokretati naredbe.",
       "bizOnlyHere": "Druga računala ne mogu otvoriti ovaj Z9, a agenti na njima ne mogu se povezati: odgovara samo na ovom računalu. Da biste to promijenili, pokrenite Z9-Setup s GitHuba i odaberite “Server for the whole network”.",
       "bizUseServer": "Za tim ili tvrtku izričito preporučujemo poslužiteljsku instalaciju s GitHuba, koja može raditi kao usluga, ili verziju za Docker.",
+  "bizUserRegisterHint": "cmdb i itam: tko smije vidjeti (read) ili mijenjati (write) stranice CMDB i ITAM. Nitko drugi ne vidi te stranice, osim grupa sa settings:write. Osobe koje imaju samo te dozvole ne vide ništa drugo u Z9, zato im uklonite kvačicu s map:read.",
   "repAlertLicEnd": "Licenca istječe",
   "repAlertLicOver": "U upotrebi je više licenci nego što je kupljeno",
   "itamPage": "Imovina",

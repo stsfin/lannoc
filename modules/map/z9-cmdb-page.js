@@ -12,8 +12,12 @@
   function openItem(ref) {
     window.Z9Features.open("cmdb", () => {
       window.Z9CmdbList.openAt(ref || "");
-      if (page.isThere()) page.open();
-      else tabWindow("z9-cmdb-window", `${ico("database", 16)} ${NAME}`, [{ id: "cmdb", name: pageName, render }], "cmdb", { width: 1180 });
+      if (page.isThere() && window.Z9PageRights().cmdb) page.open();
+      else {
+        const win = tabWindow("z9-cmdb-window", `${ico("database", 16)} ${window.Z9PageRights().cmdb ? NAME : "ITAM"}`, [{ id: "cmdb", name: pageName, render }], "cmdb", { width: 1180 });
+        const close = win.remove.bind(win);
+        win.remove = () => { close(); window.dispatchEvent(new Event("z9:item-closed")); }; // the list below it may have changed
+      }
     });
   }
 

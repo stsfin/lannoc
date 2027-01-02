@@ -7224,6 +7224,7 @@ Object.assign((window.Z9I18n && window.Z9I18n.TRANSLATIONS && window.Z9I18n.TRAN
   "updServiceNoAgent": "\"Nu bijwerken\" verschijnt hier zodra de Windows-agent ook op deze computer draait en opdrachten mag uitvoeren.",
   "bizOnlyHere": "Andere computers kunnen deze Z9 niet openen en agents daarop kunnen geen verbinding maken: hij antwoordt alleen op deze computer. Voer Z9-Setup van GitHub uit en kies “Server for the whole network” om dat te wijzigen.",
   "bizUseServer": "Voor een team of bedrijf raden we de serverinstallatie van GitHub, die als service kan draaien, of de Docker-versie sterk aan.",
+  "bizUserRegisterHint": "cmdb en itam: wie de pagina's CMDB en ITAM mag zien (read) of wijzigen (write). Niemand anders ziet deze pagina's, behalve groepen met settings:write. Wie alleen deze rechten heeft, ziet verder niets van Z9. Haal voor hen dus het vinkje bij map:read weg.",
   "repAlertLicEnd": "Licentie verloopt",
   "repAlertLicOver": "Meer licenties in gebruik dan gekocht",
   "itamPage": "Bedrijfsmiddelen",

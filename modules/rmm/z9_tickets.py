@@ -441,6 +441,7 @@ def route_v57_tickets_list(req: Any) -> None:
     res = list_tickets(req.data_dir, status=req.query("status").strip(), customer_id=req.query("customer_id").strip())
     from z9_mail_account import account
     from z9_mail_sender import mail_ready
+    from z9_register_rights import without_items
     from z9_rmm_roles import in_scope
     from z9_ticket_ai import tools
     from z9_ticket_ai_own import own_tools
@@ -450,6 +451,7 @@ def route_v57_tickets_list(req: Any) -> None:
     _, scope = _ticket_scope(req)
     if scope is not None:
         res["tickets"] = [t for t in res["tickets"] if in_scope(scope, t.get("customer_id"), t.get("site"))]
+    res["tickets"] = without_items(req, res["tickets"])
     req.send(200, res)
 
 

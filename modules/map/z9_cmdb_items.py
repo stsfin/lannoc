@@ -178,21 +178,47 @@ def build_items(topology: dict[str, Any], book: list[dict[str, Any]], racks: lis
 
 
 def load_items(req: Any) -> list[dict[str, Any]]:
-    """The items that the caller may see: of the endpoints and of the items that people made only those of the customers of their role."""
-    from z9_msp_fleet_data import customer_scope
-    return items_for(req.data_dir, req.topology(), customer_scope(req))
+    """The items that the caller may see: of the endpoints and of the items that people made only those of the customers of their role, and for
+    somebody who may only use ITAM, equipment. Who may use neither is refused by the routes of both, and gets here only through a ticket."""
+    from z9_itam_assets import is_equipment
+    from z9_register_rights import customers_of, rights_of
+    items, have = items_for(req.data_dir, req.topology(), customers_of(req)), rights_of(req.http)
+    return [{**i, "needs": []} for i in items if is_equipment(i)] if "itam:read" in have and "cmdb:read" not in have else items
 
 
 def items_for(data_dir: Path, topology: dict[str, Any], scope: list[str] | None) -> list[dict[str, Any]]:
-    from z9_msp_fleet_data import fleet_agents, fleet_warranties
+    from z9_msp_fleet_data import fleet_agents, fleet_customers, fleet_warranties
     from z9_racks import saved_racks
     from z9_rmm_roles import in_scope
     store = read_store(data_dir)
     store["items"] = [x for x in store["items"] if in_scope(scope, x.get("customerId"), x.get("site"))]
     agents = fleet_agents(data_dir, scope)
     others = {f"endpoint:{a['agent_id']}" for a in (agents if scope is None else fleet_agents(data_dir))}
-    return build_items(topology, read_book(data_dir), saved_racks(data_dir), agents, fleet_warranties(data_dir, scope), store, scope is None,
-                       read_itam(data_dir), others, lambda customer_id, site: in_scope(scope, customer_id, site))
+    racks = saved_racks(data_dir)
+    items = build_items(topology, read_book(data_dir), racks, agents, fleet_warranties(data_dir, scope), store, scope is None,
+                        read_itam(data_dir), others, lambda customer_id, site: in_scope(scope, customer_id, site))
+    return items if scope is None else _only_theirs(items, topology, racks, fleet_customers(data_dir), lambda customer_id, site: in_scope(scope, customer_id, site))
+
+
+def _only_theirs(items: list[dict[str, Any]], topology: dict[str, Any], racks: list[dict[str, Any]], customers: list[dict[str, Any]], may_see: Any) -> list[dict[str, Any]]:
+    """Without the devices of the map that belong to other customers or to nobody, and without the racks and cables that lead to one of them."""
+    from z9_account_limits import customer_of_device
+    theirs = {str(n["id"]) for n in topology.get("nodes") or [] if isinstance(n, dict) and n.get("id") and may_see(customer_of_device(n, customers), n.get("site"))}
+    theirs |= {i["nodeId"] for i in items if i.get("nodeId") and i.get("agentId")}  # its endpoint is theirs
+    holds = {str(r.get("id") or ""): {str(x["nodeId"]) for x in r.get("slots") or [] if x.get("nodeId")} for r in racks}
+
+    def shown(i: dict[str, Any]) -> bool:
+        if i["kind"] in ("rack", "cable"):
+            ids = holds.get(i["rackId"], set()) if i["kind"] == "rack" else {x for x in (i["cable"]["srcId"], i["cable"]["dstId"]) if x}
+            return bool(ids) and ids <= theirs
+        return not i.get("nodeId") or i["nodeId"] in theirs
+    left = [i for i in items if shown(i)]
+    keys = {i["key"] for i in left}
+    for i in left:
+        i["needs"] = [n for n in i["needs"] if n["key"] in keys]
+        i["faults"] = [f if "others" not in f else {**f, "others": [x for x in f["others"] if x["key"] in keys]} for f in i["faults"]]
+        i["faults"] = [f for f in i["faults"] if f.get("others") != []]
+    return left
 
 
 def find_item(items: list[dict[str, Any]], ref: str) -> dict[str, Any] | None:

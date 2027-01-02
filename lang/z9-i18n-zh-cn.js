@@ -6380,6 +6380,7 @@
       "updServiceNoAgent": "当 Windows 代理也在此计算机上运行并获准执行命令时，此处会显示“立即更新”。",
       "bizOnlyHere": "其他计算机无法打开此 Z9，其上的代理也无法连接：它只在本机上响应。要更改这一点，请运行 GitHub 上的 Z9-Setup 并选择“Server for the whole network”。",
       "bizUseServer": "对于团队或公司，我们强烈建议使用 GitHub 上可作为服务运行的服务器安装程序，或 Docker 版本。",
+  "bizUserRegisterHint": "cmdb 和 itam：谁可以查看（read）或更改（write）CMDB 和 ITAM 页面。除拥有 settings:write 的组外，其他人看不到这些页面。只有这些权限的人看不到 Z9 的其他任何内容，因此请为他们取消勾选 map:read。",
   "repAlertLicEnd": "许可证即将到期",
   "repAlertLicOver": "使用中的许可证多于购买数量",
   "itamPage": "资产",
