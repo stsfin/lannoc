@@ -9,6 +9,7 @@ import os
 import sqlite3
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
@@ -143,8 +144,10 @@ class StoreMoveFirstSetupRestoreTests(LiveServerCase):
         self.assertEqual(self._load(blob, "Wrong-Passphrase-999")[1]["error_key"], "offsiteErrOpen")
         self.assertFalse((self.d / "move-in").exists())
 
-        with mock.patch("z9_admin_pin_routes.start_again") as again:
+        asked = threading.Event()
+        with mock.patch("z9_admin_pin_routes.start_again", side_effect=asked.set) as again:
             st, res = self._load(blob)
+            asked.wait(10)  # the answer comes first; without this, the real restart could end the whole test run
         self.assertEqual((st, res.get("devices"), res.get("endpoints"), res.get("accounts")), (200, 2, 1, 1), res)
         again.assert_called_once()
 
