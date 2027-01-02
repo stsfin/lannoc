@@ -25,12 +25,11 @@
     const folders = V.folders().filter((f) => (f.kind === "personal") === mine).sort((a, b) => V.nameOf(a).localeCompare(V.nameOf(b)));
     const inside = (f) => V.items().filter((i) => i.folderId === f.id);
     if (!now.open) now.open = new Set(folders.reduce((n, f) => n + inside(f).length, 0) <= OPEN_ALL ? folders.map((f) => f.id) : []);
-    const mayAdd = (f) => V.can(f, "write") && V.key(f.id);
     const addFolder = () => Folders.create((id) => { now.open.add(id); again(); });
     const buttons = `${mayCreate && !mine ? `<button type="button" class="btn sm ${folders.length ? "" : "primary"}" data-new-folder>${ico("folder", 13)} ${esc(t("pwNewFolderTitle", "New shared folder"))}</button>` : ""}
       ${admin && !mine ? `<button type="button" class="btn sm" data-creators>${ico("users", 13)} ${esc(t("pwCreators", "Who may make team folders"))}</button>` : ""}`;
     box.innerHTML = folders.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><input type="search" data-q value="${esc(now.q)}" placeholder="${esc(t("pwSearchPh", "Search vault…"))}" aria-label="${esc(t("pwSearchPh", "Search vault…"))}" style="flex:1 1 220px;min-width:0;max-width:420px">
-        ${folders.some(mayAdd) ? `<button type="button" class="btn sm primary" data-new>${ico("plus", 13)} ${esc(t("pwNewEntry", "New entry"))}</button>` : ""}${buttons}</div><div class="table-card" style="overflow-x:auto;margin:0" data-list></div>`
+        ${folders.some((f) => V.can(f, "write")) ? `<button type="button" class="btn sm primary" data-new>${ico("plus", 13)} ${esc(t("pwNewEntry", "New entry"))}</button>` : ""}${buttons}</div><div class="table-card" style="overflow-x:auto;margin:0" data-list></div>`
       : `<div class="settings-card" style="max-width:620px;margin:0 auto"><p class="hint" style="margin:0">${esc(mayCreate ? t("pwTeamEmpty", "There is no team folder yet. Make one, and choose which accounts and groups may use or change its passwords.") : t("pwTeamNone", "Nobody has shared a folder with you yet."))}</p><div style="display:flex;gap:6px;flex-wrap:wrap">${buttons}</div></div>`;
     press(box.querySelector("[data-creators]"), Folders.creators);
     press(box.querySelector("[data-new-folder]"), addFolder);
@@ -48,7 +47,7 @@
         <td>${group(`${p && may("write") ? small("data-edit", "edit", t("commonRoleEdit", "Edit")) : ""}${may("write") ? small("data-del", "trash", t("deleteBtn", "Delete")) : ""}`)}</td></tr>`;
     };
     const folderRow = (f, count, open) => `<tr data-folder="${esc(f.id)}"><td colspan="${columns.length - 1}"><button type="button" data-toggle aria-expanded="${open}" style="all:unset;cursor:pointer;font-weight:700">${ico(open ? "chevronDown" : "chevronRight", 13)} ${ico("folder", 14)} ${esc(f.name)}</button> <span class="hint">${count}</span></td>
-      <td>${group(`${mayAdd(f) ? small("data-add", "plus", t("pwNewEntry", "New entry")) : ""}${f.myRights.includes("share") && mayShare ? small("data-access", "users", `${t("pwShareFolderTitle", "Folder access")}: ${f.name}`) : ""}`)}</td></tr>`;
+      <td>${group(`${V.can(f, "write") ? small("data-add", "plus", t("pwNewEntry", "New entry")) : ""}${f.myRights.includes("share") && mayShare ? small("data-access", "users", `${t("pwShareFolderTitle", "Folder access")}: ${f.name}`) : ""}`)}</td></tr>`;
 
     function draw() {
       const q = now.q.trim().toLowerCase(), value = columns.find(([key]) => key === now.sort.key)[2];
@@ -89,7 +88,7 @@
     }
     box.querySelector("[data-q]").addEventListener("input", (e) => { now.q = e.target.value; draw(); });
     box.querySelector("[data-new]")?.addEventListener("click", () => {
-      const may = folders.filter(mayAdd);
+      const may = folders.filter((f) => V.can(f, "write"));
       write((may.find((f) => now.open.has(f.id)) || may[0]).id);
     });
     draw();

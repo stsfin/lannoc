@@ -70,7 +70,7 @@
     return (Array.isArray(data) ? data : data.items || []).filter((it) => !it.deletedDate).map((it) => {
       const login = it.login || {}, [first, ...more] = (login.uris || []).map((u) => u.uri).filter(Boolean);
       const flat = (o) => Object.entries(o || {}).filter(([, v]) => typeof v !== "object");
-      return entry(it.type === 2 ? "note" : "login", { title: it.name || it.title, url: first || it.url, username: login.username || it.username, password: login.password || it.password, totp: login.totp || it.totp, notes: it.notes },
+      return entry((it.type || 1) === 1 ? "login" : "note", { title: it.name || it.title, url: first || it.url, username: login.username || it.username, password: login.password || it.password, totp: login.totp || it.totp, notes: it.notes },
         [...more.map((u) => ["URL", u]), ...flat(it.card), ...flat(it.identity), ...flat(it.sshKey), ...(it.fields || []).map((f) => [f.name, f.value]), [t("pwOneFolder", "Folder"), folders.get(it.folderId)]]);
     });
   }

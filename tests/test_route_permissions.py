@@ -26,6 +26,7 @@ _IN_HANDLER_GATE_MARKERS = (
     "pin_ok(",
     "_report_admin_ok",
     "_require_",
+    "store.asking(",  # the password manager: refuses whoever has no account, its functions then check the right in the folder
 )
 
 

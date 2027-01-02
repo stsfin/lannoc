@@ -17,8 +17,11 @@
     if (why) toast(why, "info");
     const shown = watching.filter(([box]) => box.isConnected);
     watching = [];
-    shown.forEach(([, again]) => again());
+    shown.forEach(([box, again]) => { box.textContent = ""; again(); });
   }
+
+  // For what happens in one window and another one shows too.
+  const drawAll = () => watching.filter(([box]) => box.isConnected).forEach(([, again]) => again());
 
   const loadStatus = async () => { S.status = await fetchJson("/api/passwords/status"); return S.status; };
 
@@ -61,6 +64,7 @@
       id: old?.id || "", version: old?.version, folderId, keyVersion: f.keyVersion, kind, rotateAt, cmdbItemId,
       ...(await C.encryptItem(S.keys.get(folderId), plain, `folder:${folderId}`)),
     });
+    if (old && old.folderId !== folderId) drawAll(); // from the own passwords to the team, or back
     return item;
   }
 
