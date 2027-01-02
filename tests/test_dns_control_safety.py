@@ -307,7 +307,8 @@ db IN CNAME host
         calls: list = []
 
         def lego(argv, **kw):
-            calls.append(argv)
+            if argv[0] == "/usr/bin/lego":  # a thread of another test may still ping something
+                calls.append(argv)
             return subprocess.CompletedProcess(argv, 0, stdout="Commands:\n  run\n  migrate\n  certificates\n" if "--help" in argv else "ok", stderr="")
 
         with mock.patch.object(certs, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", side_effect=lego):
