@@ -48,10 +48,10 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
   - Import from other password managers, and links to items of the CMDB, endpoints and customers.
   - Send a password once: a link that works one time, or until a date, for somebody without an account. Encrypted in the browser, with the key only in the link.
   - For scripts: read a password with a command or an [API token](manual/api-tokens.md) that may open only chosen folders.
-  - Examples to learn from. Check how each one does it, and name the licence if code is taken over:
-    - [Psono](https://github.com/psono/psono-server) (Apache 2.0): the server, sharing with people and groups, and the browser extension.
+  - Examples to learn from. Check how each one does it, and name the licence if code is taken over. Take no code from projects under the AGPL, such as Vaultwarden:
+    - [Psono](https://github.com/psono/psono-server) (Apache 2.0) is the main model: encryption in the browser, sign-in, keeping the data in step between devices, sharing with people and groups, and the browser extension. To decide: its server can keep encrypted copies of people's keys. Should Z9 ever do that?
     - [Passwordcockpit](https://github.com/passwordcockpit/passwordcockpit) (BSD 3-Clause): rights for each folder, sign-in over LDAP and a log. It encrypts on the server, and only with an extra PIN in the browser too. Z9 should always do it in the browser.
-    - [Yopass](https://github.com/jhaals/yopass) (Apache 2.0): links that work once. The server never sees the key.
+    - [Yopass](https://github.com/jhaals/yopass) (Apache 2.0): links that work once. The server never sees the key. Small and easy to read, so study it first, together with [Password Pusher](https://github.com/pglombardo/PasswordPusher) (Apache 2.0), which ends a link after a number of views or a time and logs who opened it.
     - [AIPOS](https://github.com/gininaba/AIPOSPasswordManager) (Apache 2.0) and [KeyPass](https://github.com/yogeshPaliyal/KeyPass) (MIT): the phone. Both work without the internet and have autofill. AIPOS keeps its keys in the Android Keystore and knows passkeys, KeyPass imports from Chrome, KeePass and Bitwarden.
     - [pass-cli](https://github.com/reyamira/pass-cli) (Apache 2.0): the command line, use in scripts, and a log that shows when somebody has changed it.
   - Somebody from outside should check the encryption before people are told to trust it.
