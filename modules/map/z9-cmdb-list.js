@@ -17,6 +17,7 @@
     double_serial: () => t("cmdbDoubleSerial", "The serial number {serial} is also on: {names}", { serial: f.value, names: names(f.others) }),
     serial_differs: () => t("cmdbSerialDiffers", "The map has serial number {a}, and the endpoint reports {b}.", { a: f.map, b: f.endpoint }),
     gone: () => f.need ? t("cmdbNeedGone", "It needs {name}, which is no longer there.", { name: f.name }) : t("cmdbGone", "It refers to {name}, which is no longer on the map.", { name: f.name }),
+    off_map: () => t("cmdbOffMap", "It is no longer on the map or in RMM. Set its stage to retired or disposed of, or delete it here."),
   }[f.kind]?.() || f.kind);
   const isOnline = (on) => (on === null || on === undefined ? "" : `<span class="v24-pill ${on ? "ok" : "err"}">${esc(on ? t("commonOnlineLbl", "Online") : t("commonOfflineLbl", "Offline"))}</span>`);
 

@@ -28,7 +28,7 @@ Everybody chooses for themselves, in the menu with their name → *Notifications
 | A webhook started a flow | Only in an open page | Nobody |
 | New tickets | Somebody or something opens a [ticket](ticket-desk.md#tell-a-person) that you may see | Everybody |
 | A note in a ticket names you, or a ticket of yours that waited is open again | Only for you | Everybody |
-| SSL Expiry | A certificate runs out, not in an open page | Administrators |
+| Certificates and licenses | A certificate or a [software license](itam.md#software-licenses) runs out, or more licenses are in use than bought. Not in an open page | Administrators |
 | A flow waits for approval | Not in an open page | Administrators |
 
 - As long as you have not chosen, you get what was set on the cards in *Settings* before.

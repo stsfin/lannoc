@@ -29,7 +29,7 @@
 
   function bind(box) {
     const note = box.querySelector("[data-db-advice]");
-    note?.querySelector("[data-set-up]").addEventListener("click", () => { document.getElementById("z9-cmdb-window")?.remove(); setUp(); });
+    note?.querySelector("[data-set-up]").addEventListener("click", () => { document.querySelectorAll("#z9-cmdb-window,#z9-itam-window").forEach((w) => w.remove()); setUp(); });
     note?.querySelector("[data-close]").addEventListener("click", () => { try { localStorage.setItem(KEY, "1"); } catch (_) { /* until the next drawing */ } note.remove(); });
   }
 

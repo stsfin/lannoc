@@ -78,6 +78,7 @@
     document.getElementById("v40-as-cost").value = a.cost || "";
     document.getElementById("v40-as-pdate").value = a.purchaseDate || "";
     document.getElementById("v40-as-wdate").value = a.warrantyEnd || "";
+    say("v40-as-msg", a.looked?.length ? t("assetLooked", "What you have not entered comes from the endpoint and from the warranty lookup at the maker. What you enter here counts more.") : "");
   }
 
   function renderAssets() {

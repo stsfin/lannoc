@@ -2,10 +2,11 @@
 responsible for it, its lifecycle stage, specifications, configuration, notes, and what it needs to work.
 
 {"types": [{"id", "name", "icon", "fields"}], "items": [{"id", "type", "name", "tag", "customerId", "site"}],
- "details": {key of the item: {"stage", "owner", "technical", "team", "notes", "specs", "config", "needs"}}}
+ "details": {key of the item: {"stage", "stages": [{"stage", "at": the day}], "owner", "technical", "team", "notes", "specs", "config", "needs"}}}
 """
 from __future__ import annotations
 
+import datetime
 import secrets
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -14,7 +15,8 @@ import z9_data_store
 from z9_common import KeyedError
 
 # The types that are there from the start, next to what Z9 finds by itself. The pages have their names and icons.
-BUILT_IN = ("os", "application", "database", "service", "cloud", "saas")
+HARDWARE = ("computer", "monitor", "dock", "phone", "peripheral", "part")
+BUILT_IN = (*HARDWARE, "os", "application", "database", "service", "cloud", "saas")
 FOUND = ("device", "endpoint", "rack", "cable")
 STAGES = ("planned", "ordered", "stock", "in_use", "repair", "retired", "disposed")
 RELATIONS = ("runs_on", "uses")
@@ -104,11 +106,10 @@ def set_item_tag(data_dir: Path | str, item_id: str, tag: str) -> None:
     _change(data_dir, run)
 
 
-def delete_item(data_dir: Path | str, item_id: str) -> None:
-    """Also takes it out of what other items need."""
+def delete_item(data_dir: Path | str, key: str) -> None:
+    """An item of one's own, or what was written about a device that is gone. Also takes it out of what other items need."""
     def run(store: dict[str, Any]) -> None:
-        key = f"item:{item_id}"
-        store["items"] = [x for x in store["items"] if x["id"] != item_id]
+        store["items"] = [x for x in store["items"] if f"item:{x['id']}" != key]
         store["details"].pop(key, None)
         for d in store["details"].values():
             if d.get("needs"):
@@ -146,6 +147,7 @@ def all_keys(item: dict[str, Any]) -> list[str]:
         keys.append(f"endpoint:{item['agentId']}")
     if item.get("cable"):
         keys.append(f"cable:{item['cable']['bookId']}")
+    keys += item.get("formerKeys") or []  # of a device that left the map while its endpoint stayed
     return [k for k in dict.fromkeys(keys) if not k.endswith(":")]
 
 
@@ -175,10 +177,21 @@ def save_details(data_dir: Path | str, item: dict[str, Any], body: dict[str, Any
         if new["stage"] not in ("", *STAGES):
             raise ValueError("Unknown lifecycle stage.")
     new.update({k: _facts(body[k]) for k in ("specs", "config") if k in body})
+    since = str(body.get("stageAt") or "")[:10]
+    if since:
+        try:
+            datetime.date.fromisoformat(since)
+        except ValueError:
+            raise KeyedError("itamErrDate", f"{since} is not a date.", {"date": since}) from None
 
     def run(store: dict[str, Any]) -> list[tuple[str, str, str]]:
         now = _own(store, all_keys(item))
         changed = [(k, now.get(k), v) for k, v in new.items() if (now.get(k) or _empty(k)) != (v or _empty(k))]
+        log = now.get("stages") or []
+        if new.get("stage") and new["stage"] != now.get("stage"):
+            now["stages"] = [*log, {"stage": new["stage"], "at": since or datetime.date.today().isoformat()}][-_MOST_ROWS:]
+        elif since and log and now.get("stage"):  # only the day was corrected
+            now["stages"] = [*log[:-1], {**log[-1], "at": since}]
         now.update(new)
         words = ("stage", "owner", "technical", "team")
         return [(k, str(a or "") if k in words else "", str(b or "") if k in words else "") for k, a, b in changed]

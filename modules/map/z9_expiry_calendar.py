@@ -15,8 +15,8 @@ def _date_of(val: Any) -> datetime.date | None:
         return None
 
 
-def build_expiry_calendar(topo: dict[str, Any], tracked: list[Any], warranties: list[Any]) -> list[dict[str, Any]]:
-    """What runs out, soonest first: tracked certificates and domains, the certificates a scan found on devices, and hardware warranties."""
+def build_expiry_calendar(topo: dict[str, Any], tracked: list[Any], warranties: list[Any], licenses: list[Any] = ()) -> list[dict[str, Any]]:
+    """What runs out, soonest first: tracked certificates and domains, the certificates a scan found on devices, hardware warranties and software licenses."""
     today = datetime.date.today()
     events: list[dict[str, Any]] = []
     seen: set[tuple[str, int]] = set()  # certificates listed already, by address and port
@@ -58,15 +58,25 @@ def build_expiry_calendar(topo: dict[str, Any], tracked: list[Any], warranties: 
         if isinstance(w, dict):
             add("warranty", str(w.get("hostname") or w.get("serial") or w.get("id") or ""), _date_of(w.get("warranty_end")),
                 " ".join(x for x in (str(w.get("vendor") or ""), str(w.get("model") or "")) if x and x != "Auto"))
+    for lic in licenses:
+        add("license", str(lic.get("name") or ""), _date_of(lic.get("until")), str(lic.get("vendor") or ""))
 
     events.sort(key=lambda e: e["daysRemaining"])
     return events
 
 
 def expiry_events(req: Any, topo: dict[str, Any]) -> list[dict[str, Any]]:
-    from z9_msp_fleet_data import customer_scope, fleet_warranties  # only the warranties the caller may see
-    tracked = req.settings().get("trackedDomainsCerts")
-    return build_expiry_calendar(topo, tracked if isinstance(tracked, list) else [], fleet_warranties(req.data_dir, customer_scope(req)))
+    """Of what the caller may see. The warranties are those of the assets: typed in, or looked up at the maker."""
+    from z9_cmdb_items import items_for
+    from z9_itam_assets import OUT
+    from z9_itam_licenses import licenses_for
+    from z9_msp_fleet_data import customer_scope, fleet_warranties
+    scope, tracked = customer_scope(req), req.settings().get("trackedDomainsCerts")
+    items = items_for(req.data_dir, topo, scope)
+    known = {i["agentId"] for i in items if i.get("agentId")}
+    warranties = [{"hostname": i["name"], "vendor": i.get("vendor"), "model": i.get("model"), "warranty_end": i["warrantyEnd"]} for i in items if i.get("warrantyEnd") and i["stage"] not in OUT]
+    warranties += [w for w in fleet_warranties(req.data_dir, scope) if str(w.get("device_id") or "") not in known]  # looked up by hand
+    return build_expiry_calendar(topo, tracked if isinstance(tracked, list) else [], warranties, licenses_for(req.data_dir, scope))
 
 
 def _route_expiry_calendar(req: Any) -> None:

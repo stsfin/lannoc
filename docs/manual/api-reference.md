@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1162
+- **Total `/api/...` routes**: 1176
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1184,6 +1184,35 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v25/isp-sla` | `always` | `read` | Sign-in | Isp sla get |
 | `POST` | `/api/v25/isp-sla/config` | `always` | `settings` | Administrator | Isp sla config |
+
+## `z9_itam_assets` (6)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/itam/assets` | `always` | `read` | Sign-in; administrator for all or part of it | Assets |
+| `POST` | `/api/itam/dispose` | `always` | `settings` | Administrator | Dispose |
+| `POST` | `/api/itam/hand-out` | `always` | `settings` | Administrator | Hand out |
+| `POST` | `/api/itam/options` | `always` | `settings` | Sign-in | Options |
+| `POST` | `/api/itam/purchase` | `always` | `settings` | Administrator | Purchase |
+| `POST` | `/api/itam/return` | `always` | `settings` | Administrator | Return |
+
+## `z9_itam_licenses` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/itam/licenses` | `always` | `read` | Sign-in | List |
+| `POST` | `/api/itam/licenses/delete` | `always` | `settings` | Administrator | Delete |
+| `POST` | `/api/itam/licenses/holder` | `always` | `settings` | Administrator | {id, person} or {id, key}: gives one to a person or to an item of the CMDB. {id, off}: takes it back. |
+| `POST` | `/api/itam/licenses/save` | `always` | `settings` | Administrator | Save |
+
+## `z9_itam_stock` (4)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/itam/stock` | `always` | `read` | Sign-in | Stock |
+| `POST` | `/api/itam/stock/book` | `always` | `settings` | Administrator | {id, change, who}: pieces put in (more than 0) or taken out (less than 0), and for whom or from where. |
+| `POST` | `/api/itam/stock/delete` | `always` | `settings` | Administrator | Delete |
+| `POST` | `/api/itam/stock/save` | `always` | `settings` | Administrator | Save |
 
 ## `z9_itglue` (5)
 

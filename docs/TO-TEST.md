@@ -111,6 +111,8 @@ Only what is still open stands here: delete an item when it works, and the finis
 - **Several filaments in 3D Tags** ([manual](manual/3d-tags.md#several-filaments)): open such a 3MF in PrusaSlicer with an MMU, XL or INDX printer, and in OrcaSlicer or Bambu Studio. Is the text on filament 2 at once? The files follow the source code of the slicers and have not been opened in one.
 - **Cable labels with a QR code** ([manual](manual/rack-designer-and-cables.md)): scan one with the camera of a phone and with the Android app. The browser must open the cable, the app the device at its far end.
 - **Code of an item in the CMDB** ([manual](manual/cmdb.md)): open a device in the *CMDB* and scan its code with the camera of a phone. After the sign-in, the phone must show the page of that device.
+- **ITAM with an external database** ([manual](manual/itam.md)): with Business Mode on PostgreSQL, MySQL / MariaDB or SQL Server, hand out an item, take it back, book stock and add a license. Is all of it still there after a restart, and after you change to another database? So far tried only with the database that comes with Z9.
+- **Programs of a license** ([manual](manual/itam.md#software-licenses)): add a license for a program that is on real endpoints. Is the number in use right, and does the alert come when it is more than you bought?
 - **Label of an endpoint that is only in RMM** ([manual](manual/rack-designer-and-cables.md)): print it, scan it with the app and with the camera of the phone.
 
 **On network hardware & power devices**

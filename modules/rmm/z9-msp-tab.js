@@ -12,7 +12,7 @@
 
   function show() {
     ["map-subbar", "map-view", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view",
-      "campus-view", "stats-view", "audit-view", "flows-view", "rmm-view", "tickets-view", "kb-view", "cmdb-view", "tools-view", "settings-view"
+      "campus-view", "stats-view", "audit-view", "flows-view", "rmm-view", "tickets-view", "kb-view", "cmdb-view", "itam-view", "tools-view", "settings-view"
     ].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
     document.getElementById("tab-msp")?.classList.add("active");

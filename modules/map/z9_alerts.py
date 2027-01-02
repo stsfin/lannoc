@@ -353,6 +353,8 @@ class AlertDispatcher:
             "new_mac": "repAlertNewMac",
             "tls_expiring": "repAlertTlsExp",
             "baseline_drift": "repAlertDrift",
+            "license_ending": "repAlertLicEnd",
+            "license_over": "repAlertLicOver",
             "digest": "repAlertDigest",
         }.get(kind, "")
         kind_lbl = fmt_text(lang, kind_key, kind.replace("_", " ").capitalize()) if kind_key else kind.replace("_", " ").capitalize()

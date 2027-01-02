@@ -57,12 +57,16 @@
     const people = (await window.Z9People.load()).filter((p) => p.active).map((p) => window.Z9People.shownName(p, p.username));
     const word = (name, label, list) => field(label, `<input type="text" data-f="${name}" maxlength="120" list="${list}" value="${esc(i[name])}" />`);
     form(t("cmdbResponsible", "Responsibility and lifecycle"), "user", `
-      ${field(t("cmdbStage", "Lifecycle stage"), `<select data-f="stage">${options(Kinds.STAGES(), i.stage, "—")}</select>`)}
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">${field(t("cmdbStage", "Lifecycle stage"), `<select data-f="stage">${options(Kinds.STAGES(), i.stage, "—")}</select>`)}
+        ${field(t("itamSince", "Since"), `<input type="date" data-f="stageAt" value="${esc(i.stageSince || "")}" />`)}</div>
       ${word("owner", t("cmdbOwner", "Owner"), "cmdb-people")}${word("technical", t("cmdbTechnical", "Technical contact"), "cmdb-people")}${word("team", t("cmdbTeam", "Team"), "cmdb-teams")}
       ${field(t("commonProbeNotes", "Notes"), `<textarea data-f="notes" rows="4" maxlength="4000">${esc(notes)}</textarea>`)}
       ${suggest("cmdb-people", [...people, ...items.flatMap((x) => [x.owner, x.technical])])}${suggest("cmdb-teams", items.map((x) => x.team))}`, async (bd) => {
       await postJson("/api/cmdb/item/details", { key: i.key, ...Object.fromEntries([...bd.querySelectorAll("[data-f]")].map((el) => [el.dataset.f, el.value])) });
       await done();
+    }, (bd) => {
+      const day = bd.querySelector('[data-f="stageAt"]'), now = new Date();
+      bd.querySelector('[data-f="stage"]').addEventListener("change", (e) => { day.value = e.target.value === i.stage ? i.stageSince || "" : new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10); });
     });
   }
 
@@ -135,5 +139,5 @@
     });
   }
 
-  window.Z9CmdbForms = { item, responsible, facts, types };
+  window.Z9CmdbForms = { item, responsible, facts, types, form, field, options, suggest }; // the last four also for ITAM
 })();

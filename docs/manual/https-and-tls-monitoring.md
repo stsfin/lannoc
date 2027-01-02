@@ -20,7 +20,7 @@ Serve Z9 over HTTPS using a self-signed certificate, Let's Encrypt HTTP-01, or a
   - Tracks up to 200 domains (via RDAP with IANA WHOIS port-43 fallback, respecting *Settings → Security & API → Outside Lookups & Privacy → Domain Registration (RDAP)*) and SSL `host:port` endpoints (verified TLS first, unverified fallback with `verifyError`).
   - Background monitor re-checks items every 24 hours (or 1 hour after an error) and sends `tls_expiring` alerts when days left ≤ warning threshold (the field in the card says 14 days; you can enter 1 to 180 for each entry).
 - **Expiry & Warranty Calendar**:
-  - Aggregates tracked domains/SSL certs, probed service certificates (`certDaysLeft`), and customer-scoped RMM warranties sorted soonest-first (`expired`, `critical` ≤ 7 d, `warning` ≤ 30 d, `ok`).
+  - Aggregates tracked domains/SSL certs, probed service certificates (`certDaysLeft`), customer-scoped warranties of endpoints and of the equipment in [ITAM](itam.md), and the end dates of software licenses, sorted soonest-first (`expired`, `critical` ≤ 7 d, `warning` ≤ 30 d, `ok`).
 - **TLS Cert Radar**:
   - Auto-discovers up to 60 HTTPS targets from the topology (`443`, `636`, `8006`, `8443`, `9443`, and `https://` URLs) plus custom targets. **Scan All Certificates Now** probes with 12 workers and shows Subject, Issuer, dates, protocol/cipher, SANs, and SHA-256.
 

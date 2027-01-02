@@ -158,6 +158,7 @@ from z9_vendor_clients import dispatch_vendor_probe
 from z9_config_schedules import start_config_backup_scheduler
 from z9_wake_schedules import evaluate_due_wol_schedules
 from z9_cmdb_history import record_map_cables
+from z9_itam_assets import note_removed
 from z9_device_history import record_topology_changes
 from rmm_client import (
     fetch_datto_rmm,
@@ -520,6 +521,9 @@ import z9_routing_tunnels as _routing_tunnels  # noqa: E402
 import z9_port_matrix as _port_matrix  # noqa: E402
 import z9_cmdb_page as _cmdb_page  # noqa: E402
 import z9_cmdb_edit as _cmdb_edit  # noqa: E402
+import z9_itam_assets as _itam_assets  # noqa: E402
+import z9_itam_stock as _itam_stock  # noqa: E402
+import z9_itam_licenses as _itam_licenses  # noqa: E402
 import z9_label_printer as _label_printer  # noqa: E402
 import z9_guest_vouchers as _guest_vouchers  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
@@ -897,7 +901,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _change_feed,
     _neighbour_links,
     _routing_tunnels,
-    _port_matrix, _label_printer, _guest_vouchers, _cmdb_page, _cmdb_edit, _z9_incident_links_mod,
+    _port_matrix, _label_printer, _guest_vouchers, _cmdb_page, _cmdb_edit, _itam_assets, _itam_stock, _itam_licenses, _z9_incident_links_mod,
     _router_fw,
     z9_secret_refs,
     z9_client_networks,
@@ -1592,6 +1596,16 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/cmdb/item/delete",
     "/api/cmdb/item/details",
     "/api/cmdb/item/need",
+    "/api/itam/purchase",
+    "/api/itam/hand-out",
+    "/api/itam/return",
+    "/api/itam/dispose",
+    "/api/itam/stock/save",
+    "/api/itam/stock/book",
+    "/api/itam/stock/delete",
+    "/api/itam/licenses/save",
+    "/api/itam/licenses/holder",
+    "/api/itam/licenses/delete",
     "/api/cmdb/type/save",
     "/api/cmdb/type/delete",
     "/api/v45/ai/config",
@@ -2924,6 +2938,11 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
             record_map_cables(DATA_DIR, prev_topo, topo)
     except Exception:
         pass
+    try:
+        if prev_topo is not None and not _main_network:
+            note_removed(DATA_DIR, prev_topo, topo)
+    except Exception as exc:  # the map is saved all the same
+        log(f"Assets of removed devices: {exc}")
     fd, tmp_name = tempfile.mkstemp(prefix=".topology.", suffix=".tmp", dir=str(TOPOLOGY_PATH.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -6941,7 +6960,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     threading.Thread(target=_startup_mac_enrich, daemon=True).start()
 
     def _v24_wol_scheduler_loop() -> None:
-        _periodic_last = {"warranty": 0.0, "mdm": 0.0, "m365": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
+        _periodic_last = {"warranty": 0.0, "licenses": 0.0, "mdm": 0.0, "m365": 0.0, "cve": 0.0, "domains": 0.0, "patch": 0.0, "laps": 0.0}
         while not _stop_event.wait(30.0):
             try:
                 topo = load_topology()
@@ -6999,6 +7018,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                         threading.Thread(target=_rmm_agent_mod.tick_weekly_warranty_refresh, args=(DATA_DIR,), daemon=True).start()
                 except Exception as war_exc:
                     log(f"Warranty refresh error: {war_exc}")
+                try:
+                    if _mono - _periodic_last["licenses"] >= 3600:
+                        _periodic_last["licenses"] = _mono
+                        _itam_licenses.check_and_tell(DATA_DIR, _saved_settings(), _alerts.notify)
+                except Exception as lic_exc:
+                    log(f"License check error: {lic_exc}")
                 try:
                     if _mono - _periodic_last["mdm"] >= 600:  # every 6 hours, for connectors that are on; the services can answer slowly
                         _periodic_last["mdm"] = _mono

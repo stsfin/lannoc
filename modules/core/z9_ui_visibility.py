@@ -9,7 +9,7 @@ import z9_data_store
 from z9_enterprise_store import _load_state, _save_state, _STATE_LOCK
 
 _TOGGLEABLE_TABS = ("table", "rack", "ipam", "zigbee", "services", "campus", "stats", "audit", "rmm", "tools")
-_SIDEBAR_FEATURES = ("cmdb",)
+_SIDEBAR_FEATURES = ("cmdb", "itam")
 
 
 def get_ui_visibility(data_dir: Path | str) -> dict[str, Any]:

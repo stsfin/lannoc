@@ -178,7 +178,7 @@
     ["flow", () => t("acctAlFlow", "A webhook started a flow")],
     ["ticketNew", () => t("acctAlTicketNew", "New tickets")],
     ["ticket", () => t("acctAlTicket", "A note in a ticket names you, or a ticket of yours that waited is open again")],
-    ["sslExpiry", () => t("alertRouteEvSsl", "SSL Expiry"), true],
+    ["sslExpiry", () => t("alertRouteEvSsl", "Certificates and licenses"), true],
     ["approval", () => t("acctAlApproval", "A flow waits for approval"), true],
   ];
 

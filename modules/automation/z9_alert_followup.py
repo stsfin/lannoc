@@ -21,6 +21,7 @@ from z9_mobile_push import has_push_server, send_mobile_push
 # kind of alert -> switch on the Alert Routing card
 EVENT_OF_KIND = {"critical_offline": "outage", "wan_down": "outage", "wan_restored": "outage", "service_down": "outage", "service_up": "outage", "new_mac": "unknownMac",
                  "tls_expiring": "sslExpiry", "acme_renew_failed": "sslExpiry", "acme_renew_recovered": "sslExpiry",
+                 "license_ending": "sslExpiry", "license_over": "sslExpiry",
                  "baseline_drift": "drift", "config_changed": "drift",
                  "golden_template_drift": "drift", "config_compliance_drift": "drift",
                  "rogue_dhcp": "unknownMac", "known_bad_address": "unknownMac", "break_glass_used": "unknownMac"}
@@ -121,6 +122,8 @@ def follow_up(data_dir: Path, saved: dict[str, Any], kind: str, node_id: str, la
         "new_mac": "repAlertNewMac",
         "tls_expiring": "repAlertTlsExp",
         "baseline_drift": "repAlertDrift",
+        "license_ending": "repAlertLicEnd",
+        "license_over": "repAlertLicOver",
     }.get(kind, "")
     kind_lbl = fmt_text(lang, kind_key, kind.replace("_", " ").capitalize()) if kind_key else kind.replace("_", " ").capitalize()
     title = f"{kind_lbl}: {label}"

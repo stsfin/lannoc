@@ -13,7 +13,8 @@ from typing import Any
 from z9_cable_book import read_book
 from z9_cable_register import NOT_ON_MAP, all_cables, node_name
 from z9_cmdb_store import all_keys, details_of, read_store
-from z9_common import node_ips, node_macs
+from z9_common import node_ips, node_macs, to_float
+from z9_itam_assets import add_assets, read_itam
 
 # What makers leave in the place of a serial number.
 _NO_SERIAL = {"to be filled by o.e.m.", "default string", "system serial number", "not specified", "not applicable", "not available",
@@ -61,6 +62,7 @@ def _device(node: dict[str, Any], agent: dict[str, Any], warranty: dict[str, Any
                  about=" · ".join(x for x in (next(iter(node_ips(node)), ""), " ".join(x for x in (vendor, model) if x)) if x),
                  place=place or str(node.get("room") or seen.get("site") or ""), serial=str(asset.get("serial") or told),
                  online=online if isinstance(online, bool) else None, nodeId=nid, **seen)
+    item["price"] = to_float(asset.get("cost")) or 0
     item["warrantyEnd"] = str(asset.get("warrantyEnd") or seen.get("warrantyEnd") or "")
     item["purchaseDate"] = str(asset.get("purchaseDate") or seen.get("purchaseDate") or "")
     if agent:  # a label that was printed before the two were linked still opens it
@@ -119,10 +121,12 @@ def _own(row: dict[str, Any]) -> dict[str, Any]:
 
 def _add_details(items: list[dict[str, Any]], store: dict[str, Any], all_seen: bool) -> None:
     """What people wrote about the items. all_seen: the list has every item, so what is not in it is gone."""
-    known = {key: i for i in items for key in reversed(all_keys(i))}
+    known = {key: i for i in items if not i.get("kept") for key in reversed(all_keys(i))}
     for item in items:
         d = details_of(store, all_keys(item))
         item.update({k: str(d.get(k) or "") for k in ("stage", "owner", "technical", "team")})
+        item["stages"] = d.get("stages") or []
+        item["stageSince"] = item["stages"][-1]["at"] if item["stages"] and item["stages"][-1]["stage"] == item["stage"] else ""
         item["needs"] = [{"key": known[n["key"]]["key"], "rel": n.get("rel")} for n in d.get("needs") or [] if n.get("key") in known]
         if all_seen:
             item["faults"] += [{"kind": "gone", "name": str(n.get("name") or n.get("key")), "need": str(n.get("key"))} for n in d.get("needs") or [] if n.get("key") not in known]
@@ -141,19 +145,25 @@ def _mark_doubles(items: list[dict[str, Any]]) -> None:
 
 
 def build_items(topology: dict[str, Any], book: list[dict[str, Any]], racks: list[dict[str, Any]], agents: list[dict[str, Any]],
-                warranties: list[dict[str, Any]], store: dict[str, Any] | None = None, all_seen: bool = True) -> list[dict[str, Any]]:
+                warranties: list[dict[str, Any]], store: dict[str, Any] | None = None, all_seen: bool = True, itam: dict[str, Any] | None = None,
+                others: set[str] = frozenset(), may_see: Any = lambda customer_id, site: True) -> list[dict[str, Any]]:
+    """itam: what is written down about the equipment (z9_itam_assets.py). others: the keys of what exists and the caller may not see."""
     nodes = [n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict) and n.get("id") and str(n.get("category") or "") != "wan"]
     on_map = {str(n["id"]): n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict) and n.get("id")}
     link_ids = {str(k.get("id") or "") for k in (topology or {}).get("links") or [] if isinstance(k, dict)}
     places = {str(s["nodeId"]): f"{r.get('name')} · U{s.get('startU')}" for r in racks for s in r.get("slots") or [] if s.get("nodeId")}
     warranty = {str(w.get("device_id") or ""): w for w in warranties}
+    typed_dates = (itam or {}).get("assets") or {}
     linked: dict[str, dict[str, Any]] = {}
     for a in agents:  # of two that are linked to one device, the second stays an item of its own
         linked.setdefault(str(a.get("linked_topology_node_id") or ""), a)
     linked.pop("", None)
 
     def paper(agent: dict[str, Any]) -> dict[str, Any]:
-        return warranty.get(str(agent.get("agent_id") or "")) or agent.get("warranty") or {}
+        """The dates from the maker, but what somebody typed counts more."""
+        typed = typed_dates.get(f"device:{agent.get('linked_topology_node_id')}") or typed_dates.get(f"endpoint:{agent.get('agent_id')}") or {}
+        said = warranty.get(str(agent.get("agent_id") or "")) or agent.get("warranty") or {}
+        return {**said, **{k: typed[w] for k, w in (("warranty_end", "warrantyEnd"), ("purchase_date", "purchaseDate")) if typed.get(w)}}
 
     devices = [_device(n, linked.get(str(n["id"])) or {}, paper(linked.get(str(n["id"])) or {}), places.get(str(n["id"]), "")) for n in nodes]
     shown = {d["agentId"] for d in devices if d.get("agentId")}
@@ -161,6 +171,7 @@ def build_items(topology: dict[str, Any], book: list[dict[str, Any]], racks: lis
     entries = {str(e.get("id") or ""): e for e in book}
     cables = [_cable(r, entries.get(r["bookId"]) or {}, on_map, link_ids) for r in all_cables(topology, book)]
     items = [*devices, *endpoints, *(_rack(r, on_map) for r in racks), *cables, *(_own(x) for x in (store or {}).get("items") or [])]
+    add_assets(items, itam or {"assets": {}}, (store or {}).get("details") or {}, {i["key"] for i in items} | others, may_see)
     _add_details(items, store or {"details": {}}, all_seen)
     _mark_doubles(items)
     return items
@@ -178,7 +189,10 @@ def items_for(data_dir: Path, topology: dict[str, Any], scope: list[str] | None)
     from z9_rmm_roles import in_scope
     store = read_store(data_dir)
     store["items"] = [x for x in store["items"] if in_scope(scope, x.get("customerId"), x.get("site"))]
-    return build_items(topology, read_book(data_dir), saved_racks(data_dir), fleet_agents(data_dir, scope), fleet_warranties(data_dir, scope), store, scope is None)
+    agents = fleet_agents(data_dir, scope)
+    others = {f"endpoint:{a['agent_id']}" for a in (agents if scope is None else fleet_agents(data_dir))}
+    return build_items(topology, read_book(data_dir), saved_racks(data_dir), agents, fleet_warranties(data_dir, scope), store, scope is None,
+                       read_itam(data_dir), others, lambda customer_id, site: in_scope(scope, customer_id, site))
 
 
 def find_item(items: list[dict[str, Any]], ref: str) -> dict[str, Any] | None:

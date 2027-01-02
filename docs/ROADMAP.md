@@ -8,14 +8,6 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 
 ### map
 - **A button for guest vouchers** *(maybe)*: a real button next to the label printer that makes and prints a [guest voucher](manual/guest-wifi.md#guest-vouchers), without a computer.
-- **IT asset management (ITAM)** *(2027)*: *exists*: a page for each item in the CMDB with its owner and lifecycle stage ([manual](manual/cmdb.md)), serial number, price, purchase date and end of warranty for devices on the map, with a replacement forecast and a CSV export ([manual](manual/asset-register.md)), warranty dates of computers from their maker ([manual](manual/hardware-warranty.md)), and the list of installed programs on each endpoint. *To do*:
-  - Who has it: a person, or a customer and site, with the dates it was handed out and returned, and a history.
-  - A heading of its own in the sidebar, below the CMDB.
-  - Status from purchase to disposal: the stage is set by hand today, without a date. A device deleted from the map takes its entry with it. A retired one has to stay, with the date and how it was disposed of.
-  - Things without a network address, such as monitors, docks, phones and spare parts, and how many are in stock.
-  - Software licenses: how many were bought, until when, what they cost and who has one, compared with the programs found on the endpoints. Z9 warns before a license ends and when more are in use than bought.
-  - Depreciation: the value today, from the price, the purchase date and the years of use.
-  - One set of dates: the asset register takes over the warranty that was looked up at the maker. Today it has to be entered there by hand.
 
 - **Everything links to everything** *(2027)*: *exists*: the page of an item in the CMDB shows its tickets, incidents, articles, owner, dependencies and history ([manual](manual/cmdb.md)). *To do*: the same links on every page that is about the item: the endpoint in RMM, the device on the map, the rack, and the article in the knowledge base, which should list the items that link to it.
 

@@ -26,7 +26,7 @@
         body.textContent = t("expiryNoExpiries", "Nothing with an expiry date yet. Certificates and domains come from the domain and certificate tracker and from scans, warranties from RMM.");
         return;
       }
-      const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("commonWarranty", "Warranty") };
+      const kinds = { ssl: t("expSsl", "Certificate"), domain: t("expDomain", "Domain"), warranty: t("commonWarranty", "Warranty"), license: t("itamLicense", "License") };
       const days = new Intl.NumberFormat(window.Z9I18n?.getLang?.() || "en", { style: "unit", unit: "day", unitDisplay: "narrow" });
       const rows = evs.map((e) => {
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");

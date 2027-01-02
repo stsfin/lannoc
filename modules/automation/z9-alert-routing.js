@@ -57,7 +57,7 @@
       <div class="v24-row" style="margin-top:6px;gap:12px">
         <label class="chk"><input type="checkbox" id="v38-ev-out" ${ev.outage !== false ? "checked" : ""} /><span>${esc(t("alertRouteEvOutage", "Outages"))}</span></label>
         <label class="chk"><input type="checkbox" id="v38-ev-mac" ${ev.unknownMac !== false ? "checked" : ""} /><span>${esc(t("alertRouteEvMac", "Unknown MACs"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v38-ev-ssl" ${ev.sslExpiry !== false ? "checked" : ""} /><span>${esc(t("alertRouteEvSsl", "SSL Expiry"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v38-ev-ssl" ${ev.sslExpiry !== false ? "checked" : ""} /><span>${esc(t("alertRouteEvSsl", "Certificates and licenses"))}</span></label>
         <label class="chk"><input type="checkbox" id="v38-ev-drf" ${ev.drift !== false ? "checked" : ""} /><span>${esc(t("alertRouteEvDrift", "Baseline Drift"))}</span></label>
       </div>
       <div class="hint" id="v38-al-msg" style="margin-top:6px">${esc(_alertErr)}</div>

@@ -26,7 +26,7 @@
   }
 
   function people(i, notes) {
-    const rows = [[t("cmdbStage", "Lifecycle stage"), Kinds.STAGES()[i.stage]], [t("cmdbOwner", "Owner"), i.owner], [t("cmdbTechnical", "Technical contact"), i.technical], [t("cmdbTeam", "Team"), i.team], [t("commonProbeNotes", "Notes"), notes]].filter(([, v]) => v);
+    const rows = [[t("cmdbStage", "Lifecycle stage"), [Kinds.STAGES()[i.stage], i.stageSince && (window.Z9I18n.formatDate(i.stageSince) || i.stageSince)].filter(Boolean).join(" · ")], [t("cmdbOwner", "Owner"), i.owner], [t("cmdbTechnical", "Technical contact"), i.technical], [t("cmdbTeam", "Team"), i.team], [t("commonProbeNotes", "Notes"), notes]].filter(([, v]) => v);
     return rows.length ? box2(rows) : empty();
   }
 
@@ -93,21 +93,22 @@
         <span style="margin-inline-start:auto;display:inline-flex;gap:6px;flex-wrap:wrap">
           ${i.nodeId ? `<button type="button" class="btn xs" data-map>${ico("map", 13)} ${esc(t("epPageShowOnMap", "Show on Map"))}</button>` : ""}
           ${i.agentId ? `<button type="button" class="btn xs" data-agent>${ico("monitor", 13)} ${esc(t("commonRmmColEndpoint", "Endpoint"))}</button>` : ""}
-          ${i.ownItem ? `<button type="button" class="btn xs" data-do="item">${ico("edit", 13)} ${esc(t("commonRoleEdit", "Edit"))}</button><button type="button" class="btn xs danger" data-do="delete">${ico("trash", 13)} ${esc(t("deleteBtn", "Delete"))}</button>` : ""}
+          ${i.ownItem ? `<button type="button" class="btn xs" data-do="item">${ico("edit", 13)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}${i.ownItem || i.kept ? `<button type="button" class="btn xs danger" data-do="delete">${ico("trash", 13)} ${esc(t("deleteBtn", "Delete"))}</button>` : ""}
           ${i.kind === "cable" ? `<button type="button" class="btn xs primary" data-cable>${ico("edit", 13)} ${esc(t("commonRoleEdit", "Edit"))}</button>` : ""}</span>
       </div>
       ${i.faults.length ? `<div role="status" style="border:1px solid var(--amber);border-radius:10px;padding:8px 12px;color:var(--amber);font-size:12.5px" data-i18n-skip>${i.faults.map((f) => `<div style="display:flex;gap:6px;align-items:center">${ico("alert", 14)} ${esc(window.Z9CmdbList.faultText(f))}${f.need ? ` <button type="button" class="btn xs" data-unneed="${esc(f.need)}">${esc(t("quarRelease", "Remove"))}</button>` : ""}</div>`).join("")}</div>` : ""}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;align-items:start">
         <div style="display:flex;flex-direction:column;gap:12px">${card("info", t("probePageDetails", "Details"), `<div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
           <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><code style="font-size:14px;font-weight:700;user-select:all" data-i18n-skip>${esc(i.id)}</code>
-            ${i.ownId ? "" : `<span class="badge">${esc(t("cmdbAutoId", "Automatic ID"))}</span>`}${i.kind === "cable" ? "" : `<button type="button" class="btn xs" data-id aria-label="${esc(t("commonRoleEdit", "Edit"))}" title="${esc(t("commonRoleEdit", "Edit"))}">${ico("edit", 12)}</button>`}</div>${facts(i)}</div>
+            ${i.ownId ? "" : `<span class="badge">${esc(t("cmdbAutoId", "Automatic ID"))}</span>`}${i.kind === "cable" || i.kept ? "" : `<button type="button" class="btn xs" data-id aria-label="${esc(t("commonRoleEdit", "Edit"))}" title="${esc(t("commonRoleEdit", "Edit"))}">${ico("edit", 12)}</button>`}</div>${facts(i)}</div>
           <a href="${esc(d.link)}" aria-label="${esc(i.id)}" title="${esc(location.origin + d.link)}" style="background:#fff;padding:6px;border-radius:8px;line-height:0">${d.qr}</a></div>`)}
         ${card("user", t("cmdbResponsible", "Responsibility and lifecycle"), people(i, w.notes), "people")}
+        ${d.asset ? window.Z9ItamCard.html(d.asset) : ""}
         ${card("cpu", t("cmdbSpecs", "Technical specifications"), written(w.specs), "specs")}
         ${card("sliders", t("navConfig", "Configuration"), written(w.config), "config")}</div>
         <div style="display:flex;flex-direction:column;gap:12px">${card("layers", t("cmdbNeeds", "What it needs"), needs(d), "need", t("cmdbNeedAdd", "Add dependency"), "plus")}
         ${card("alert", t("cmdbDepends", "What depends on it"), depending(d.depends))}
-        ${d.connections.length || !i.ownItem ? card("link", t("hueConnected", "Connected to").replace(/\s*:$/, ""), connected(d.connections)) : ""}
+        ${d.connections.length || !(i.ownItem || i.kept) ? card("link", t("hueConnected", "Connected to").replace(/\s*:$/, ""), connected(d.connections)) : ""}
         ${card("ticket", t("cmdbTickets", "Tickets and incidents"), tickets(d), "ticket", t("mobNewTkt", "New ticket"), "plus")}</div>
       </div>
       ${card("clock", t("cmdbHistory", "History"), history(d.history))}</div>`;
@@ -136,6 +137,7 @@
     };
     box.querySelectorAll("[data-do]").forEach((b) => press(b, run[b.dataset.do]));
     box.querySelectorAll("[data-unneed]").forEach((b) => press(b, async () => { await postJson("/api/cmdb/item/need", { key: i.key, other: b.dataset.unneed, rel: "" }); await again(); }));
+    if (d.asset) window.Z9ItamCard.bind(box, d.asset, again);
     press(box.querySelector("[data-id]"), () => changeId(i, again));
     press(box.querySelector("[data-cable]"), async () => {
       const { rows } = await fetchJson("/api/v39/port-matrix");

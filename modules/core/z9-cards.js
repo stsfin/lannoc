@@ -289,6 +289,7 @@
     win.addEventListener("mousedown", (e) => { if (e.target === win) win.remove(); });
     win.querySelector("[data-win-close]").addEventListener("click", () => win.remove());
     tabView(win.querySelector("[data-win-tabs]"), win.querySelector("[data-win-body]"), tabs, first);
+    if (tabs.length < 2) win.querySelector("[data-win-tabs]").style.display = "none";
     return win;
   }
 

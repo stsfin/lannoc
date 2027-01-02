@@ -91,7 +91,7 @@ If you signed out without an account and Z9 was started again, it asks for a new
 
 ## Where the data is
 
-Accounts, groups, sessions, the audit log, the map and what you write in the [CMDB](cmdb.md#where-the-data-is-kept) are in the database, so back up the database too. The bundled SQLite is the file `business.db` in the data folder. The address of the database is in `settings.json` under `businessMode`.
+Accounts, groups, sessions, the audit log, the map and what you write in the [CMDB](cmdb.md#where-the-data-is-kept) and [ITAM](itam.md) are in the database, so back up the database too. The bundled SQLite is the file `business.db` in the data folder. The address of the database is in `settings.json` under `businessMode`.
 
 ## Who sees what
 

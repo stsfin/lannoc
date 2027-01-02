@@ -19,6 +19,7 @@
       { id: "ai", icon: "🤖", title: t("toolsAiModalTitle", "Local AI / Ollama Z9 Copilot"), desc: t("toolsUtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), deps: [{ key: "commonCatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("toolsBtnOpenCopilot", "Open Copilot")}`, run: () => window.Z9Features.open("copilot", () => window.Z9Copilot.open()) },
       { id: "chaos", icon: "✂️", title: t("toolsChaosTitle", "Chaos / Failover Simulator"), desc: t("toolsUtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), deps: [{ key: "toolsDepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], btnLabel: `▶ ${t("toolsBtnOpenSim", "Open Simulator")}`, run: () => window.Z9Features.open("failover", () => window.Z9FailoverSim.open()) },
       { id: "cmdb", icon: "🗄️", title: "CMDB", desc: t("cmdbHint", "Devices, endpoints, racks and cables that Z9 knows, and the applications, services and other items that you add. Click one to see its owner, what it needs, what depends on it and its history."), deps: [], btnLabel: `▶ ${t("toolsBtnOpenModal", "Open Modal")}`, run: () => window.Z9CmdbLink.go("") },
+      { id: "itam", icon: "📦", title: "ITAM", desc: t("itamHint", "What you own: what it cost, what it is worth today, who has it, and when the warranty ends. Click one to hand it out, take it back or dispose of it."), deps: [], btnLabel: `▶ ${t("toolsBtnOpenModal", "Open Modal")}`, run: () => window.Z9Features.open("sidebar", () => window.Z9ItamPage.open()) },
       { id: "risers", icon: "🏢", title: t("commonRisersTitle", "Multi-Floor & Building Risers"), desc: t("toolsUtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), deps: [{ key: "commonCatAppearance", label: "Appearance & Map", cat: "appearance" }], btnLabel: `▶ ${t("toolsBtnOpenModal", "Open Modal")}`, run: () => window.Z9Risers.open() },
       { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("toolsUtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), deps: [], btnLabel: `▶ ${t("toolsBtnOpenPalette", "Open Palette")}`, run: () => window.Z9CommandPalette.open() },
       { id: "mobile", icon: "📱", title: t("toolsOpenMobile", "Open Mobile View"), desc: t("toolsUtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), deps: [{ key: "commonCatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `↗ ${t("toolsBtnOpenMobile", "Open /mobile")}`, run: () => window.open("/mobile", "_blank", "noopener") },
@@ -36,7 +37,7 @@
   ];
 
   function draw(box) {
-    const list = tools().filter((x) => x.id !== "cmdb" || window.Z9CmdbLink.shown());
+    const list = tools().filter((x) => (x.id !== "cmdb" || window.Z9CmdbLink.shown()) && (x.id !== "itam" || !document.body.classList.contains("z9-no-itam")));
     box.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px">
         ${list.map((x) => `

@@ -11,6 +11,8 @@
     rack: ["server", t("cmdbRacks", "Racks")], cable: ["ethernetPort", t("cmdbCables", "Cables")],
   });
   const READY = () => ({
+    computer: ["laptop", t("cmdbComputer", "Computer")], monitor: ["monitor", t("rdWinMonitor", "Monitor")], dock: ["plug", t("cmdbDock", "Docking station")],
+    phone: ["tabletSmartphone", t("cmdbPhone", "Phone or tablet")], peripheral: ["keyboard", t("cmdbPeripheral", "Accessory")], part: ["cpu", t("cmdbPart", "Spare part")],
     os: ["terminal", t("epOverOs", "Operating system")], application: ["appWindow", t("cmdbApp", "Application")], database: ["database", t("cmdbDb", "Database")],
     service: ["briefcase", t("cmdbService", "Business service")], cloud: ["cloud", t("cmdbCloud", "Cloud resource")], saas: ["globe", "SaaS"],
   });

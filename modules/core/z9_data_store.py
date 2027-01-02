@@ -24,6 +24,7 @@ LOCAL_FILE = "data.db"
 # Each document by the name of its file, and its sections: a list of entries with an "id", or a dict.
 DOCUMENTS: dict[str, dict[str, type]] = {
     "cmdb_items.json": {"types": list, "items": list, "details": dict},
+    "itam.json": {"assets": dict, "stock": list, "licenses": list, "options": dict},
 }
 
 # The address of the database of Business Mode while it is on, or "". serve_map says it.

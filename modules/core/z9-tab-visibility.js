@@ -42,9 +42,14 @@
     let st = document.getElementById("z9-hidden-tabs");
     if (!st) { st = document.createElement("style"); st.id = "z9-hidden-tabs"; document.head.appendChild(st); }
     const sel = [...off].map((id) => `#tab-${id}, .v42-dep-link[data-tab="${id}"]`).concat(panels);
-    const noCmdb = !wantsSidebar() && !withTopBar.includes("cmdb");
-    document.body.classList.toggle("z9-no-cmdb", noCmdb);
-    if (noCmdb) sel.push(".z9-in-cmdb"); // what is only there for the CMDB
+    const without = (id) => {
+      const no = !wantsSidebar() && !withTopBar.includes(id);
+      document.body.classList.toggle(`z9-no-${id}`, no);
+      if (no) sel.push(`.z9-in-${id}`); // what is only there for the CMDB or ITAM
+      return no;
+    };
+    const noCmdb = without("cmdb");
+    without("itam");
     st.textContent = (sel.length ? `${sel.join(", ")} { display: none !important; }` : "") + (noCmdb ? " [data-cmdb-item] { pointer-events: none; }" : "");
     if (off.has("settings") && document.getElementById("settings-view")?.classList.contains("hidden") === false) document.getElementById("tab-map")?.click();
   }
@@ -87,12 +92,14 @@
       </div>
       <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12.5px"><input type="checkbox" id="p17-vis-cmdb" ${withTopBar.includes("cmdb") ? "checked" : ""}> ${esc(t("tabVisCmdb", "Show the CMDB with the top bar too"))}</label>
       <p class="hint" style="margin:2px 0 10px">${esc(t("tabVisCmdbHint", "The CMDB is made for the sidebar and is always there. With the top bar, it is then also in the tools, in the search, and on the pages of devices and tickets."))}</p>
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12.5px"><input type="checkbox" id="p17-vis-itam" ${withTopBar.includes("itam") ? "checked" : ""}> ${esc(t("tabVisItam", "Show ITAM with the top bar too"))}</label>
+      <p class="hint" style="margin:2px 0 10px">${esc(t("tabVisItamHint", "IT asset management is made for the sidebar and is always there. With the top bar, it is then also in the tools and on the pages of the CMDB."))}</p>
       <button type="button" class="btn primary sm" id="p17-vis-save">${esc(t("tabVisSaveVis", "Save Visibility"))}</button>
       <span id="p17-vis-msg" class="hint" role="status" style="margin-inline-start:8px"></span>`, fresh);
     press(card.querySelector("#p17-vis-save"), async () => {
-      const cmdb = card.querySelector("#p17-vis-cmdb").checked;
-      if (cmdb && !withTopBar.includes("cmdb") && !external && !(await askFirst())) return;
-      await postJson("/api/v57/ui-visibility", { with_top_bar: cmdb ? ["cmdb"] : [], hidden_tabs: [...card.querySelectorAll("[data-vis-tab]")].filter((cb) => !cb.checked).map((cb) => cb.dataset.visTab) });
+      const wanted = ["cmdb", "itam"].filter((id) => card.querySelector(`#p17-vis-${id}`).checked);
+      if (wanted.some((id) => !withTopBar.includes(id)) && !external && !(await askFirst())) return;
+      await postJson("/api/v57/ui-visibility", { with_top_bar: wanted, hidden_tabs: [...card.querySelectorAll("[data-vis-tab]")].filter((cb) => !cb.checked).map((cb) => cb.dataset.visTab) });
       window.Z9MspDashboard?.showTab(card.querySelector("#p17-vis-msp").checked);
       await mountVisibilityCard(true);
       document.getElementById("p17-vis-msg").textContent = t("saved", "Saved!");

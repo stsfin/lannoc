@@ -15,8 +15,10 @@ import z9_data_store
 from z9_cmdb_items import find_item, load_items
 from z9_cmdb_store import all_keys, details_of, read_store, set_item_tag
 from z9_common import KeyedError
+from z9_currency import get_server_currency_info
 from z9_device_history import add_changes, epoch_of, get_device_history, now_text, read_changes
 from z9_failover_simulation import simulate_chaos_failover
+from z9_itam_assets import is_equipment, read_itam, shown, today, years_of_use
 from z9_qr_code import qr_svg
 from z9_racks import saved_racks, set_rack_tag
 from z9_ups import get_ups_power_mappings
@@ -143,12 +145,10 @@ def tickets_of(item: dict[str, Any], data_dir: Path, scope: list[str] | None) ->
 
 
 def history_of(item: dict[str, Any], data_dir: Path, events: dict[str, Any], tickets: list[dict[str, Any]], incidents: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    nid = item.get("nodeId") or ""
-    keys = [item["key"]]
+    nid = item.get("nodeId") or item.get("formerNode") or ""
+    keys = all_keys(item)
     rows = get_device_history(data_dir, nid, events)["entries"] if nid else []
-    if item["kind"] == "cable" and item["cable"]["bookId"]:
-        keys.append(f"cable:{item['cable']['bookId']}")
-    rows += read_changes(data_dir, [k for k in dict.fromkeys(keys) if not k.startswith("device:")], nid)
+    rows += read_changes(data_dir, [k.removeprefix("device:") for k in keys if k != f"device:{nid}"], nid)
     words = {str(x).strip().lower() for x in (nid, item["id"], item["name"], item.get("hostname"), *(item.get("ips") or [])) if x}
     rows += [{"ts": c.get("ts"), "field": "change", "from": "", "to": " · ".join(str(c[k]) for k in ("id", "title") if c.get(k))}
              for c in list_change_requests(data_dir)["changes"] if str(c.get("device") or "").strip().lower() in words]
@@ -169,6 +169,12 @@ def _wanted(items: list[dict[str, Any]], ref: str) -> dict[str, Any]:
     return item
 
 
+def _asset_of(req: Any, item: dict[str, Any]) -> dict[str, Any] | None:
+    if not is_equipment(item):
+        return None
+    return {**shown(item, years_of_use(read_itam(req.data_dir)), today()), **get_server_currency_info(saved=req.settings())}
+
+
 def _route_item(req: Any) -> None:
     from z9_incident_links import incidents_of
     from z9_msp_fleet_data import customer_scope, fleet_customers
@@ -185,7 +191,7 @@ def _route_item(req: Any) -> None:
     link = item["cable"]["open"] if item["kind"] == "cable" else "/?" + urllib.parse.urlencode({"item": item["otherIds"][0]})
     tickets, incidents = tickets_of(item, req.data_dir, scope), incidents_of(req.data_dir, all_keys(item))
     req.send(200, {
-        "ok": True, "item": item, "details": details(item, items, req.data_dir, scope), "types": read_store(req.data_dir)["types"],
+        "ok": True, "item": item, "asset": _asset_of(req, item), "details": details(item, items, req.data_dir, scope), "types": read_store(req.data_dir)["types"],
         "tickets": tickets, "incidents": incidents, "link": link, "qr": qr_svg(page_address(req) + link, 112),
         "connections": connections(item, items, topo, racks, ups),
         "depends": what_depends(item, items, req.settings(), topo, racks, ups),
@@ -193,7 +199,7 @@ def _route_item(req: Any) -> None:
     })
 
 
-def _save_on_map(req: Any, change: Any) -> None:
+def save_on_map(req: Any, change: Any) -> None:
     with req.service("scan_lock"):
         topo = req.topology()
         change(topo)
@@ -207,7 +213,7 @@ def _set_id(req: Any, item: dict[str, Any], new: str) -> None:
         def on_device(topo: dict[str, Any]) -> None:
             node = next(n for n in topo["nodes"] if str(n.get("id")) == item["nodeId"])
             node["asset"] = {**(node.get("asset") if isinstance(node.get("asset"), dict) else {}), "tag": new}
-        _save_on_map(req, on_device)
+        save_on_map(req, on_device)
     if item.get("agentId"):  # one that was given before it came on the map
         _set_tag_of_agent(req.data_dir, item["agentId"], "" if item.get("nodeId") else new)
     if item["kind"] == "rack":
@@ -217,7 +223,7 @@ def _set_id(req: Any, item: dict[str, Any], new: str) -> None:
         if row["linkId"]:
             def on_link(topo: dict[str, Any]) -> None:
                 next(k for k in topo["links"] if str(k.get("id")) == row["linkId"])["cableId"] = new
-            _save_on_map(req, on_link)
+            save_on_map(req, on_link)
         if row["bookId"]:
             set_entry_id(req.data_dir, row["bookId"], new)
     if item.get("ownItem"):
@@ -246,6 +252,8 @@ def _route_set_id(req: Any) -> None:
     other = next((i for i in items if new and i is not item and new.lower() in (i["id"].lower(), *(str(x).lower() for x in i["otherIds"]))), None)
     if other:
         raise KeyedError("cmdbErrTaken", f"The ID {new} already belongs to {other['name']}.", {"id": new, "name": other["name"]})
+    if item.get("kept"):
+        raise KeyedError("cmdbErrKept", "It is no longer there, so its ID can't be changed.")
     _set_id(req, item, new)
     req.send(200, {"ok": True, "item": _wanted(load_items(req), item["key"])})
 

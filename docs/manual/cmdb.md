@@ -26,6 +26,7 @@ One list of everything that Z9 knows and of what you add, with a page for each i
   - *Details*, with the ID and a QR code that opens this page, or the cable on the map.
   - *Responsibility and lifecycle*, *Technical specifications* and *Configuration*: see [below](#owner-stage-specifications-and-configuration).
   - *What it needs*: see [Dependencies](#dependencies).
+  - *Purchase and handover*: price, value, supplier and who has it. See [ITAM](itam.md).
   - *Connected to*: cables with their ports, other connections such as Wi-Fi, the rack and the UPS.
   - *What depends on it*: what fails with it. A yellow plug stands for power, and a chain for a dependency that somebody wrote down.
   - *Tickets and incidents*: see [below](#tickets-and-incidents).
@@ -43,19 +44,20 @@ Devices, endpoints, racks and cables come into the list by themselves. Everythin
 | *Business service* | What people use in the end, such as the online shop |
 | *Cloud resource* | A server, a storage or a network at a cloud provider |
 | *SaaS* | A service that you only sign in to, such as card payments or office programs on the web |
+| *Computer*, *Monitor*, *Docking station*, *Phone or tablet*, *Accessory*, *Spare part* | Equipment that is not on the map. See [ITAM](itam.md) for who has it and what it is worth |
 
 An item has a name, a customer and a location.
 
 **Types of your own**: press the button with this name for what is missing, such as vehicles, contracts or keys. A type has a name, an icon and, if you like, the names of specifications that each new item starts with. A type can be deleted when no item has it any more.
 
-Deleting an item removes its details, its dependencies and its history. It is also taken out of what other items need. Tickets and incidents stay. If you delete a device from the map, the items that need it are listed under *To check*.
+Deleting an item removes its details, its dependencies and its history. It is also taken out of what other items need. Tickets and incidents stay. If you delete a device from the map, the items that need it are listed under *To check*. The device itself [stays in the list](itam.md#what-stays-when-a-device-is-gone) if something was written down about it.
 
 ## Owner, stage, specifications and configuration
 
 Every item has these, also devices, endpoints, racks and cables. Press *Edit* on the card.
 
 - **Responsibility and lifecycle**: the owner, the technical contact, the team and notes. Names of Z9 accounts are offered while you type, but any name can be entered.
-  - The stages are *Planned*, *Ordered*, *In storage*, *In use*, *In repair*, *Retired* and *Disposed of*. You set them by hand. Z9 changes nothing else because of them.
+  - The stages are *Planned*, *Ordered*, *In storage*, *In use*, *In repair*, *Retired* and *Disposed of*. You set them by hand, and [ITAM](itam.md) sets them when equipment is handed out, taken back or disposed of. Z9 keeps the date of each change and shows since when an item has its stage.
 - **Technical specifications**: lines with a name and a value, such as the version or the memory.
 - **Configuration**: lines for settings that matter, such as a port or a role.
 
@@ -134,7 +136,7 @@ The [off-site backup](backups-and-standby-ha.md) contains all of this. The stand
 - Operating systems, applications, databases and cloud resources are not added by themselves, also not from the list of programs on an endpoint.
 - For racks, it shows what is outside the rack. Everything in it fails with it anyway.
 - The history of cables, racks, names, serial numbers and IDs starts with the update that brought the CMDB.
-- An item that you delete from the map or from RMM is gone from the list.
+- A device or endpoint that you delete from the map or from RMM is gone from the list, unless [something was written down about it](itam.md#what-stays-when-a-device-is-gone).
 - For the comparison with another system, see [CMDB sync](cmdb-sync.md).
 
 ## Program files

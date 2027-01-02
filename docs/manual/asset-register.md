@@ -10,6 +10,7 @@ Serial number, price, purchase date and end of warranty for the devices on the m
 ## Asset register
 
 - Choose a device of the map, enter its serial number, purchase date, end of warranty and price, and press *Save*.
+- **Dates from elsewhere**: what you have not entered comes from the endpoint and from the warranty that was [looked up at the maker](hardware-warranty.md), if the device is linked to an endpoint. What you enter counts more.
 - The card shows the sum of all prices.
 - The CSV export has the device, maker, location, serial number, both dates and the price.
 - Prices are in the currency chosen in *Settings → Appearance & Map → Currency*. Changing the currency does not convert them.
@@ -24,12 +25,12 @@ Serial number, price, purchase date and end of warranty for the devices on the m
 
 ## Where it is kept
 
-With the device in the map: `topology.json` in the data folder, or the Business Mode database. A device deleted from the map takes its entry with it.
+With the device in the map: `topology.json` in the data folder, or the Business Mode database. If you delete the device from the map, its entry stays in [ITAM](itam.md#what-stays-when-a-device-is-gone).
 
 ## What is not supported
 
-- The register isn't linked to [Hardware warranty](hardware-warranty.md), which looks up the warranty of computers at their maker. A date found there has to be entered here by hand.
-- The forecast uses the price you entered. It doesn't count depreciation or rising prices.
+- The register has only devices of the map. For monitors, phones and other equipment, and for who has what, see [ITAM](itam.md).
+- The forecast uses the price you entered. It doesn't count rising prices. What a device is worth today is in [ITAM](itam.md#value-today).
 
 ## Program files
 
