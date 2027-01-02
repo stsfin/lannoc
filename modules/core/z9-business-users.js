@@ -5,7 +5,7 @@
   const { t, esc, ico, trMsg, authHeaders, fetchJson, fetchOk, newSettingsCard, drawCard, askDelete, say, press } = window.Z9Core;
   const BM = window.Z9Business;
   const ID = "settings-v34-users-card";
-  const PERMISSIONS = ["map:read", "map:write", "devices:power", "ansible:run", "settings:write", "users:manage", "audit:read", "cmdb:read", "cmdb:write", "itam:read", "itam:write"];
+  const PERMISSIONS = ["map:read", "map:write", "devices:power", "ansible:run", "settings:write", "users:manage", "audit:read", "passwords:use", "cmdb:read", "cmdb:write", "itam:read", "itam:write"];
   const el = (id) => document.getElementById(id);
   const post = (url, body) => fetchOk(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body), ...BM.TIMEOUT });
   let asked = 0, customers = [];

@@ -173,6 +173,16 @@
     return JSON.parse(td.decode(pt));
   }
 
+  async function generateScriptKey() {
+    const raw = randBytes(32);
+    return { key: await importAesKey(raw), tokenKey: "z9pk_" + b64url(raw) };
+  }
+
+  async function wrapFolderKeyWithScriptKey(folderKey, scriptAesKey) {
+    const rawFolder = new Uint8Array(await crypto.subtle.exportKey("raw", folderKey));
+    return aesEncryptRaw(scriptAesKey, rawFolder);
+  }
+
   function generatePassword({ length = 20, upper = true, lower = true, digits = true, symbols = true, noAmbiguous = true } = {}) {
     const clean = (s) => (noAmbiguous ? s.replace(/[Il1O0`'"\\]/g, "") : s);
     const pools = [];
@@ -203,6 +213,6 @@
   window.Z9PasswordsCrypto = {
     KDF_ITERS, isSecure, generateMasterSetup, unlockWithPassword, recoverWithKey,
     generateFolderKey, wrapFolderKeyFor, unwrapFolderKey,
-    encryptItem, decryptItem, encryptOneTimeShare, decryptOneTimeShare, generatePassword,
+    encryptItem, decryptItem, encryptOneTimeShare, decryptOneTimeShare, generateScriptKey, wrapFolderKeyWithScriptKey, generatePassword,
   };
 })();

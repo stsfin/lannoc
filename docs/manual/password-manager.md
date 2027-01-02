@@ -4,7 +4,7 @@ A zero-knowledge password vault built into Z9 Control Center for personal, team 
 
 ## Where in the UI
 
-- **Passwords** in the left sidebar (*Vault*, *Certificates*, *One-time links*, *Import*, *Audit log*).
+- **Passwords** in the left sidebar (*Vault*, *Certificates*, *One-time links*, *Script tokens*, *Import*, *Audit log*).
 - **CMDB / ITAM item pages** → *Secrets & TLS certificates* card.
 - Recipients open one-time links at `/secret-share.html?id=<id>#<key>` without needing a Z9 account.
 
@@ -27,13 +27,14 @@ All encryption and decryption happen inside your browser using native WebCrypto 
 - **One-time encrypted share links**: Encrypt a secret in your browser, set an expiry (1 hour, 24 hours, 7 days) and view limit (1, 3 or 5 views), and copy the generated link. The decryption key lives only in the `#` fragment of the URL and is never sent to the Z9 server. Once the last view is claimed, expired or revoked, the server wipes the ciphertext.
 - **CMDB & ITAM item secrets**: Link passwords, API keys and license keys directly to any CMDB or ITAM item. Each secret still lives in a vault folder with its own fine-grained per-user and per-group rights, version history, access audit log and optional rotation due date — so viewing a CMDB item never exposes its secrets to people without folder rights.
 - **SSL/TLS certificates**: Store public certificate PEMs, intermediate chains, expiry dates and browser-encrypted private keys linked to CMDB items, devices and services under *Passwords → Certificates* and on CMDB item pages. Certificates that Z9 already watches on the network or via Let's Encrypt appear alongside them, and expiring certificates and overdue secret rotation dates feed into Z9's expiry calendar.
+- **Password-only accounts**: Add a user exclusively to the *Passwords only* security group (`passwords:use`) so they can unlock and use the passwords of their granted folders, without being able to change any entry or see the rest of Z9 (map, RMM, CMDB, tickets or settings).
+- **Scoped script tokens & CLI**: Under *Passwords → Script tokens*, a folder manager can create a read-only token (`z9p_...`) limited to chosen folders. The browser wraps only those folders' keys with a one-time `Z9_VAULT_KEY` (`z9pk_...`) that never touches the server, and `scripts/z9_pass_cli.py` fetches and decrypts entries locally for scripts and CI jobs.
 
 ## Where data is stored
 
-All encrypted vault records (`keys`, `folders`, `items`, `certs`, `history`, `shares`, `audit`) are stored directly in the SQL database (`z9_records` table under the `passwords` document) — in Business Mode's PostgreSQL, MySQL / MariaDB or SQL Server database when enabled, or in `data.db` (SQLite) in the data folder otherwise. They are included automatically in Z9 backups and standby copies, always in encrypted form.
+All encrypted vault records (`keys`, `folders`, `items`, `certs`, `tokens`, `history`, `shares`, `audit`) are stored directly in the SQL database (`z9_records` table under the `passwords` document) — in Business Mode's PostgreSQL, MySQL / MariaDB or SQL Server database when enabled, or in `data.db` (SQLite) in the data folder otherwise. They are included automatically in Z9 backups and standby copies, always in encrypted form.
 
 ## Not yet included
 
-- Password-only accounts and scoped API tokens / CLI for scripts.
 - Browser extension and Android Companion autofill.
 - Independent third-party cryptography review (recommended before relying on the vault for high-assurance production secrets).

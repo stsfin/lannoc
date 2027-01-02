@@ -17,9 +17,11 @@ def _require_user(req: Any) -> str:
 
 def _send_err(req: Any, exc: Exception) -> None:
     if isinstance(exc, KeyedError):
-        status = 403 if exc.key in ("pwErrNoShareRight", "pwErrNoWriteRight", "pwErrNoReadRight") else 400
-        if exc.key in ("pwErrFolderNotFound", "pwErrItemNotFound", "pwErrShareGone", "pwErrCertNotFound"):
+        status = 403 if exc.key in ("pwErrNoShareRight", "pwErrNoWriteRight", "pwErrNoReadRight", "pwErrPasswordsOnly") else 400
+        if exc.key in ("pwErrFolderNotFound", "pwErrItemNotFound", "pwErrShareGone", "pwErrCertNotFound", "pwErrTokenNotFound"):
             status = 404
+        if exc.key == "pwErrBadScriptToken":
+            status = 401
         req.send(status, exc.refusal())
     elif isinstance(exc, ValueError):
         req.send(400, {"ok": False, "error": str(exc)})
@@ -35,13 +37,15 @@ def _route_status(req: Any) -> None:
         doc = store.load_doc(req.data_dir)
         k = doc["keys"].get(uk)
         personal = next((f for f in doc["folders"] if f.get("kind") == "personal" and str(f.get("owner") or "").strip().lower() == uk), None)
+        pw_only = store.is_passwords_only(req.settings(), user)
         if not k:
-            req.send(200, {"ok": True, "initialized": False, "username": user})
+            req.send(200, {"ok": True, "initialized": False, "username": user, "passwordsOnly": pw_only})
             return
         req.send(200, {
             "ok": True,
             "initialized": True,
             "username": user,
+            "passwordsOnly": pw_only,
             "publicKeyJwk": k.get("publicKeyJwk"),
             "encPrivateKey": k.get("encPrivateKey"),
             "encPersonalKey": k.get("encPersonalKey"),
@@ -99,6 +103,7 @@ def _route_folders(req: Any) -> None:
         user = _require_user(req)
         saved = req.settings()
         gids = store.user_group_ids(saved, user)
+        pw_only = store.is_passwords_only(saved, user)
         doc = store.load_doc(req.data_dir)
         dir_users, dir_groups = store.directory_snapshot(saved)
         group_map = {str(g["id"]): g for g in dir_groups}
@@ -108,7 +113,7 @@ def _route_folders(req: Any) -> None:
 
         out = []
         for f in doc["folders"]:
-            rights = store.effective_rights(f, user, gids)
+            rights = store.effective_rights(f, user, gids, passwords_only=pw_only)
             if not rights:
                 continue
             is_share_admin = "share" in rights
@@ -152,6 +157,8 @@ def _route_folders(req: Any) -> None:
 def _route_folder_save(req: Any) -> None:
     try:
         user = _require_user(req)
+        if store.is_passwords_only(req.settings(), user):
+            raise KeyedError("pwErrPasswordsOnly", "Password-only accounts cannot change entries or create tokens.")
         folder = store.save_folder(req.data_dir, req.settings(), user, req.body())
         req.send(200, {"ok": True, "folder": {"id": folder["id"], "name": folder["name"], "kind": folder["kind"], "keyVersion": folder["keyVersion"]}})
     except Exception as exc:
@@ -208,6 +215,8 @@ def _route_items(req: Any) -> None:
 def _route_item_save(req: Any) -> None:
     try:
         user = _require_user(req)
+        if store.is_passwords_only(req.settings(), user):
+            raise KeyedError("pwErrPasswordsOnly", "Password-only accounts cannot change entries or create tokens.")
         item = store.save_item(req.data_dir, req.settings(), user, req.body())
         req.send(200, {"ok": True, "item": item})
     except Exception as exc:
@@ -217,6 +226,8 @@ def _route_item_save(req: Any) -> None:
 def _route_item_delete(req: Any) -> None:
     try:
         user = _require_user(req)
+        if store.is_passwords_only(req.settings(), user):
+            raise KeyedError("pwErrPasswordsOnly", "Password-only accounts cannot change entries or create tokens.")
         iid = str(req.body().get("id") or "").strip()
         store.delete_item(req.data_dir, req.settings(), user, iid)
         req.send(200, {"ok": True})
@@ -405,6 +416,47 @@ def _route_cert_access(req: Any) -> None:
         _send_err(req, exc)
 
 
+def _route_tokens_list(req: Any) -> None:
+    try:
+        user = _require_user(req)
+        if store.is_passwords_only(req.settings(), user):
+            req.send(200, {"ok": True, "tokens": []})
+            return
+        req.send(200, {"ok": True, "tokens": store.list_script_tokens(req.data_dir, user, req.is_admin())})
+    except Exception as exc:
+        _send_err(req, exc)
+
+
+def _route_token_create(req: Any) -> None:
+    try:
+        user = _require_user(req)
+        res = store.create_script_token(req.data_dir, req.settings(), user, req.body())
+        req.send(200, {"ok": True, **res})
+    except Exception as exc:
+        _send_err(req, exc)
+
+
+def _route_token_revoke(req: Any) -> None:
+    try:
+        user = _require_user(req)
+        tid = str(req.body().get("id") or "").strip()
+        store.revoke_script_token(req.data_dir, tid, user, req.is_admin())
+        req.send(200, {"ok": True})
+    except Exception as exc:
+        _send_err(req, exc)
+
+
+def _route_script_items(req: Any) -> None:
+    try:
+        auth = str(req.headers.get("Authorization") or "").strip()
+        raw_tok = auth[7:].strip() if auth.lower().startswith("bearer ") else str(req.headers.get("X-Z9-Vault-Token") or "").strip()
+        fid = req.query("folderId", "").strip()
+        ip = req.http._client_key() if hasattr(req.http, "_client_key") else ""
+        req.send(200, store.script_read_items(req.data_dir, raw_tok, fid, ip))
+    except Exception as exc:
+        _send_err(req, exc)
+
+
 ROUTES = [
     ("GET",  "/api/passwords/status",         _route_status,        None),
     ("POST", "/api/passwords/setup",          _route_setup,         None),
@@ -429,4 +481,8 @@ ROUTES = [
     ("POST", "/api/passwords/certs/save",     _route_cert_save,     None),
     ("POST", "/api/passwords/certs/delete",   _route_cert_delete,   None),
     ("POST", "/api/passwords/certs/access",   _route_cert_access,   None),
+    ("GET",  "/api/passwords/tokens",         _route_tokens_list,   None),
+    ("POST", "/api/passwords/tokens/create",  _route_token_create,  None),
+    ("POST", "/api/passwords/tokens/revoke",  _route_token_revoke,  None),
+    ("GET",  "/api/passwords/script/items",   _route_script_items,  None),
 ]

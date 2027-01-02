@@ -8,11 +8,13 @@ write, share), keeps encrypted version history, manages one-time encrypted share
 from __future__ import annotations
 
 import datetime
+import hashlib
+import hmac
 import secrets
 from pathlib import Path
 from typing import Any
 
-from business_mode import list_users_and_groups
+from business_mode import account_rights, list_users_and_groups
 from z9_common import KeyedError, append_audit, now_iso
 import z9_data_store as ds
 
@@ -82,13 +84,27 @@ def user_group_ids(saved: dict[str, Any], username: str) -> set[int]:
     return set()
 
 
-def effective_rights(folder: dict[str, Any], username: str, group_ids: set[int]) -> list[str]:
+def is_passwords_only(saved: dict[str, Any], username: str) -> bool:
+    """True when this account's security-group permissions are strictly {'passwords:use'}."""
+    try:
+        info = account_rights(saved, username)
+    except Exception:
+        return False
+    if not info:
+        return False
+    perms = set(info.get("permissions") or [])
+    return perms == {"passwords:use"}
+
+
+def effective_rights(folder: dict[str, Any], username: str, group_ids: set[int], *, passwords_only: bool = False) -> list[str]:
     """Compute a user's effective rights on a folder from owner status + direct user grant + group grants."""
     uk = _user_key(username)
     if not uk:
         return []
     if folder.get("kind") == "personal":
-        return list(VALID_RIGHTS) if _user_key(folder.get("owner", "")) == uk else []
+        if _user_key(folder.get("owner", "")) != uk:
+            return []
+        return ["use", "read"] if passwords_only else list(VALID_RIGHTS)
     acc: set[str] = set()
     if _user_key(folder.get("owner", "")) == uk:
         acc.update(VALID_RIGHTS)
@@ -101,7 +117,8 @@ def effective_rights(folder: dict[str, Any], username: str, group_ids: set[int])
         gg = g_grants.get(str(gid))
         if isinstance(gg, dict):
             acc.update(normalize_rights(gg.get("rights")))
-    return normalize_rights(acc)
+    rights = normalize_rights(acc)
+    return [r for r in rights if r in ("use", "read")] if passwords_only else rights
 
 
 def wrapped_key_for(folder: dict[str, Any], username: str, group_ids: set[int]) -> str:
@@ -911,4 +928,166 @@ def calendar_entries_for(
         if it.get("folderId") in allowed and it.get("rotateAt")
     ]
     return certs, rotations
+
+
+# ── Scoped vault script tokens (read-only access to chosen folders for scripts / CLI) ──
+def _hash_script_token(raw: str) -> str:
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def create_script_token(
+    data_dir: Path,
+    saved_settings: dict[str, Any],
+    username: str,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Create a read-only script token scoped to chosen folders (requires share rights on every chosen folder)."""
+    if is_passwords_only(saved_settings, username):
+        raise KeyedError("pwErrPasswordsOnly", "Password-only accounts cannot change entries or create tokens.")
+    name = str(payload.get("name") or "").strip()[:120]
+    if not name:
+        raise KeyedError("pwErrTokenName", "Enter a name for the script token.")
+    fids_in = payload.get("folderIds")
+    wrapped_in = payload.get("wrappedFolderKeys")
+    if not isinstance(fids_in, list) or not fids_in or not isinstance(wrapped_in, dict):
+        raise KeyedError("pwErrTokenFolders", "Choose at least one folder for this script token.")
+    fids = [str(x).strip() for x in fids_in if str(x).strip()]
+    exp_days = int(payload.get("expiresInDays") or 0)
+    exp_iso = ""
+    if exp_days > 0:
+        exp_days = min(3650, exp_days)
+        exp_iso = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=exp_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    gids = user_group_ids(saved_settings, username)
+    raw_token = "z9p_" + secrets.token_urlsafe(28)
+    now = now_iso()
+
+    def _mutate(doc: dict[str, Any]) -> dict[str, Any]:
+        folder_map = {f["id"]: f for f in doc["folders"]}
+        clean_wrapped: dict[str, dict[str, str]] = {}
+        for fid in fids:
+            f = folder_map.get(fid)
+            if not f:
+                raise KeyedError("pwErrFolderNotFound", "Folder not found.")
+            if "share" not in effective_rights(f, username, gids):
+                raise KeyedError("pwErrNoShareRight", "You do not have permission to manage this folder.")
+            wk = wrapped_in.get(fid)
+            if not isinstance(wk, dict) or not str(wk.get("ct") or "") or not str(wk.get("iv") or ""):
+                raise KeyedError("pwErrFolderKey", "Missing encrypted folder key.")
+            clean_wrapped[fid] = {"ct": str(wk["ct"]), "iv": str(wk["iv"])}
+
+        rec = {
+            "id": "pwt_" + secrets.token_hex(6),
+            "name": name,
+            "prefix": raw_token[:12],
+            "tokenHash": _hash_script_token(raw_token),
+            "folderIds": fids,
+            "wrappedFolderKeys": clean_wrapped,
+            "expiresAt": exp_iso,
+            "createdBy": username,
+            "createdAt": now,
+            "lastUsedAt": "",
+            "revoked": False,
+        }
+        doc["tokens"].insert(0, rec)
+        _add_audit(doc, "token_create", username, detail=f"{name} ({len(fids)} folders)")
+        pub = {k: v for k, v in rec.items() if k not in ("tokenHash", "wrappedFolderKeys")}
+        return {"token": raw_token, "record": pub}
+
+    res = ds.change(data_dir, FILE, _mutate)
+    append_audit(data_dir, "passwords_script_token_created", actor=username, detail=f"{name} ({len(fids)} folders)")
+    return res
+
+
+def list_script_tokens(data_dir: Path, username: str, is_admin: bool) -> list[dict[str, Any]]:
+    uk = _user_key(username)
+    doc = load_doc(data_dir)
+    fnames = {f["id"]: f["name"] for f in doc["folders"]}
+    out = []
+    for tok in (doc.get("tokens") or []):
+        if not is_admin and _user_key(tok.get("createdBy", "")) != uk:
+            continue
+        expired = bool(tok.get("expiresAt")) and _is_expired(str(tok.get("expiresAt")))
+        out.append({
+            "id": tok["id"],
+            "name": tok["name"],
+            "prefix": tok.get("prefix", ""),
+            "folderIds": tok.get("folderIds") or [],
+            "folderNames": [fnames.get(fid, fid) for fid in (tok.get("folderIds") or [])],
+            "expiresAt": tok.get("expiresAt", ""),
+            "createdBy": tok.get("createdBy", ""),
+            "createdAt": tok.get("createdAt", ""),
+            "lastUsedAt": tok.get("lastUsedAt", ""),
+            "revoked": bool(tok.get("revoked")),
+            "expired": expired,
+            "active": not tok.get("revoked") and not expired,
+        })
+    return out
+
+
+def revoke_script_token(data_dir: Path, token_id: str, username: str, is_admin: bool) -> dict[str, Any]:
+    uk = _user_key(username)
+
+    def _mutate(doc: dict[str, Any]) -> dict[str, Any]:
+        tok = next((x for x in (doc.get("tokens") or []) if x.get("id") == token_id), None)
+        if not tok:
+            raise KeyedError("pwErrTokenNotFound", "Script token not found.")
+        if not is_admin and _user_key(tok.get("createdBy", "")) != uk:
+            raise KeyedError("pwErrNoShareRight", "You do not have permission to revoke this script token.")
+        tok["revoked"] = True
+        tok["wrappedFolderKeys"] = {}
+        _add_audit(doc, "token_revoke", username, detail=tok.get("name", token_id))
+        return {"ok": True}
+
+    res = ds.change(data_dir, FILE, _mutate)
+    append_audit(data_dir, "passwords_script_token_revoked", actor=username, detail=token_id)
+    return res
+
+
+def script_read_items(data_dir: Path, raw_token: str, folder_id_filter: str = "", client_ip: str = "") -> dict[str, Any]:
+    """Authenticate a scoped z9p_... script token and return encrypted items + wrapped folder keys ONLY for its folders."""
+    raw = str(raw_token or "").strip()
+    if not raw.startswith("z9p_"):
+        raise KeyedError("pwErrBadScriptToken", "Invalid or expired vault script token.")
+    cand_hash = _hash_script_token(raw)
+    now = now_iso()
+
+    def _mutate(doc: dict[str, Any]) -> dict[str, Any]:
+        matched = None
+        for tok in (doc.get("tokens") or []):
+            if hmac.compare_digest(str(tok.get("tokenHash") or ""), cand_hash):
+                matched = tok
+                break
+        if not matched or matched.get("revoked") or (matched.get("expiresAt") and _is_expired(str(matched["expiresAt"]))):
+            raise KeyedError("pwErrBadScriptToken", "Invalid or expired vault script token.")
+        allowed_fids = list(matched.get("folderIds") or [])
+        if folder_id_filter and folder_id_filter not in allowed_fids:
+            raise KeyedError("pwErrNoReadRight", "This script token is not allowed to open that folder.")
+        target_fids = [folder_id_filter] if folder_id_filter else allowed_fids
+        fmap = {f["id"]: f for f in doc["folders"]}
+        wrapped_map = matched.get("wrappedFolderKeys") or {}
+        folders_out = [
+            {"id": fid, "name": fmap[fid]["name"], "wrappedKey": wrapped_map.get(fid)}
+            for fid in target_fids
+            if fid in fmap and fid in wrapped_map
+        ]
+        items_out = [
+            {
+                "id": it["id"],
+                "folderId": it["folderId"],
+                "kind": it.get("kind", "login"),
+                "ciphertext": it["ciphertext"],
+                "iv": it["iv"],
+                "version": it.get("version", 1),
+                "cmdbItemId": it.get("cmdbItemId", ""),
+                "rotateAt": it.get("rotateAt", ""),
+                "updatedAt": it.get("updatedAt", ""),
+            }
+            for it in doc["items"]
+            if it.get("folderId") in target_fids
+        ]
+        matched["lastUsedAt"] = now
+        _add_audit(doc, "script_read", f"token:{matched['name']}", folder_id=folder_id_filter, detail=f"ip={client_ip} items={len(items_out)}")
+        return {"ok": True, "tokenName": matched["name"], "folders": folders_out, "items": items_out}
+
+    return ds.change(data_dir, FILE, _mutate)
 

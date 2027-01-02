@@ -51,7 +51,7 @@ def limited_permissions(perms: set[str], limits: dict[str, Any]) -> set[str]:
     perms = with_implied(perms)
     if limits.get("customers"):
         perms &= {"map:read", *RIGHTS}
-    return perms & {"map:read", "audit:read", "cmdb:read", "itam:read"} if limits.get("readOnly") else perms
+    return perms & {"map:read", "audit:read", "cmdb:read", "itam:read", "passwords:use"} if limits.get("readOnly") else perms
 
 
 def customer_of_device(node: dict[str, Any], customers: list[dict[str, Any]]) -> str:

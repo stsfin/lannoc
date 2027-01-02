@@ -268,6 +268,112 @@ class PasswordManagerTests(LiveServerCase):
         st, certs2 = self.call("GET", "/api/passwords/certs?cmdbItemId=dev:gw-edge-1")
         self.assertEqual(len(certs2["certs"]), 0)
 
+    def test_passwords_only_account_isolation_and_read_only_enforcement(self):
+        self.call("POST", "/api/passwords/setup", _fake_key_bundle("admin"))
+        pw_tok, pw_gid = self._create_user_and_login("dave_pwonly", "Dave-PwOnly-2027!", "Passwords only")
+
+        # Password-only account cannot view topology or non-password Z9 endpoints
+        st, _ = self.call("GET", "/api/topology", headers={"X-Z9-Token": pw_tok}, token=False)
+        self.assertEqual(st, 403)
+
+        # Password-only account sees passwordsOnly=True and can set up their vault keys
+        st, st_res = self.call("GET", "/api/passwords/status", headers={"X-Z9-Token": pw_tok}, token=False)
+        self.assertEqual(st, 200, st_res)
+        self.assertTrue(st_res["passwordsOnly"])
+        st, _ = self.call("POST", "/api/passwords/setup", _fake_key_bundle("dave"), headers={"X-Z9-Token": pw_tok}, token=False)
+        self.assertEqual(st, 200)
+
+        # Admin shares a folder with the "Passwords only" group (even if granted "write", server caps to read/use!)
+        st, cf = self.call("POST", "/api/passwords/folders/save", {"name": "Shared Ops", "ownerWrappedKey": "wk-adm-ops"})
+        self.assertEqual(st, 200, cf)
+        fid = cf["folder"]["id"]
+        st, _ = self.call("POST", "/api/passwords/folders/grants", {
+            "folderId": fid,
+            "users": {"admin": {"rights": ["share"], "wrappedKey": "wk-adm-ops"}},
+            "groups": {str(pw_gid): {"rights": ["write"], "memberKeys": {"dave_pwonly": "wk-dave-ops"}}},
+        })
+        self.assertEqual(st, 200)
+
+        # Dave sees the folder capped to ["use", "read"] and CANNOT create folders, save items, or create script tokens
+        st, df = self.call("GET", "/api/passwords/folders", headers={"X-Z9-Token": pw_tok}, token=False)
+        self.assertEqual(st, 200, df)
+        shared_d = next(f for f in df["folders"] if f["id"] == fid)
+        self.assertEqual(shared_d["myRights"], ["use", "read"])
+        st, _ = self.call("POST", "/api/passwords/folders/save", {"name": "Nope", "ownerWrappedKey": "x"}, headers={"X-Z9-Token": pw_tok}, token=False)
+        self.assertEqual(st, 403)
+        st, _ = self.call("POST", "/api/passwords/items/save", {"folderId": fid, "ciphertext": "eA==", "iv": "aQ=="}, headers={"X-Z9-Token": pw_tok}, token=False)
+        self.assertEqual(st, 403)
+        st, _ = self.call("POST", "/api/passwords/tokens/create", {"name": "Bad", "folderIds": [fid], "wrappedFolderKeys": {fid: {"ct": "a", "iv": "b"}}}, headers={"X-Z9-Token": pw_tok}, token=False)
+        self.assertEqual(st, 403)
+
+    def test_scoped_script_token_and_cli_helper(self):
+        import base64
+        import json
+        import sys
+        from pathlib import Path
+        scripts_dir = str(Path(__file__).resolve().parent.parent / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import z9_pass_cli
+
+        self.call("POST", "/api/passwords/setup", _fake_key_bundle("admin"))
+        st, f1 = self.call("POST", "/api/passwords/folders/save", {"name": "CI Secrets", "ownerWrappedKey": "wk-ci"})
+        self.assertEqual(st, 200, f1)
+        fid1 = f1["folder"]["id"]
+        st, f2 = self.call("POST", "/api/passwords/folders/save", {"name": "Private Finance", "ownerWrappedKey": "wk-fin"})
+        self.assertEqual(st, 200, f2)
+        fid2 = f2["folder"]["id"]
+
+        plain_payload = json.dumps({"title": "Prod DB", "username": "svc_db", "password": "synthetic-db-password-2027"}).encode("utf-8")
+        st, _ = self.call("POST", "/api/passwords/items/save", {
+            "folderId": fid1, "kind": "login", "ciphertext": base64.b64encode(plain_payload).decode("ascii"), "iv": "aXYx",
+        })
+        self.assertEqual(st, 200)
+        st, _ = self.call("POST", "/api/passwords/items/save", {
+            "folderId": fid2, "kind": "login", "ciphertext": "c2VjcmV0", "iv": "aXYy",
+        })
+        self.assertEqual(st, 200)
+
+        # Create a script token scoped ONLY to fid1
+        st, tok_res = self.call("POST", "/api/passwords/tokens/create", {
+            "name": "Nightly Backup",
+            "folderIds": [fid1],
+            "wrappedFolderKeys": {fid1: {"ct": base64.b64encode(b"0" * 32).decode("ascii"), "iv": "aXYx"}},
+            "expiresInDays": 30,
+        })
+        self.assertEqual(st, 200, tok_res)
+        raw_tok = tok_res["token"]
+        tid = tok_res["record"]["id"]
+        self.assertTrue(raw_tok.startswith("z9p_"))
+
+        # Invalid token -> 401
+        st, _ = self.call("GET", "/api/passwords/script/items", headers={"Authorization": "Bearer z9p_invalid"}, token=False)
+        self.assertEqual(st, 401)
+
+        # Valid token reads ONLY fid1; requesting fid2 -> 403
+        st, got = self.call("GET", "/api/passwords/script/items", headers={"Authorization": f"Bearer {raw_tok}"}, token=False)
+        self.assertEqual(st, 200, got)
+        self.assertEqual([f["id"] for f in got["folders"]], [fid1])
+        self.assertEqual(len(got["items"]), 1)
+        st, _ = self.call("GET", f"/api/passwords/script/items?folderId={fid2}", headers={"Authorization": f"Bearer {raw_tok}"}, token=False)
+        self.assertEqual(st, 403)
+
+        # Exercise z9_pass_cli.fetch_and_decrypt against the live server with a synthetic passthrough decryptor
+        vkey = "z9pk_" + base64.urlsafe_b64encode(b"1" * 32).decode("ascii").rstrip("=")
+        entries = z9_pass_cli.fetch_and_decrypt(
+            self.base, raw_tok, vkey,
+            decrypt_fn=lambda key, ct, iv, aad=b"": base64.b64decode(ct),
+        )
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["title"], "Prod DB")
+        self.assertEqual(entries[0]["password"], "synthetic-db-password-2027")
+
+        # Revoke token -> subsequent read returns 401
+        st, _ = self.call("POST", "/api/passwords/tokens/revoke", {"id": tid})
+        self.assertEqual(st, 200)
+        st, _ = self.call("GET", "/api/passwords/script/items", headers={"Authorization": f"Bearer {raw_tok}"}, token=False)
+        self.assertEqual(st, 401)
+
 
 if __name__ == "__main__":
     unittest.main()

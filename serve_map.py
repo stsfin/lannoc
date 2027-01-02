@@ -2273,6 +2273,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/sos", "/api/sos/program",  # support with a PIN, when it is turned on: the page, and the program for the key of a request
     "/api/v64/android-companion/stream",  # paired Android app: checks its own Bearer token
     "/api/passwords/share/meta",  # one-time encrypted share link metadata (ciphertext stays encrypted; key only in URL fragment)
+    "/api/passwords/script/items",  # scoped vault script token read (checks its own Bearer z9p_... token)
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/", "/federation/sso-accept")
 # Non-/api paths that expose topology or metrics and therefore need the same login.

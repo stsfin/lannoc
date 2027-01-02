@@ -138,6 +138,9 @@ api /api/passwords/shares
 api /api/passwords/shares/create
 api /api/passwords/shares/revoke
 api /api/passwords/status
+api /api/passwords/tokens
+api /api/passwords/tokens/create
+api /api/passwords/tokens/revoke
 api /api/ping
 api /api/power-action
 api /api/proxmox-hosts
@@ -1735,6 +1738,12 @@ id pwc-issuer
 id pwc-key
 id pwc-name
 id pwc-save
+id pwt-cmd
+id pwt-copy
+id pwt-exp
+id pwt-go
+id pwt-name
+id pwt-out
 id rack-grid-host
 id rack-summary
 id rack-view
@@ -4475,6 +4484,7 @@ window Z9PasswordsCrypto
 window Z9PasswordsImport
 window Z9PasswordsPage
 window Z9PasswordsShares
+window Z9PasswordsTokens
 window Z9PasswordsVault
 window Z9PatchPanel
 window Z9PathFocus

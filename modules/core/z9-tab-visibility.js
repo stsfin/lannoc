@@ -29,7 +29,7 @@
   let withTopBar = []; // what is made for the sidebar and this server shows with the top bar too
   let external = true; // whether the database is on a server of its own
   let role = null;    // the RMM role of somebody whose sign-in groups give one
-  let rights = { cmdb: "", itam: "", only: false, admin: false }; // "write", "read" or ""; only: nothing else of Z9 is for this account
+  let rights = { cmdb: "", itam: "", only: false, passwordsOnly: false, admin: false }; // "write", "read" or ""; only: nothing else of Z9 is for this account
 
   // One style rule, because panels and buttons are drawn again all the time and other code shows and hides the same tabs by itself.
   function applyTabs() {
@@ -57,13 +57,14 @@
     sel.push(...[...off].map((id) => `#tab-${id}, .v42-dep-link[data-tab="${id}"]`));
     if (!rights.admin) sel.push(".z9-edit-server");
     if (rights.only) sel.push(".z9-elsewhere", ".tab-btn:not(#tab-cmdb):not(#tab-itam)", "#subnet-badge", "#btn-quick-scan", "#menu-sync", "#menu-export", "#v61-omni-btn", "#v42-tools-btn", "#z9-nav-edit", "#z9-nav-customer");
-    document.body.classList.toggle("z9-only-registers", rights.only);
+    if (rights.passwordsOnly) sel.push(".z9-elsewhere", ".tab-btn:not(#tab-passwords)", "#subnet-badge", "#btn-quick-scan", "#menu-sync", "#menu-export", "#v61-omni-btn", "#v42-tools-btn", "#z9-nav-edit", "#z9-nav-customer");
+    document.body.classList.toggle("z9-only-registers", Boolean(rights.only || rights.passwordsOnly));
     st.textContent = (sel.length ? `${sel.join(", ")} { display: none !important; }` : "") + (noCmdb ? " [data-cmdb-item] { pointer-events: none; }" : "");
     if (off.has("settings") && document.getElementById("settings-view")?.classList.contains("hidden") === false) document.getElementById("tab-map")?.click();
   }
 
   async function loadRole() {
-    if (rights.only) return;
+    if (rights.only || rights.passwordsOnly) return;
     try {
       const mine = await fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() });
       const groups = mine.restricted ? (await fetchJson("/api/v56/rmm-agent/user-groups", { headers: rmmHeaders() })).groups || [] : [];

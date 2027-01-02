@@ -62,6 +62,7 @@ ALL_PERMISSIONS = (
     "settings:write",
     "users:manage",
     "audit:read",
+    "passwords:use",
     *RIGHTS,
 )
 
@@ -72,6 +73,7 @@ DEFAULT_GROUPS = [
     ("Viewers", ["map:read"], "Read-only access across maps & stats"),
     ("CMDB & ITAM", list(RIGHTS), "Only the CMDB and IT asset management, read and write"),
     ("ITAM", ["itam:read", "itam:write"], "Only IT asset management, for example for finance"),
+    ("Passwords only", ["passwords:use"], "Use passwords of shared groups only; cannot change entries or view the rest of Z9"),
 ]
 
 

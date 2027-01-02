@@ -222,7 +222,7 @@ class RoutedFeaturesHttpTests(unittest.TestCase):
                                                       "GET " + _R + "python-agent.py", "GET " + _R + "companion-install.ps1",
                                                       "GET " + _R + "companion-install.sh",
                                                       "POST /api/v62/webpush/action",
-                                                      "GET /api/passwords/share/meta", "POST /api/passwords/share/claim",
+                                                      "GET /api/passwords/share/meta", "POST /api/passwords/share/claim", "GET /api/passwords/script/items",
                                                       "GET /sos", "GET /api/sos/program", *(f"POST /api/sos/{x}" for x in ("start", "status", "wait", "stop"))]))
         # the gate refuses for the right reason, not because the route broke
         st, res, _ = self._req("GET", "/api/v47/guest-wifi", token=None)

@@ -523,7 +523,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
             <strong style="font-size:13px">${esc(t("pwFolders", "Folders"))}</strong>
             <div style="display:flex;gap:4px">
-              <button type="button" id="pw-add-folder" class="btn sm" title="${esc(t("pwNewFolderTitle", "New shared folder"))}">${ico("plus", 13)}</button>
+              ${state.status && state.status.passwordsOnly ? "" : `<button type="button" id="pw-add-folder" class="btn sm" title="${esc(t("pwNewFolderTitle", "New shared folder"))}">${ico("plus", 13)}</button>`}
               <button type="button" id="pw-lock-now" class="btn sm" title="${esc(t("pwLockBtn", "Lock vault"))}">${ico("lock", 13)}</button>
             </div>
           </div>
@@ -561,7 +561,8 @@
       </div>`;
 
     box.querySelector("#pw-lock-now").addEventListener("click", () => { lockVault(); again(); });
-    box.querySelector("#pw-add-folder").addEventListener("click", () => openNewFolderModal(again));
+    const addF = box.querySelector("#pw-add-folder");
+    if (addF) addF.addEventListener("click", () => openNewFolderModal(again));
     box.querySelectorAll("[data-pw-f]").forEach((b) => b.addEventListener("click", () => { state.selectedFolder = b.dataset.pwF; state.selectedItem = ""; again(); }));
     box.querySelectorAll("[data-pw-fshare]").forEach((b) => b.addEventListener("click", () => {
       const f = state.folders.find((x) => x.id === b.dataset.pwFshare);

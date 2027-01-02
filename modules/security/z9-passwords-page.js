@@ -3,13 +3,18 @@
   "use strict";
 
   const { t, esc, ico, tabWindow, subpages, tellSubpage } = window.Z9Core;
-  const PARTS = () => [
-    ["", "key", t("pwTabVault", "Vault")],
-    ["certs", "shield", t("pwTabCerts", "Certificates")],
-    ["shares", "send", t("pwTabShares", "One-time links")],
-    ["import", "upload", t("pwTabImport", "Import")],
-    ["audit", "shield", t("pwTabAudit", "Audit log")],
-  ];
+  const PARTS = () => {
+    const pwOnly = Boolean(window.Z9PageRights && window.Z9PageRights().passwordsOnly);
+    const all = [
+      ["", "key", t("pwTabVault", "Vault")],
+      ["certs", "shield", t("pwTabCerts", "Certificates")],
+      ["shares", "send", t("pwTabShares", "One-time links")],
+      ["tokens", "terminal", t("pwTabTokens", "Script tokens")],
+      ["import", "upload", t("pwTabImport", "Import")],
+      ["audit", "shield", t("pwTabAudit", "Audit log")],
+    ];
+    return pwOnly ? all.slice(0, 1) : all;
+  };
   const pageName = () => t("pwNavTitle", "Passwords");
   let at = "";
 
@@ -18,6 +23,7 @@
     if (at === "") await window.Z9PasswordsVault.render(body, again);
     else if (at === "certs") await window.Z9PasswordsCerts.render(body, again);
     else if (at === "shares") await window.Z9PasswordsShares.renderShares(body, again);
+    else if (at === "tokens") await window.Z9PasswordsTokens.render(body, again);
     else if (at === "import") await window.Z9PasswordsImport.render(body, again);
     else if (at === "audit") await window.Z9PasswordsShares.renderAudit(body, again);
 

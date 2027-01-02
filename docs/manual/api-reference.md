@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1199
+- **Total `/api/...` routes**: 1203
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1542,7 +1542,7 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v43/push/config` | `always` | `read` | Sign-in | Inbox |
 | `POST` | `/api/v43/push/test` | `always` | `settings` | Administrator | A test alert in the open pages of who asks, and of nobody else. |
 
-## `z9_passwords` (23)
+## `z9_passwords` (27)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
@@ -1552,9 +1552,11 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/passwords/folders` | `always` | `read` | Sign-in | Folders |
 | `GET` | `/api/passwords/items` | `always` | `read` | Sign-in | Items |
 | `GET` | `/api/passwords/items/history` | `always` | `read` | Sign-in | Item history |
+| `GET` | `/api/passwords/script/items` | `always` | `read` | No sign-in | Script items |
 | `GET` | `/api/passwords/share/meta` | `always` | `read` | No sign-in | Share meta |
 | `GET` | `/api/passwords/shares` | `always` | `read` | Sign-in; administrator for all or part of it | Shares list |
 | `GET` | `/api/passwords/status` | `always` | `read` | Sign-in | Status |
+| `GET` | `/api/passwords/tokens` | `always` | `read` | Sign-in; administrator for all or part of it | Tokens list |
 | `POST` | `/api/passwords/certs/access` | `always` | `settings` | Sign-in | Cert access |
 | `POST` | `/api/passwords/certs/delete` | `always` | `settings` | Sign-in | Cert delete |
 | `POST` | `/api/passwords/certs/save` | `always` | `settings` | Sign-in | Cert save |
@@ -1569,6 +1571,8 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/passwords/share/claim` | `always` | `settings` | No sign-in, or a token of its own | Share claim |
 | `POST` | `/api/passwords/shares/create` | `always` | `settings` | Sign-in | Share create |
 | `POST` | `/api/passwords/shares/revoke` | `always` | `settings` | Administrator | Share revoke |
+| `POST` | `/api/passwords/tokens/create` | `always` | `settings` | Sign-in | Token create |
+| `POST` | `/api/passwords/tokens/revoke` | `always` | `settings` | Administrator | Token revoke |
 
 ## `z9_patch_approval` (6)
 

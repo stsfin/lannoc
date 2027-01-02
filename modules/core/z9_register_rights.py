@@ -19,6 +19,18 @@ _OPEN_GET = frozenset({
 _OPEN_GET_PREFIXES = ("/api/v90/account", "/api/v37/totp/", "/api/auth/")
 _OPEN_POST = frozenset({"/api/v34/business/logout", "/api/v34/business/prefs", "/api/v64/android-companion/revoke"})
 _OPEN_POST_PREFIXES = ("/api/v90/account/", "/api/v37/totp/", "/api/v34/business/login", "/api/auth/")
+_PW_PREFIX = "/api/passwords/"
+
+
+def is_passwords_only_http(http: Any) -> bool:
+    """Whether the signed-in account has only passwords:use (and no RMM role): sees only the Password Manager."""
+    if http.is_trusted_caller():
+        return False
+    perms = set((http.signed_account() or {}).get("permissions") or [])
+    if perms != {"passwords:use"}:
+        return False
+    from z9_rmm_roles import RMM_NO_ROLE
+    return http._rmm_group() == RMM_NO_ROLE
 
 
 def with_implied(perms: set[str]) -> set[str]:
@@ -59,7 +71,14 @@ def refusal(http: Any, method: str, path: str, need: str | None, open_to_all: bo
         if http.signed_account() is None:
             return 401, {"ok": False, "requireLogin": True, "error_key": "authLoginRequired", "error": "Login required"}
         return 403, no_permission(need if need in RIGHTS else need.replace("register", "itam"))
-    if open_to_all or not has_only_these(http):
+    if open_to_all:
+        return None
+    if is_passwords_only_http(http):
+        if path.startswith(_PW_PREFIX):
+            return None
+        exact, prefixes = (_OPEN_GET, _OPEN_GET_PREFIXES) if method == "GET" else (_OPEN_POST, _OPEN_POST_PREFIXES)
+        return None if path in exact or path.startswith(prefixes) else (403, no_permission("map:read"))
+    if not has_only_these(http):
         return None
     exact, prefixes = (_OPEN_GET, _OPEN_GET_PREFIXES) if method == "GET" else (_OPEN_POST, _OPEN_POST_PREFIXES)
     return None if path in exact or path.startswith(prefixes) else (403, no_permission("map:read"))
@@ -85,7 +104,7 @@ def page_rights(req: Any) -> dict[str, Any]:
     whom the list of RMM is closed to."""
     have = rights_of(req.http)
     out: dict[str, Any] = {x: "write" if f"{x}:write" in have else "read" if f"{x}:read" in have else "" for x in ("cmdb", "itam")}
-    out.update(only=has_only_these(req.http), admin=req.is_admin())
+    out.update(only=has_only_these(req.http), passwordsOnly=is_passwords_only_http(req.http), admin=req.is_admin())
     if have and not req.http.is_trusted_caller():
         from z9_msp_fleet_data import fleet_customers
         from z9_rmm_roles import RMM_NO_ROLE

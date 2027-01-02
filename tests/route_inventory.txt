@@ -63,9 +63,11 @@ GET /api/passwords/directory
 GET /api/passwords/folders
 GET /api/passwords/items
 GET /api/passwords/items/history
+GET /api/passwords/script/items
 GET /api/passwords/share/meta
 GET /api/passwords/shares
 GET /api/passwords/status
+GET /api/passwords/tokens
 GET /api/ping
 GET /api/proxmox-hosts
 GET /api/proxmox-hosts/detail
@@ -584,6 +586,8 @@ POST /api/passwords/setup
 POST /api/passwords/share/claim
 POST /api/passwords/shares/create
 POST /api/passwords/shares/revoke
+POST /api/passwords/tokens/create
+POST /api/passwords/tokens/revoke
 POST /api/power-action
 POST /api/proxmox-hosts/delete
 POST /api/proxmox-hosts/save
