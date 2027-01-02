@@ -150,3 +150,7 @@ Only what is still open stands here: delete an item when it works, and the finis
 - **Installations from before 5.41** *(packaging)*: update a real Windows server and a real Linux server with the package `lannoc`, and a new installation of each. GitHub's computers do this with every build; what is missing is one with real data and years of updates behind it.
 - **Dashboards, playbooks and scripts with old names** *(core)*: a real Grafana dashboard, an Ansible playbook, a site agent and a probe from before 5.41 against the new server.
 - **Connection for other AIs** ([manual](manual/mcp-server.md)): connect Claude Code and a second program, such as one with a local AI, end-to-end.
+
+## By somebody from outside
+
+- **Encryption of the password manager** ([what is encrypted](manual/password-manager.md#what-is-encrypted-and-what-is-not)): somebody who knows cryptography and is not part of the project should check it before people are told to trust it: how the keys are made, wrapped and changed, the sharing of folders, the Recovery Key, one-time links and script tokens. Until then the manual says that nobody has checked it.
