@@ -590,6 +590,7 @@ import z9_ticket_people as _z9_ticket_people_mod  # noqa: E402
 import z9_ticket_dashboard as _z9_ticket_dashboard_mod  # noqa: E402
 import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
 import z9_ticket_cmdb as _z9_ticket_cmdb_mod  # noqa: E402
+import z9_passwords as _z9_passwords_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_ticket_mail_texts as _z9_ticket_mail_texts_mod  # noqa: E402
@@ -1012,6 +1013,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ticket_dashboard_mod,
     _z9_ticket_tags_mod,
     _z9_ticket_cmdb_mod,
+    _z9_passwords_mod,
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
     _z9_ticket_mail_texts_mod,
@@ -2270,6 +2272,7 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v62/ca/crl.pem", "/api/v62/ca/crl.der",  # the signed list of revoked certificates: programs read it, and it holds only serial numbers and dates
     "/sos", "/api/sos/program",  # support with a PIN, when it is turned on: the page, and the program for the key of a request
     "/api/v64/android-companion/stream",  # paired Android app: checks its own Bearer token
+    "/api/passwords/share/meta",  # one-time encrypted share link metadata (ciphertext stays encrypted; key only in URL fragment)
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/", "/api/v60/portal/", "/portal/", "/board/share/", "/federation/sso-accept")
 # Non-/api paths that expose topology or metrics and therefore need the same login.
@@ -2298,6 +2301,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/sos/status", "/api/sos/wait", "/api/sos/stop",
     "/api/v59/agent-probe/ingest",  # server agent that scans its network: checks its own token
     "/api/v63/honeypot/sensor-report",  # enrolled server agent or probe: checks its own token
+    "/api/passwords/share/claim",  # one-time encrypted share link claim (key is only in the URL fragment, never sent to server)
 })
 # The same for paths that end in an id: a flow webhook checks the secret of its flow, a customer portal its password.
 LOGIN_GATE_EXEMPT_POST_PREFIXES = ("/api/v41/flows/webhook/", "/api/v60/portal/", "/portal/")

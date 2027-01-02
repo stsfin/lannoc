@@ -42,6 +42,7 @@
     "rack-designer-and-cables": "Rack designer, sensors, cable book & PoE planner",
     "cmdb": "CMDB: configuration items",
     "itam": "ITAM: assets, stock and software licenses",
+    "password-manager": "Password Manager",
     "3d-tags": "3D-printed tags, strap labels and cable sleeves",
     "ssh-console-wol-and-secrets": "SSH keys, Remote Console, Wake-on-LAN & secret references",
     "smart-home-hubs": "Smart home hubs & Zigbee/Matter sub-maps",

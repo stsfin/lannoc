@@ -1,0 +1,203 @@
+"""End-to-end tests for the zero-knowledge Password Manager (SQL data store, fine-grained per-user
+and per-group folder rights, version history, audit log, and one-time encrypted share links)."""
+from __future__ import annotations
+
+import _paths  # noqa: F401
+import sqlite3
+import unittest
+
+from live_server import LiveServerCase  # noqa: E402
+
+
+def _fake_key_bundle(tag: str = "1") -> dict:
+    return {
+        "publicKeyJwk": {"kty": "RSA", "n": f"pub-n-{tag}", "e": "AQAB"},
+        "encPrivateKey": {"ct": f"priv-ct-{tag}", "iv": f"priv-iv-{tag}", "salt": f"priv-salt-{tag}"},
+        "encPersonalKey": {"ct": f"pers-ct-{tag}", "iv": f"pers-iv-{tag}", "salt": f"pers-salt-{tag}"},
+        "recoveryEncPrivateKey": {"ct": f"rpriv-ct-{tag}", "iv": f"rpriv-iv-{tag}", "salt": f"rpriv-salt-{tag}"},
+        "recoveryEncPersonalKey": {"ct": f"rpers-ct-{tag}", "iv": f"rpers-iv-{tag}", "salt": f"rpers-salt-{tag}"},
+        "kdfIterations": 600000,
+    }
+
+
+class PasswordManagerTests(LiveServerCase):
+    def _create_user_and_login(self, username: str, password: str, group_name: str = "Operators") -> tuple[str, int]:
+        st, ug = self.call("GET", "/api/v34/business/users")
+        self.assertEqual(st, 200, ug)
+        grp = next((g for g in ug["groups"] if g["name"] == group_name), None)
+        if not grp:
+            st, cg = self.call("POST", "/api/v34/business/groups", {"name": group_name, "permissions": ["map:read"]})
+            self.assertEqual(st, 200, cg)
+            st, ug = self.call("GET", "/api/v34/business/users")
+            grp = next(g for g in ug["groups"] if g["name"] == group_name)
+        gid = grp["id"]
+        st, cu = self.call("POST", "/api/v34/business/users", {"username": username, "password": password, "groupIds": [gid]})
+        self.assertEqual(st, 200, cu)
+        self.sm._auth_throttle._state.clear()
+        st, login = self.call("POST", "/api/v34/business/login", {"username": username, "password": password}, token=False)
+        self.assertEqual(st, 200, login)
+        return login["token"], gid
+
+    def test_vault_setup_recovery_personal_isolation_and_sql_storage(self):
+        # Unauthenticated requests refused
+        st, _ = self.call("GET", "/api/passwords/status", token=False)
+        self.assertEqual(st, 401)
+
+        # Admin initializes vault (may already be initialized by an earlier test in this class)
+        st, status = self.call("GET", "/api/passwords/status")
+        self.assertEqual(st, 200)
+        self.assertIn("initialized", status)
+
+        st, setup = self.call("POST", "/api/passwords/setup", _fake_key_bundle("admin"))
+        self.assertEqual(st, 200, setup)
+        personal_id = setup["personalFolderId"]
+        self.assertTrue(personal_id.startswith("pwf_p_"))
+
+        # Verify stored directly in SQLite data.db (z9_records), NOT as a loose passwords.json file
+        self.assertFalse((self.d / "passwords.json").exists())
+        self.assertTrue((self.d / "data.db").is_file())
+        with sqlite3.connect(self.d / "data.db") as con:
+            cnt = con.execute("SELECT COUNT(*) FROM z9_records WHERE kind LIKE 'passwords.%'").fetchone()[0]
+            self.assertGreaterEqual(cnt, 2)
+
+        # Recovery replaces master-wrapped keys while preserving publicKeyJwk
+        st, rec = self.call("POST", "/api/passwords/recover", _fake_key_bundle("admin-recovered"))
+        self.assertEqual(st, 200, rec)
+        st, after = self.call("GET", "/api/passwords/status")
+        self.assertEqual(after["publicKeyJwk"]["n"], "pub-n-admin")
+        self.assertEqual(after["encPrivateKey"]["ct"], "priv-ct-admin-recovered")
+
+        # Save an encrypted item in admin's personal folder, then update it -> history recorded
+        st, created = self.call("POST", "/api/passwords/items/save", {
+            "folderId": personal_id, "kind": "login", "ciphertext": "ZW5jLXYx", "iv": "aXYx",
+        })
+        self.assertEqual(st, 200, created)
+        iid = created["item"]["id"]
+
+        st, updated = self.call("POST", "/api/passwords/items/save", {
+            "id": iid, "folderId": personal_id, "kind": "login", "ciphertext": "ZW5jLXYy", "iv": "aXYy",
+        })
+        self.assertEqual(st, 200, updated)
+        self.assertEqual(updated["item"]["version"], 2)
+
+        st, hist = self.call("GET", f"/api/passwords/items/history?itemId={iid}")
+        self.assertEqual(st, 200, hist)
+        self.assertEqual(len(hist["history"]), 1)
+        self.assertEqual(hist["history"][0]["ciphertext"], "ZW5jLXYx")
+
+        # Second user cannot see or read admin's personal folder
+        alice_tok, _ = self._create_user_and_login("alice_pw", "Alice-Pass-2027!", "Viewers")
+        st, _ = self.call("POST", "/api/passwords/setup", _fake_key_bundle("alice"), headers={"X-Z9-Token": alice_tok}, token=False)
+        self.assertEqual(st, 200)
+        st, af = self.call("GET", "/api/passwords/folders", headers={"X-Z9-Token": alice_tok}, token=False)
+        self.assertEqual(st, 200)
+        self.assertFalse(any(f["id"] == personal_id for f in af["folders"]))
+        st, _ = self.call("GET", f"/api/passwords/items?folderId={personal_id}", headers={"X-Z9-Token": alice_tok}, token=False)
+        self.assertEqual(st, 403)
+
+    def test_fine_grained_per_user_and_per_group_shared_folder_rights(self):
+        # Ensure admin has vault
+        self.call("POST", "/api/passwords/setup", _fake_key_bundle("admin"))
+        bob_tok, net_gid = self._create_user_and_login("bob_net", "Bob-Net-2027!", "NetOps")
+        carol_tok, _ = self._create_user_and_login("carol_use", "Carol-Use-2027!", "Helpdesk")
+        self.call("POST", "/api/passwords/setup", _fake_key_bundle("bob"), headers={"X-Z9-Token": bob_tok}, token=False)
+        self.call("POST", "/api/passwords/setup", _fake_key_bundle("carol"), headers={"X-Z9-Token": carol_tok}, token=False)
+
+        # Admin creates a shared folder
+        st, cf = self.call("POST", "/api/passwords/folders/save", {"name": "Core Routers", "ownerWrappedKey": "wk-admin-v1"})
+        self.assertEqual(st, 200, cf)
+        fid = cf["folder"]["id"]
+
+        # Admin adds an encrypted entry
+        st, it = self.call("POST", "/api/passwords/items/save", {
+            "folderId": fid, "kind": "login", "ciphertext": "Y29yZS1ydHItdjE=", "iv": "aXYx",
+        })
+        self.assertEqual(st, 200, it)
+        iid = it["item"]["id"]
+
+        # Grant NetOps group "read" rights (bob gets read via group), and carol direct "use" only!
+        st, gr = self.call("POST", "/api/passwords/folders/grants", {
+            "folderId": fid,
+            "users": {
+                "admin": {"rights": ["share"], "wrappedKey": "wk-admin-v1"},
+                "carol_use": {"rights": ["use"], "wrappedKey": "wk-carol-v1"},
+            },
+            "groups": {
+                str(net_gid): {"rights": ["read"], "memberKeys": {"bob_net": "wk-bob-v1"}},
+            },
+        })
+        self.assertEqual(st, 200, gr)
+
+        # Bob (via group grant: read) can read items and history, receives wrappedKey, but CANNOT write or share
+        st, bf = self.call("GET", "/api/passwords/folders", headers={"X-Z9-Token": bob_tok}, token=False)
+        shared_b = next(f for f in bf["folders"] if f["id"] == fid)
+        self.assertEqual(shared_b["myRights"], ["use", "read"])
+        self.assertEqual(shared_b["wrappedKey"], "wk-bob-v1")
+        st, _ = self.call("GET", f"/api/passwords/items/history?itemId={iid}", headers={"X-Z9-Token": bob_tok}, token=False)
+        self.assertEqual(st, 200)
+        st, _ = self.call("POST", "/api/passwords/items/save", {"folderId": fid, "ciphertext": "eA==", "iv": "aQ=="}, headers={"X-Z9-Token": bob_tok}, token=False)
+        self.assertEqual(st, 403)
+
+        # Carol (direct grant: use only) can log "copy", but CANNOT log "open" (reveal) or view history or write
+        st, cf_c = self.call("GET", "/api/passwords/folders", headers={"X-Z9-Token": carol_tok}, token=False)
+        shared_c = next(f for f in cf_c["folders"] if f["id"] == fid)
+        self.assertEqual(shared_c["myRights"], ["use"])
+        st, _ = self.call("POST", "/api/passwords/items/access", {"id": iid, "action": "copy"}, headers={"X-Z9-Token": carol_tok}, token=False)
+        self.assertEqual(st, 200)
+        st, _ = self.call("POST", "/api/passwords/items/access", {"id": iid, "action": "open"}, headers={"X-Z9-Token": carol_tok}, token=False)
+        self.assertEqual(st, 403)
+        st, _ = self.call("GET", f"/api/passwords/items/history?itemId={iid}", headers={"X-Z9-Token": carol_tok}, token=False)
+        self.assertEqual(st, 403)
+
+        # Rotate folder key & remove carol -> keyVersion increments and carol loses access
+        st, rot = self.call("POST", "/api/passwords/folders/grants", {
+            "folderId": fid,
+            "users": {"admin": {"rights": ["share"], "wrappedKey": "wk-admin-v2"}},
+            "groups": {str(net_gid): {"rights": ["write"], "memberKeys": {"bob_net": "wk-bob-v2"}}},
+            "rotateKey": True,
+            "reencryptedItems": [{"id": iid, "ciphertext": "Y29yZS1ydHItdjI=", "iv": "aXYy"}],
+        })
+        self.assertEqual(st, 200, rot)
+        self.assertEqual(rot["keyVersion"], 2)
+        st, _ = self.call("GET", f"/api/passwords/items?folderId={fid}", headers={"X-Z9-Token": carol_tok}, token=False)
+        self.assertEqual(st, 403)
+
+        # Audit log records copy, grant, and rotate events
+        st, aud = self.call("GET", "/api/passwords/audit")
+        self.assertEqual(st, 200, aud)
+        actions = {e["action"] for e in aud["entries"]}
+        self.assertTrue({"folder_create", "folder_grant", "folder_rotate", "item_copy"} <= actions)
+
+    def test_one_time_encrypted_share_link_lifecycle(self):
+        # Create a 1-view encrypted share link
+        st, created = self.call("POST", "/api/passwords/shares/create", {
+            "ciphertext": "c2VjcmV0LW9uZS10aW1l",
+            "iv": "b25lLXRpbWUtaXY=",
+            "expiresInSec": 3600,
+            "maxViews": 1,
+            "note": "Onboarding Wi-Fi",
+        })
+        self.assertEqual(st, 200, created)
+        sid = created["share"]["id"]
+
+        # Public recipient checks meta without sign-in -> available, 1 view left
+        st, meta = self.call("GET", f"/api/passwords/share/meta?id={sid}", token=False)
+        self.assertEqual(st, 200, meta)
+        self.assertTrue(meta["available"])
+        self.assertEqual(meta["remainingViews"], 1)
+
+        # Public recipient claims once without sign-in -> gets ciphertext, remainingViews = 0
+        st, claimed = self.call("POST", "/api/passwords/share/claim", {"id": sid}, token=False)
+        self.assertEqual(st, 200, claimed)
+        self.assertEqual(claimed["ciphertext"], "c2VjcmV0LW9uZS10aW1l")
+        self.assertEqual(claimed["remainingViews"], 0)
+
+        # Second claim is refused (404) and ciphertext is wiped
+        st, _ = self.call("POST", "/api/passwords/share/claim", {"id": sid}, token=False)
+        self.assertEqual(st, 404)
+        st, meta2 = self.call("GET", f"/api/passwords/share/meta?id={sid}", token=False)
+        self.assertFalse(meta2["available"])
+
+
+if __name__ == "__main__":
+    unittest.main()

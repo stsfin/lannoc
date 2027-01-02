@@ -14,18 +14,19 @@
     ["work", () => t("navWork", "Endpoints & tickets"), ["rmm", "tickets", "kb"]],
     ["cmdb", () => "CMDB", ["cmdb"]],
     ["itam", () => "ITAM", ["itam"]],
+    ["passwords", () => t("pwNavTitle", "Passwords"), ["passwords"]],
     ["actions", () => t("colActions", "Actions"), ["flows", "tools"]],
     ["reports", () => t("navReports", "Reports"), ["audit"]],
     ["config", () => t("navConfig", "Configuration"), ["settings"]],
   ];
   const ICONS = {
     map: "map", table: "table", campus: "building", rack: "server", ipam: "network", zigbee: "radio", services: "services", msp: "activity", stats: "barChart",
-    rmm: "monitor", tickets: "ticket", kb: "book", cmdb: "database", itam: "box", flows: "zap", tools: "tools", audit: "shield", settings: "settings",
+    rmm: "monitor", tickets: "ticket", kb: "book", cmdb: "database", itam: "box", passwords: "key", flows: "zap", tools: "tools", audit: "shield", settings: "settings",
   };
   const TOP_BAR = ["map", "msp", "table", "rack", "campus", "ipam", "zigbee", "services", "stats", "audit", "flows", "rmm", "tools", "settings"];
   const ALWAYS = ["map", "settings"]; // can't be taken out: nobody should lose the way back
   // The entries below a tab come with the scripts of its page.
-  const FEATURE = { rmm: "rmm", tickets: "ops", kb: "ops", cmdb: "cmdb", itam: "itam", flows: "flows", tools: "tools" };
+  const FEATURE = { rmm: "rmm", tickets: "ops", kb: "ops", cmdb: "cmdb", itam: "itam", passwords: "passwords", flows: "flows", tools: "tools" };
 
   // The choices of this browser: order and hidden (ids), closed (headings), open ({tab: true or false}; not there: open while its page is).
   const menu = { order: [], hidden: [], closed: [], open: {} };

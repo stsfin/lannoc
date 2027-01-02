@@ -77,6 +77,7 @@ Only what is still open stands here: delete an item when it works, and the finis
 
 **Setup, accounts and languages**
 
+- **Password Manager (Milestone 1)** ([manual](manual/password-manager.md)): open *Passwords* over HTTPS and on plain LAN HTTP (confirm the HTTPS-required banner appears on plain HTTP); set up a vault with a master password, save and test the printable Recovery Key, share a folder by user group and by individual user (`use`, `read`, `write`, `share`), rotate the folder key, import a Bitwarden/Chrome CSV, and open a one-time `#key` link in an incognito browser on `/secret-share.html`.
 - **New languages** ([manual](manual/languages.md)): native speaker review, Urdu, and RTL check in the Android app.
 - **Accounts without Business Mode**: the first account, sign-in with the email address, 2FA and the paired phone on a server at home, turning Business Mode on and off with a real PostgreSQL server, and the accounts on a real standby server ([manual](manual/accounts.md)).
 - **First setup with an account**: Linux package and Windows program, each with the setup token ([manual](manual/first-setup-and-tour.md#create-your-account)).
