@@ -11,6 +11,7 @@
   // the counts of the sections and the search know the card. Without brackets: it is there from the start.
   const CARDS = [
     ["settings-network-devices-card", "network", "hwListTitle", "Network devices"],
+    ["settings-label-printers-card", "network", "labelPrnTitle", "Label printers"],
     "settings-personal-card", "settings-currency-card", "settings-mail-card",
     ["settings-ticket-mail-card", "email", "tktMailTitle", "Tickets by Email"],
     ["settings-ticket-texts-card", "email", "tktTxtTitle", "Texts of the E-mails to Customers"],

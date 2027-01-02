@@ -24,6 +24,7 @@ GET /api/ha/status
 GET /api/history
 GET /api/hue/status
 GET /api/images/*
+GET /api/label-printers
 GET /api/mac-lookup
 GET /api/mail/settings
 GET /api/mail/tickets
@@ -502,6 +503,10 @@ POST /api/images/delete
 POST /api/import-bundle
 POST /api/integrations/test
 POST /api/isp-speedtest
+POST /api/label-printers/check
+POST /api/label-printers/delete
+POST /api/label-printers/print
+POST /api/label-printers/save
 POST /api/lldp/discover
 POST /api/mac-cache/clear
 POST /api/mac-enrich

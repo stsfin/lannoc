@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1154
+- **Total `/api/...` routes**: 1159
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1197,6 +1197,16 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v50/jsm-assets/push-preview` | `always` | `settings` | Administrator | Push preview |
 | `POST` | `/api/v50/jsm-assets/sync` | `always` | `settings` | Administrator | Compare |
 | `POST` | `/api/v50/jsm-assets/test` | `always` | `settings` | Administrator | Test |
+
+## `z9_label_printer` (5)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/label-printers` | `always` | `read` | Sign-in | List |
+| `POST` | `/api/label-printers/check` | `always` | `settings` | Sign-in | Check |
+| `POST` | `/api/label-printers/delete` | `always` | `settings` | Sign-in | Delete |
+| `POST` | `/api/label-printers/print` | `always` | `settings` | Sign-in | Print |
+| `POST` | `/api/label-printers/save` | `always` | `settings` | Sign-in | Save |
 
 ## `z9_laps` (4)
 

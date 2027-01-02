@@ -81,6 +81,7 @@ Connect routers, switches, servers and smart home hubs.
 | [SSH keys, Remote Console, Wake-on-LAN & secret references](ssh-console-wol-and-secrets.md) | Automation → SSH Key Vault / Quick Remote Console / WoL & Boot Sequences, and Settings → Security & API |
 | [Smart home hubs & Zigbee/Matter sub-maps](smart-home-hubs.md) | Settings → Smart Home & IoT, Topbar → Sync, and IoT tab |
 | [Guest Wi-Fi & QR posters](guest-wifi.md) | Tools → Daily Guest Wi-Fi & QR |
+| [Label printers](label-printers.md) | Settings → Hardware → Label printers, and Tools → QR & Cable Print Studio |
 | [Containers, Kubernetes & Services view](containers-and-services.md) | Services tab, Stats → Docker & Kubernetes, and Settings → Automation & Power |
 | [TrueNAS SCALE apps](truenas-apps.md) | Stats → TrueNAS SCALE Apps |
 | [CMDB sync (NetBox, Snipe-IT and JSM Assets)](cmdb-sync.md) | Settings → MSP & RMM → NetBox / Snipe-IT comparison, and JSM Assets comparison |

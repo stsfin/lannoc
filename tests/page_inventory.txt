@@ -57,6 +57,11 @@ api /api/ilo
 api /api/images
 api /api/integrations/test
 api /api/isp-speedtest
+api /api/label-printers
+api /api/label-printers/check
+api /api/label-printers/delete
+api /api/label-printers/print
+api /api/label-printers/save
 api /api/lldp/discover
 api /api/mac-cache/clear
 api /api/mac-enrich
@@ -1324,6 +1329,8 @@ id kb-only
 id kb-repo
 id kb-search
 id kb-secret
+id label-prn-copies
+id label-prn-print
 id labels-grid
 id labels-modal
 id lang-select
@@ -1842,6 +1849,7 @@ id settings-homey-card
 id settings-hue-card
 id settings-ilo-card
 id settings-jump-bar
+id settings-label-printers-card
 id settings-language-card
 id settings-maclookup-card
 id settings-mail-card
@@ -3033,6 +3041,7 @@ id v47-ps-dymo-find
 id v47-ps-dymo-label
 id v47-ps-dymo-print
 id v47-ps-dymo-printer
+id v47-ps-label-printers
 id v47-ps-lang
 id v47-ps-legacy
 id v47-ps-preview
@@ -4173,6 +4182,7 @@ setting z9_hud_collapsed_v1
 setting z9_insp_hidden_v1
 setting z9_ipv6_enabled_v1
 setting z9_isolate_room_v1
+setting z9_label_printer
 setting z9_lang_reloaded
 setting z9_lang_v1
 setting z9_legend_collapsed_v1
@@ -4314,6 +4324,8 @@ window Z9IntegrationCard
 window Z9Jump
 window Z9KbPage
 window Z9KnowledgeBase
+window Z9LabelPicture
+window Z9LabelPrinters
 window Z9LayoutShapes
 window Z9LinkOpener
 window Z9LiveFeed

@@ -50,7 +50,7 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
   - Endpoints are listed only if your RMM role may see them.
   - The code contains the address under which you have opened Z9. Open it under the address that others use too, not as `localhost`.
   - *Print All Device Asset QR Stickers* prints all devices of the map, without endpoints that are only in RMM.
-- **DYMO label printer** (*Tools → QR & Cable Print Studio*):
+- **DYMO label printer** (*Tools → QR & Cable Print Studio*): a printer in the network, or at a Linux server, prints from any browser: see [Label printers](label-printers.md). For a printer at your own computer there is DYMO Connect:
   - How it works: your browser hands the label to the *DYMO Connect* app on the same computer, and the app prints it. The Z9 server never talks to the printer, so it can run anywhere, also on Linux or in Docker.
   - What you need: a computer with Windows or macOS, the printer connected to it, [DYMO Connect](https://www.dymo.com/support) installed and started there, and Z9 open in a browser on that same computer. Every computer that prints needs this.
   - Press *Connect DYMO printer* once. If the browser asks whether the page may reach devices of your network, allow it. The browser remembers the printer; ↻ searches again, for example for a new printer.
@@ -79,7 +79,7 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 - **Manual save in Rack Designer**: Dragging slots, changing the kWh price, or running *HA Power* stays in browser memory until you click *Save* (only quick-adding from Switch Port Elevation auto-saves).
 - **PoE Planner is manual**: It does not poll live PoE draw from switches (use the switch faceplate or network device sync for live switch PoE).
 - **Rack sensors**: Capped at 60 sensors. Home Assistant polling skips TLS certificate verification (`insecure=True`), and SNMP community strings are stored in plain text in `v52_rack_env.json` (masked in the UI). Real SNMP/Shelly sensor polling has not been tested on physical hardware.
-- **DYMO**: Only from a computer with DYMO Connect (Windows or macOS), so not from a browser on Linux, a phone or a tablet. The asset search and the normal *Print Labels* work everywhere. The LabelWriter 550 takes only labels made by DYMO, because it reads a chip in the roll. With a Twin Turbo, DYMO Connect decides which roll is used. Not tried with a real printer yet.
+- **DYMO Connect**: only from a computer with that app (Windows or macOS). From a browser on Linux, a phone or a tablet, print through the server ([Label printers](label-printers.md)). The asset search and the normal *Print Labels* work everywhere. The LabelWriter 550 takes only labels made by DYMO, because it reads a chip in the roll. With a Twin Turbo, DYMO Connect decides which roll is used. Not tried with a real printer yet.
 - **Two cables with the same ID**: the field *Cable ID* on the map takes an ID that another cable has. Both are then listed in the [CMDB](cmdb.md) under *To check*.
 - **Cable Book labels in the Android app**: a code of the cable book opens a device only when the entry is linked to one. The browser opens the page of the cable.
 - **QR Cable Label Matrix**: it caps printable sheets at 1,000 rows and requires browser pop-ups enabled.

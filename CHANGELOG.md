@@ -17,6 +17,7 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **CMDB in the Database**: what you write in the CMDB is kept in the database of Business Mode, or in the SQLite database that comes with Z9. Z9 recommends an external database before you start, and takes the data along when you change to one. See [the manual](docs/manual/cmdb.md#where-the-data-is-kept).
 - **CMDB on the Standby Server**: the copy for the standby server now has what you write in the CMDB too.
 - **Device Icons in the Endpoint List**: each row shows an icon for the type of device, such as server, virtual machine, laptop or network probe. The icon and the status dot can be turned off under *Columns*. See [the manual](docs/manual/managing-endpoints.md).
+- **Label Printers**: the Z9 server now prints on a DYMO LabelWriter by itself: on a Wireless, 550 Turbo or 5XL over the network, and on a 550 or 450 by USB at a Linux server. So labels can be printed from any browser, also on a phone. Not tried with a real printer yet. See [the manual](docs/manual/label-printers.md).
 - **More in the Device History**: it now also shows changes of the name, serial number and ID.
 
 ### Fixed

@@ -77,6 +77,7 @@
             <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("printAllPatchBtn", "All Patch Labels"))}</button>
             <button type="button" class="btn xs" id="v47-ps-assets">📱 ${esc(t("printQrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
           </div>
+          <div id="v47-ps-label-printers"></div>
           <div id="v47-ps-dymo"></div>
         </div>
       </div>
@@ -96,10 +97,12 @@
     // A cable has a code only when it leads somewhere: not with the address that the field begins with.
     const label = () => ({ type: val("type"), size: val("size"), title: val("title"), sub: val("sub"), qr: val("type") === "cable" && val("qr") === `${location.origin}/` ? "" : val("qr") });
     const redrawDymo = window.Z9Dymo.mount(form.querySelector("#v47-ps-dymo"), label);
+    const redrawPrinters = window.Z9LabelPrinters.mount(form.querySelector("#v47-ps-label-printers"), label);
     const preview = async () => {
       const mine = ++asked;
       for (const kind of ["asset", "cable"]) form.querySelector(`#v47-ps-${kind}`).style.display = val("type") === kind ? "" : "none";
       redrawDymo();
+      redrawPrinters();
       const code = val("lang");
       form.querySelector("#v47-ps-cable-link").href = `/api/v45/cable-book/labels?lang=${encodeURIComponent(code)}`;
       const words = await labelWords(code);

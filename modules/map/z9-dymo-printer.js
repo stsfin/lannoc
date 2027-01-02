@@ -2,14 +2,14 @@
  *
  * The page asks the web service of DYMO Connect on the computer where the browser runs, as DYMO's own framework does
  * (https://github.com/dymosoftware/dymo-connect-framework, MIT). The server has no part in it: the printer is not there.
- * The label is drawn here and sent as one picture, so that every language and the QR code look the same on every printer. */
+ * Printers that the server reaches by itself: z9-label-printers.js. The label is sent as one picture (z9-label-picture.js). */
 (() => {
   "use strict";
 
-  const { t, esc, trMsg, toast, qrCells } = window.Z9Core;
+  const { t, esc, trMsg, toast } = window.Z9Core;
+  const { picture, show: showPicture } = window.Z9LabelPicture;
   const KEPT = "z9_dymo_v1"; // of this browser: { at, printers, printer, own: { name, xml } }
   const PORTS = Array.from({ length: 10 }, (_, i) => 41951 + i);
-  const DPI = 300;
 
   const read = () => { try { return JSON.parse(localStorage.getItem(KEPT)) || {}; } catch (_) { return {}; } };
   const keep = (more) => localStorage.setItem(KEPT, JSON.stringify({ ...read(), ...more }));
@@ -100,73 +100,6 @@
         </ImageObject>
       </LabelObjects>`);
 
-  // --- the picture ---
-
-  function linesOf(g, text, width) {
-    const lines = [];
-    let line = "";
-    for (const word of String(text).split(/\s+/).filter(Boolean)) {
-      if (line && g.measureText(`${line} ${word}`).width <= width) { line += ` ${word}`; continue; }
-      if (line) lines.push(line);
-      line = "";
-      for (const ch of word) { // a word that is too long for a line goes on in the next
-        if (line && g.measureText(line + ch).width > width) { lines.push(line); line = ""; }
-        line += ch;
-      }
-    }
-    return line ? [...lines, line] : lines;
-  }
-
-  // The largest letters with which title and text fit; what does not fit with the smallest ones is cut off.
-  function fitText(g, { title, sub }, w, h) {
-    for (let px = Math.min(h * 0.34, w * 0.2); ; px *= 0.93) {
-      const small = Math.max(px * 0.62, 20), last = px < 24;
-      g.font = `800 ${px}px system-ui, sans-serif`;
-      let head = linesOf(g, title, w);
-      g.font = `500 ${small}px system-ui, sans-serif`;
-      let rest = linesOf(g, sub, w);
-      const high = () => head.length * px * 1.15 + rest.length * small * 1.25;
-      if (last) while (high() > h && rest.length) rest = rest.slice(0, -1);
-      if (last) while (high() > h && head.length > 1) head = head.slice(0, -1);
-      if (last || (high() <= h && head.length <= 2)) return { px, small, head, rest, high: high() };
-    }
-  }
-
-  function drawQr(g, text, x, y, size) {
-    const code = qrCells(text);
-    if (!code) throw new Error(t("qrTooLong", "Too long for a QR code"));
-    const dot = Math.floor(size / (code.length + 4)); // whole dots of the printer, with half of the white border
-    if (dot < 2) throw new Error(t("qrTooLong", "Too long for a QR code"));
-    const at = (size - dot * code.length) / 2;
-    code.forEach((row, r) => row.forEach((on, c) => { if (on) g.fillRect(Math.round(x + at) + c * dot, Math.round(y + at) + r * dot, dot, dot); }));
-  }
-
-  function picture(label, m) {
-    const c = document.createElement("canvas");
-    c.width = Math.round(m.w * DPI);
-    c.height = Math.round(m.h * DPI);
-    const g = c.getContext("2d"), gap = 18, wide = c.width >= c.height;
-    g.fillStyle = "#fff";
-    g.fillRect(0, 0, c.width, c.height);
-    g.fillStyle = "#000";
-    const box = { x: gap, y: gap / 2, w: c.width - 2 * gap, h: c.height - gap };
-    if (["asset", "wifi"].includes(label.type) || (label.type === "cable" && label.qr)) {
-      const size = wide ? Math.min(c.height, c.width * 0.45) : Math.min(c.width, c.height * 0.6);
-      drawQr(g, label.qr || label.title, wide ? 0 : (c.width - size) / 2, wide ? (c.height - size) / 2 : 0, size);
-      if (wide) { box.x = size + gap / 2; box.w = c.width - box.x - gap / 2; } else { box.y = size; box.h = c.height - size - gap / 2; }
-    }
-    const f = fitText(g, label, box.w, box.h);
-    g.textBaseline = "top";
-    g.textAlign = wide && label.type !== "walljack" ? "left" : "center";
-    const x = g.textAlign === "left" ? box.x : box.x + box.w / 2;
-    let y = box.y + Math.max(0, (box.h - f.high) / 2);
-    g.font = `800 ${f.px}px system-ui, sans-serif`;
-    for (const line of f.head) { g.fillText(line, x, y); y += f.px * 1.15; }
-    g.font = `500 ${f.small}px system-ui, sans-serif`;
-    for (const line of f.rest) { g.fillText(line, x, y); y += f.small * 1.25; }
-    return c;
-  }
-
   // --- DYMO Connect ---
 
   // Without a header of its own, or the browser would ask the service first, and that has no answer. The browser may ask
@@ -221,13 +154,7 @@
     const show = () => {
       const seen = box.querySelector("[data-dymo-preview]");
       if (!seen) return;
-      try {
-        const c = picture(label(), chosen().m);
-        c.style.cssText = "display:block;max-width:min(100%,340px);max-height:240px;border:1px solid var(--border);border-radius:6px";
-        c.setAttribute("role", "img");
-        c.setAttribute("aria-label", label().title);
-        seen.replaceChildren(c);
-      } catch (e) { seen.textContent = `⚠️ ${e.message}`; }
+      showPicture(seen, label(), chosen().m);
     };
     const busy = async (btn, work) => {
       btn.disabled = true;
@@ -278,5 +205,5 @@
     return show;
   }
 
-  window.Z9Dymo = { mount, linesOf };
+  window.Z9Dymo = { mount };
 })();

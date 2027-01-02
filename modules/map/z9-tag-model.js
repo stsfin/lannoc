@@ -9,7 +9,7 @@
   "use strict";
 
   const { t, qrCells } = window.Z9Core;
-  const { linesOf } = window.Z9Dymo;
+  const { linesOf } = window.Z9LabelPicture;
   const Strap = window.Z9TagStrap;
   const BASE = 2, RAISED = 0.8;   // heights; both can be printed with layers of 0.1, 0.2 and 0.4 mm
   const SLOT = { w: 7, h: 3.5 };  // the hole takes zip ties up to 4.8 mm wide
