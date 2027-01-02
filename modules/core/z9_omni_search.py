@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from z9_common import first_node_ip
+from z9_common import KeyedError, first_node_ip
 from z9_msp_fleet_data import (customer_scope, fleet_agents, fleet_customers, fleet_mdm_devices, fleet_tickets, fleet_warranties,
                                    incidents, map_nodes, node_kind)
 
