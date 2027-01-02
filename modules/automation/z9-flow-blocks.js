@@ -96,6 +96,9 @@
       { type: "act_postmortem", icon: "📝", labelKey: "flowBlkPostmortem", label: "Post-Mortem Report", cfg: { title: "Automated Outage Post-Mortem", durationMin: 15 } },
       { type: "act_itglue_sync", icon: "📘", labelKey: "flowBlkItGlue", label: "Sync IT Glue", cfg: {} },
       { type: "act_cmdb_sync", icon: "🗄️", labelKey: "flowBlkCmdb", label: "Compare with NetBox/Snipe-IT", cfg: {} },
+      { type: "cmdb_lookup", icon: "🔎", labelKey: "flowBlkCmdbLookup", label: "CMDB Lookup Item", cfg: { query: "{{node.ip}}" } },
+      { type: "cmdb_create", icon: "➕", labelKey: "flowBlkCmdbCreate", label: "CMDB Create Item", cfg: { name: "", itemType: "application", owner: "", technical: "", team: "", stage: "in_use", notes: "" } },
+      { type: "cmdb_update", icon: "✏️", labelKey: "flowBlkCmdbUpdate", label: "CMDB Update Item", cfg: { key: "{{cmdb.key}}", owner: "", technical: "", team: "", stage: "", notes: "", specName: "", specValue: "", configName: "", configValue: "", needKey: "", needRel: "uses" } },
       { type: "act_jsm_assets_sync", icon: "🔷", labelKey: "flowBlkJsmSync", label: "Compare with JSM Assets", cfg: {} },
       { type: "act_ai_analyze", icon: "🧠", labelKey: "flowBlkAiAnalyze", label: "AI Triage / Summarize", cfg: { mode: "triage", instruction: "Classify severity (critical/warn/ignore) and summarize", input: "{{prev.output}}" } },
       { type: "act_plugin_block", icon: "🧩", labelKey: "flowBlkPlugin", label: "Plugin SDK Block", cfg: { pluginId: "sample_ping_health", blockId: "sample_log_summary", input: "{{prev.output}}" } },
@@ -182,6 +185,17 @@
     to: ["flowBlkCfgTo", "Recipient"],
     value: ["flowBlkCfgValue", "Value"],
     wait_seconds: ["flowBlkSdWaitSec", "Wait (s)"],
+    query: ["flowBlkCmdbWhich", "Item (name, ID or address)"],
+    key: ["flowBlkCmdbWhich", "Item (name, ID or address)"],
+    name: ["commonColName", "Name"],
+    itemType: ["mobDevType", "Type"],
+    owner: ["cmdbOwner", "Owner"],
+    technical: ["cmdbTechnical", "Technical contact"],
+    team: ["cmdbTeam", "Team"],
+    stage: ["cmdbStage", "Lifecycle stage"],
+    notes: ["commonProbeNotes", "Notes"],
+    needKey: ["cmdbNeeds", "What it needs"],
+    needRel: ["cmdbNeedAdd", "Add dependency"],
   };
 
   const STARTER_LABEL_KEYS = {
@@ -241,7 +255,18 @@
 
   const isYes = (v) => !["", "0", "false", "no", "off", "undefined", "null"].includes(String(v).trim().toLowerCase());  // like the server
 
+  // Fields with a fixed choice: [value, its text]
+  const choicesOf = (k) => ({
+    stage: () => [["", "—"], ["planned", t("changeLogPlanned", "Planned")], ["ordered", t("cmdbStOrdered", "Ordered")], ["stock", t("cmdbStStock", "In storage")], ["in_use", t("cmdbStInUse", "In use")],
+      ["repair", t("cmdbStRepair", "In repair")], ["retired", t("cmdbStRetired", "Retired")], ["disposed", t("cmdbStDisposed", "Disposed of")]],
+    needRel: () => [["uses", t("cmdbUses", "Uses")], ["runs_on", t("cmdbRunsOn", "Runs on")]],
+  })[k]?.();
+
   function cfgLabel(k) {
+    if (k === "specName") return `${t("cmdbSpecs", "Technical specifications")}: ${t("commonColName", "Name")}`;
+    if (k === "specValue") return `${t("cmdbSpecs", "Technical specifications")}: ${t("flowBlkCfgValue", "Value")}`;
+    if (k === "configName") return `${t("navConfig", "Configuration")}: ${t("commonColName", "Name")}`;
+    if (k === "configValue") return `${t("navConfig", "Configuration")}: ${t("flowBlkCfgValue", "Value")}`;
     const pair = CFG_LABEL_KEYS[k];
     return pair ? t(pair[0], pair[1]) : k;
   }
@@ -297,6 +322,9 @@
     act_postmortem: "fileText",
     act_itglue_sync: "fileText",
     act_cmdb_sync: "server",
+    cmdb_lookup: "search",
+    cmdb_create: "database",
+    cmdb_update: "database",
     act_jsm_assets_sync: "box",
     act_ai_analyze: "brain",
     act_plugin_block: "services",
@@ -319,5 +347,5 @@
     return "⚡";
   }
 
-  window.Z9FlowBlocks = { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor };
+  window.Z9FlowBlocks = { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, choicesOf, nodeIcon, ensureIntegStatus, integrations, nodeColor };
 })();

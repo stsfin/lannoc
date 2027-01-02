@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1209
+- **Total `/api/...` routes**: 1210
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -844,6 +844,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `GET` | `/api/v82/flow-blocks` | `flows` | `read` | Sign-in | Flow blocks get |
 | `POST` | `/api/v82/flow-blocks/test` | `flows` | `flows` | Sign-in | Flow blocks test |
+
+## `z9_endpoint_knowledge` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/rmm/endpoint-knowledge` | `rmm` | `read` | Sign-in | Endpoint knowledge |
 
 ## `z9_endpoint_merge` (3)
 

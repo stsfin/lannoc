@@ -59,6 +59,10 @@ Services, watched files and the other tabs are in [Checks and actions on one end
 
 When an endpoint looks like a device on the map, a banner above the list offers to link the two. The device's box on the map then shows what the agent reports.
 
+## Tickets & KB on an endpoint
+
+The tab *Tickets & KB* on an endpoint's page lists tickets and knowledge base articles linked to that endpoint (including articles linked via its tickets or CMDB item), with a *New ticket* button pre-filled for the endpoint. Below them, Z9 suggests similar tickets and KB articles matched by the endpoint's active alerts or stopped services, hardware model/OS, or installed software to help find a known fix faster.
+
 ## Not possible
 
 - The list is not divided into pages.

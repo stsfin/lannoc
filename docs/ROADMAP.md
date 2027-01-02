@@ -9,9 +9,6 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 ### map
 - **Everything links to everything** *(2027)*: *exists*: the page of an item in the CMDB shows its tickets, incidents, articles, owner, dependencies and history ([manual](manual/cmdb.md)). *To do*: the same links on every page that is about the item: the endpoint in RMM, the device on the map, the rack, and the article in the knowledge base, which should list the items that link to it.
 
-### automation
-- **Blocks for the CMDB in flows** *(2027)*: *exists*: flows can open tickets, and the CMDB has an API ([manual](manual/cmdb.md#permissions)). *To do*: blocks that create and update items: owner, stage, specifications, configuration and dependencies. And one that looks an item up, so that later blocks can use its details, for example to open a ticket for its owner.
-
 ### core
 - **Audit of what each group can see and change** *(2027)*: *exists*: the permissions of the [security groups](manual/accounts.md#what-an-account-may-do), the roles in RMM, and accounts that have nothing but the CMDB or ITAM. *To do*: go through every page, button and address of the server, and check for each kind of account that what it may not use is missing in the menus and refused by the server:
   - The groups that come with Z9: *Administrators*, *Network Engineers*, *Operators*, *Viewers*, *CMDB & ITAM*, *ITAM* and *Passwords only*.
@@ -49,9 +46,6 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
   - Backups, the standby copy and stored passwords use only symmetric encryption and hashes. Those are considered safe if the keys are long enough, so there it is enough to check the lengths.
   - Browser alerts, VPNs, Wi-Fi and older switches and routers use what the other side prescribes. Show where the old methods are still in use.
   - Never replace, only add: old and new together, so a mistake in the new method doesn't make a connection weaker than today.
-
-### rmm
-- **Tickets and articles on the page of an endpoint** *(2027)*: *exists*: the tickets of an endpoint are on its page in the CMDB. *To do*: show them, and the articles linked to it, on its page in RMM. Below them similar tickets and articles, by the alert, the model or the program, to help find a fix that is already known.
 
 ## Deferred
 

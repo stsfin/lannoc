@@ -591,6 +591,7 @@ import z9_ticket_dashboard as _z9_ticket_dashboard_mod  # noqa: E402
 import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
 import z9_ticket_cmdb as _z9_ticket_cmdb_mod  # noqa: E402
 import z9_passwords as _z9_passwords_mod  # noqa: E402
+import z9_endpoint_knowledge as _z9_endpoint_knowledge_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_ticket_mail_texts as _z9_ticket_mail_texts_mod  # noqa: E402
@@ -1014,6 +1015,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ticket_tags_mod,
     _z9_ticket_cmdb_mod,
     _z9_passwords_mod,
+    _z9_endpoint_knowledge_mod,
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
     _z9_ticket_mail_texts_mod,

@@ -168,6 +168,9 @@ FLOW_BLOCKS: dict[str, tuple[str, ...]] = {
     "act_semaphore": ("templateId",), "act_plug": ("plug", "offSec"), "act_docker": ("container",), "act_proxmox": ("vmid",), "act_wol": ("mac",),
     "act_http_webhook": ("url", "method", "body"), "act_ticket": ("subject", "priority", "description", "checklist"), "act_postmortem": ("title", "durationMin"),
     "act_itglue_sync": (), "act_cmdb_sync": (), "act_jsm_assets_sync": (), "act_ai_analyze": ("mode", "instruction", "input"),
+    "cmdb_lookup": ("query",),
+    "cmdb_create": ("name", "itemType", "owner", "technical", "team", "stage", "notes"),
+    "cmdb_update": ("key", "owner", "technical", "team", "stage", "notes", "specName", "specValue", "configName", "configValue", "needKey", "needRel"),
     "act_plugin_block": ("pluginId", "blockId", "input"), "act_quarantine": ("target", "reason"), "act_subflow": ("flowId",),
     "notify_alert": ("message",), "act_email": ("to", "subject", "body"), "notify_audio": ("kind", "message"),
 }

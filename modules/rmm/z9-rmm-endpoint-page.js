@@ -15,6 +15,7 @@
   const { scriptsPane, wireScripts } = window.Z9RmmScripts;
   const { softwarePane, wireSoftware } = window.Z9RmmSoftware;
   const { activityPane, renderCmdHistory, wireActivity } = window.Z9RmmActivity;
+  const { knowledgePane, wireKnowledge } = window.Z9RmmKnowledge;
 
   function endpointPageHtml(sel, sortedAgents) {
     const ep = endpointFacts(sel);
@@ -85,6 +86,7 @@
             ["scripts", t("epPageTabScripts", "Scripts"), ""],
             ["security", t("epPageSecurity", "Security"), Array.isArray(sel.fim_events) && sel.fim_events.length ? `<span class="ep-n err">${sel.fim_events.length}</span>` : ""],
             ["activity", t("epPageTabActivity", "Activity"), ""],
+            ["knowledge", t("epPageTabKnowledge", "Tickets & KB"), ""],
             ["settings", t("epPageTabSettings", "Settings"), ""]]
             .filter(([k]) => k !== "patching" || (window.Z9_ENABLED_MODULES || {}).patching !== false)
             .map(([k, l, n]) => `<button type="button" class="ep-tab" role="tab" data-ep-tab="${k}" aria-selected="${S.epTab === k ? "true" : "false"}">${esc(l)}${n}</button>`).join("")}
@@ -98,6 +100,7 @@
         ${scriptsPane(ep)}
         ${softwarePane(ep)}
         ${activityPane(ep)}
+        ${knowledgePane(ep)}
       </div>
     `;
     const curIdx = sortedAgents.findIndex((a) => a.agent_id === sel.agent_id);
@@ -354,6 +357,7 @@
     wireScripts(view, sel);
     wireSoftware(view, sel);
     wireActivity(view, sel);
+    wireKnowledge(view, sel);
   }
 
   window.Z9RmmEndpointPage = { endpointPageHtml, wireEndpointPage };

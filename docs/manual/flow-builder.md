@@ -27,6 +27,7 @@ A flow starts when something happens and then runs its blocks one after another,
 | Pull & Pipelines | Data from IT Glue, the CMDB or JSM, RMM alerts and open tickets |
 | Logic & Checks | IF / ELSE, AND / OR / NOT, maintenance, time of day, wait, ping or port, HTTP status, fields, flap guard, administrator approval, wait until a service recovers |
 | Recovery & Scripts | Bash and PowerShell over SSH, Ansible, Semaphore or AWX, RMM scripts and repairs, smart plug, Docker, Proxmox, Wake-on-LAN, webhook, ticket, post-mortem, AI summary, plugin, quarantine list, another flow |
+| CMDB (in the same group) | Look up, create and change items of the [CMDB](cmdb.md) |
 | Notifications | Routed alert, e-mail, sound or speech |
 
 ## Good to know
@@ -35,6 +36,8 @@ A flow starts when something happens and then runs its blocks one after another,
 - **Device locks**: an action does not touch a device that somebody has locked in the [War Room](war-room-alerts-and-reports.md).
 - **Approval**: the flow waits, and goes on when an administrator approves it on the **24/7 Autonomous Flow Scheduler & Approvals** card in *Settings → Automation & Power*.
 - What a failed block does to the rest of the flow, and how long scripts may run: [Failed steps](flow-schedules-and-ai-build.md#failed-steps).
+
+- **CMDB blocks**: *CMDB Lookup Item* puts the details of an item into the variables `cmdb.owner`, `cmdb.name` and so on. The blocks after it use them in double curly brackets. It also finds an item by a part of its name, if only one item has it. *CMDB Update Item* needs the whole name, the ID or the address, so that it does not change the wrong one. An empty field stays as it is.
 
 ## Where it is kept
 
@@ -58,3 +61,4 @@ A flow starts when something happens and then runs its blocks one after another,
 - `modules/automation/z9_flow_approvals.py`: Approval gates: a flow waits until an admin says yes or no
 - `modules/automation/z9_flow_integrations.py`: Which integrations are set up: the flow builder offers their blocks
 - `modules/automation/z9_automation_locks.py`: War room locks for flows and self-healing: nobody is there to answer a question, so a locked device is left alone
+- `modules/automation/z9_flow_cmdb_blocks.py`: The blocks that look up, create and change items of the CMDB

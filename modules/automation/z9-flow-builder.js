@@ -4,7 +4,7 @@
 
   const { t, esc, trMsg, authHeaders, fetchJson, toast, askDelete, press, copyText } = window.Z9Core;
 
-  const { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, nodeIcon, ensureIntegStatus, integrations, nodeColor } = window.Z9FlowBlocks;
+  const { PALETTE_INTEG, PALETTE, trStarter, isYes, cfgLabel, choicesOf, nodeIcon, ensureIntegStatus, integrations, nodeColor } = window.Z9FlowBlocks;
   const tab = window.Z9AutomationTab;
 
   let _flows = [];
@@ -475,6 +475,7 @@
             `<label class="hint" style="font-size:10.5px">${esc(cfgLabel(k))}${cfg[k] && typeof cfg[k] === "object"
               ? `<textarea class="v41-ni-json" data-k="${esc(k)}" rows="6" spellcheck="false" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px">${esc(JSON.stringify(cfg[k], null, 1))}</textarea>`
               : typeof cfg[k] === "boolean" || k === "negate" ? `<input class="v41-ni-yes" data-k="${esc(k)}" type="checkbox" ${isYes(cfg[k]) ? "checked" : ""} style="margin-inline-start:6px;vertical-align:middle" />`
+              : choicesOf(k) ? `<select class="v41-ni-cfg" data-k="${esc(k)}" style="width:100%;margin-top:2px">${[...choicesOf(k), ...(choicesOf(k).some(([v]) => v === String(cfg[k])) ? [] : [[cfg[k], cfg[k]]])].map(([v, text]) => `<option value="${esc(v)}" ${v === String(cfg[k]) ? "selected" : ""}>${esc(text)}</option>`).join("")}</select>`
               : `<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(cfg[k])}" style="width:100%;margin-top:2px" />`}</label>`
           ).join("")}
           ${hasMaxRuntime ? `
