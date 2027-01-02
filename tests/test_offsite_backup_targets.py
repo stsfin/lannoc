@@ -265,7 +265,7 @@ class RestoreTests(LiveServerCase):
         self.assertEqual(self.restore(step=False)[0], 403)
         # only the map
         st, res = self.restore()
-        self.assertEqual((st, res["restored"]), (200, ["map"]), res)
+        self.assertEqual((st, res["restored"]), (200, ["map", "device-history"]), res)
         now = self.sm.load_topology()
         self.assertEqual(now["nodes"][0]["label"], "Synthetic original")
         self.assertGreater(now["meta"]["version"], 9)
@@ -279,7 +279,7 @@ class RestoreTests(LiveServerCase):
         bundle["files"]["settings.json"]["security"] = {"pinHash": "someone-elses-hash", "requireLogin": True}
         other = offsite.encrypt_backup_bytes(gzip.compress(json.dumps(bundle).encode()), "syn-passphrase")
         st, res = self.restore(blob=other, settings=True, endpoints=True)
-        self.assertEqual((st, res["restored"]), (200, ["map", "settings", "endpoints", "accounts"]), res)
+        self.assertEqual((st, res["restored"]), (200, ["map", "settings", "endpoints", "accounts", "device-history"]), res)
         saved = self.sm._read_settings_file()
         self.assertEqual((saved["vaultNote"], saved["security"]["pinHash"]), ("from the backup", pin))
         self.assertIn("syn-ep", json.loads((self.d / "rmm_agents.json").read_text(encoding="utf-8"))["agents"])

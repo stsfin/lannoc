@@ -76,7 +76,7 @@ Connect routers, switches, servers and smart home hubs.
 | [Mobile devices (Away mode)](mobile-devices.md) | Device Inspector, and Settings → Discovery & Networks → Mobile Devices |
 | [Switch front-panel faceplate & live port control](switch-faceplate.md) | Rack view → switch front-panel faceplate (VLAN, label, PoE, Bounce PoE) |
 | [Rack designer, sensors, cable book & PoE planner](rack-designer-and-cables.md) | Rack → Rack Designer & Power, Tools → QR & Cable Print Studio, and Stats → PoE Budget Planner |
-| [CMDB: devices, endpoints, racks and cables](cmdb.md) | CMDB in the sidebar, or Map tools → CMDB |
+| [CMDB: configuration items](cmdb.md) | CMDB in the sidebar, or Map tools → CMDB |
 | [3D-printed tags, strap labels and cable sleeves](3d-tags.md) | Tools → 3D Tags |
 | [SSH keys, Remote Console, Wake-on-LAN & secret references](ssh-console-wol-and-secrets.md) | Automation → SSH Key Vault / Quick Remote Console / WoL & Boot Sequences, and Settings → Security & API |
 | [Smart home hubs & Zigbee/Matter sub-maps](smart-home-hubs.md) | Settings → Smart Home & IoT, Topbar → Sync, and IoT tab |

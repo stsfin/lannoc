@@ -40,7 +40,7 @@
     "mobile-devices": "Mobile devices (Away mode)",
     "switch-faceplate": "Switch front-panel faceplate & live port control",
     "rack-designer-and-cables": "Rack designer, sensors, cable book & PoE planner",
-    "cmdb": "CMDB: devices, endpoints, racks and cables",
+    "cmdb": "CMDB: configuration items",
     "3d-tags": "3D-printed tags, strap labels and cable sleeves",
     "ssh-console-wol-and-secrets": "SSH keys, Remote Console, Wake-on-LAN & secret references",
     "smart-home-hubs": "Smart home hubs & Zigbee/Matter sub-maps",
