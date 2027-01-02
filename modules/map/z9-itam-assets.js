@@ -10,7 +10,8 @@
   const isOut = (a) => ["retired", "disposed"].includes(a.stage);
   const daysTo = (day) => Math.round((Date.parse(day) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
   const isLate = (a) => Boolean(a.holder?.due) && daysTo(a.holder.due) < 0;
-  const endsSoon = (a) => Boolean(a.warrantyEnd) && !isOut(a) && daysTo(a.warrantyEnd) <= SOON;
+  const isOver = (a) => Boolean(a.warrantyEnd) && !isOut(a) && daysTo(a.warrantyEnd) < 0;
+  const endsSoon = (a) => Boolean(a.warrantyEnd) && !isOut(a) && !isOver(a) && daysTo(a.warrantyEnd) <= SOON;
   const FILTERS = {
     "": ["box", () => t("epListFltAll", "All"), (a) => !isOut(a)],
     out: ["user", () => t("itamOut", "Handed out"), (a) => !isOut(a) && Boolean(a.holder)],
@@ -34,7 +35,7 @@
       <td data-i18n-skip>${a.holder ? `${esc(Forms.who(a.holder))}<div class="hint" style="margin:0${isLate(a) ? ";color:var(--red)" : ""}">${a.holder.due ? `${esc(t("itamDue", "Due back"))}: ${day(a.holder.due)}` : day(a.holder.from)}</div>` : "—"}</td>
       <td data-i18n-skip>${esc(a.place || "—")}</td><td>${esc(Kinds.STAGES()[a.stage] || "—")}${a.stageSince ? `<div class="hint" style="margin:0">${day(a.stageSince)}</div>` : ""}</td>
       <td data-i18n-skip>${a.serial ? `<code>${esc(a.serial)}</code>` : "—"}</td><td style="white-space:nowrap">${day(a.purchaseDate)}</td>
-      <td style="white-space:nowrap">${endsSoon(a) ? `<span class="v24-pill ${daysTo(a.warrantyEnd) < 0 ? "err" : "warn"}">${day(a.warrantyEnd)}</span>` : day(a.warrantyEnd)}</td>
+      <td style="white-space:nowrap">${endsSoon(a) || isOver(a) ? `<span class="v24-pill ${isOver(a) ? "err" : "warn"}">${day(a.warrantyEnd)}</span>` : day(a.warrantyEnd)}</td>
       <td style="text-align:end;white-space:nowrap">${a.price ? esc(Forms.money(a.price, d)) : "—"}</td><td style="text-align:end;white-space:nowrap">${a.value === null || a.value === undefined ? "—" : esc(Forms.money(a.value, d))}</td></tr>`;
   }
 

@@ -12,7 +12,7 @@ What you own: what it cost, what it is worth today, who has it, what is on the s
 
 Every asset is an item of the [CMDB](cmdb.md), so it has an ID, a QR code, tickets, an owner and a history there. The list shows the devices of the map, the endpoints, the racks and the items that you add. Cables, programs, services and cloud resources are left out. Types of your own are in it.
 
-- Buttons above the list show only what is handed out, in storage, overdue, or has a warranty that ends soon. What is retired or disposed of has a list of its own and is not in *All*.
+- Buttons above the list show only what is handed out, in storage, overdue, or has a warranty that ends in the next 60 days. A warranty that has ended is red in the list. What is retired or disposed of has a list of its own and is not in *All*.
 - The sums at the top are for the rows that you see.
 - Click a row to open the page of the item.
 
