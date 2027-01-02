@@ -7,8 +7,6 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 ## Planned
 
 ### map
-- **A button for guest vouchers** *(maybe)*: a real button next to the label printer that makes and prints a [guest voucher](manual/guest-wifi.md#guest-vouchers), without a computer.
-
 - **Everything links to everything** *(2027)*: *exists*: the page of an item in the CMDB shows its tickets, incidents, articles, owner, dependencies and history ([manual](manual/cmdb.md)). *To do*: the same links on every page that is about the item: the endpoint in RMM, the device on the map, the rack, and the article in the knowledge base, which should list the items that link to it.
 
 ### automation
@@ -55,6 +53,8 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
 ## Deferred
 
 Items deliberately on hold until a prerequisite, certificate, or user demand arrives.
+
+- **A button for guest vouchers** *(map)*: a real button next to the label printer that makes and prints a [guest voucher](manual/guest-wifi.md#guest-vouchers), without a computer.
 
 - **Sign-in for the web versions of Claude, ChatGPT and Gemini** *(core)*: *exists*: AI programs that can send a header, such as Claude Code, read Z9 over MCP with an API token ([manual](manual/mcp-server.md)). *To do*: a sign-in over OAuth for AI services that run on the web. They also need an address with HTTPS that can be reached from the internet, so this is off unless somebody turns it on, and it must not open the rest of Z9. Check first what each of the three asks for.
 - **The same for iPhone** *(automation)*: Apple lets an app wait for alerts in the background only over its own push service, and apps can't simply be installed from a file. To be thought about after the Android app.
