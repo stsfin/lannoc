@@ -63,7 +63,7 @@
     box.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px">
         <h3>📘 ${esc(t("devRunbookTitle", "Runbook, Layer-1 & Quick Launch"))}</h3>
-        <button type="button" class="btn xs primary" id="v25-btn-qr">🏷 ${esc(t("devRunbookQrBtn", "QR Label"))}</button>
+        <span style="display:inline-flex;gap:6px;flex-wrap:wrap">${window.Z9CmdbLink.button(`device:${node.id}`)}<button type="button" class="btn xs primary" id="v25-btn-qr">🏷 ${esc(t("devRunbookQrBtn", "QR Label"))}</button></span>
       </div>
       ${ip ? `
         <div class="v24-row" style="margin-bottom:8px">
@@ -145,8 +145,7 @@
         app.render();
         app.renderInspector();
       } else if (inBook) {
-        window.Z9ToolsTab.openPage("studio");
-        document.getElementById("tab-tools").click();
+        window.Z9CmdbLink.go(`cable:${cable}`);
       } else if (onMap) app.inspectNode(nid);
       else if (found) window.Z9RmmConsole.openAgent(agent);
       if (found || ++tries > 300) clearInterval(timer);

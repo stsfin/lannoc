@@ -48,6 +48,9 @@ class FakeHttp:
     def _send_json(self, status, payload):
         self.sent.append((int(status), payload))
 
+    def _rmm_actor(self, step_up=None):
+        return "synthetic.admin"
+
     def _read_json_body(self, allow_empty=True):
         if self._body is None and not allow_empty:
             raise ValueError("Empty request body")

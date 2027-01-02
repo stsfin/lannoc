@@ -1,4 +1,4 @@
-/* Z9 Control Center — The cables of the map and of the cable book, with what goes on their labels: name, both ends and QR code. */
+/* Z9 Control Center — The cables of the map and of the cable book, one list, with what goes on their labels: name, both ends and QR code. */
 (() => {
   "use strict";
 
@@ -10,38 +10,36 @@
 
   function ofMap(r) {
     const from = joined([r.srcName, port(r.srcPort)]), to = joined([r.dstName, port(r.dstPort)]);
-    const own = !r.cableId.startsWith("CBL-"); // an ID that somebody chose is the name of the cable
+    const own = r.ownId; // an ID that somebody chose is the name of the cable
     return {
       id: r.cableId, from, to, kind: r.label || r.type, confirmed: r.confirmed, qr: opens(r),
       title: own ? r.cableId : from,
       sub: joined([own ? `${from} ↔ ${to}` : `↔ ${to}`, vlan(r.vlan), !own && r.cableId]),
-      words: [r.cableId, from, to, r.dstIp, r.vlan, r.type, r.label],
+      words: [r.cableId, from, to, r.dstIp, r.vlan, r.type, r.label, r.wallJack, r.room, r.patchPanel, r.patchPort, r.note],
     };
   }
 
-  function ofBook(e) {
-    const own = e.cableId !== String(e.id).toUpperCase();
-    const at = joined([e.switchName, port(e.switchPort)]), panel = e.patchPort ? `${e.patchPanel}/${e.patchPort}` : "";
-    const ends = [panel, joined([e.wallJack, e.room, e.deviceLabel])].filter(Boolean);
-    const title = own ? e.cableId : at || e.wallJack || panel;
+  // A cable that is only written down: its ends are a wall jack and a patch panel.
+  function ofBook(r) {
+    const at = joined([r.srcName, port(r.srcPort)]), panel = r.patchPort ? `${r.patchPanel}/${r.patchPort}` : "";
+    const ends = [panel, joined([r.wallJack, r.room, r.dstName])].filter(Boolean);
+    const title = r.ownId ? r.cableId : at || r.wallJack || panel;
     return {
-      id: e.cableId, title, kind: e.cableType, qr: opens(e),
-      sub: joined([title !== at && at, ends.join(" ↔ "), e.cableType, vlan(e.vlan), !own && e.cableId]),
-      words: [e.cableId, at, panel, e.patchPanel, e.wallJack, e.room, e.deviceLabel, e.deviceIp, e.cableType, e.vlan, e.note],
+      id: r.cableId, title, kind: r.cableType, qr: opens(r),
+      sub: joined([title !== at && at, ends.join(" ↔ "), r.cableType, vlan(r.vlan), !r.ownId && r.cableId]),
+      words: [r.cableId, at, panel, r.patchPanel, r.wallJack, r.room, r.dstName, r.dstIp, r.cableType, r.vlan, r.note],
     };
   }
 
-  const map = async () => (await fetchJson("/api/v39/port-matrix")).rows.map(ofMap);
-  const book = async () => (await fetchJson("/api/v45/cable-book")).entries.map(ofBook);
+  const rows = async () => (await fetchJson("/api/v39/port-matrix")).rows;
+  const map = async () => (await rows()).filter((r) => r.linkId).map(ofMap);
 
-  // For the search of Z9AssetPicker. When one of the two can't be read, there is still the other.
+  // For the search of Z9AssetPicker.
   async function load() {
-    const got = await Promise.allSettled([map(), book()]);
-    return {
-      assets: got.flatMap((x) => x.value || []).map((x) => ({ ...x, words: x.words.join(" ").toLowerCase() }))
-        .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })),
-      fault: got.filter((x) => x.reason).map((x) => trMsg(x.reason.message)).join(" · "),
-    };
+    try {
+      const assets = (await rows()).map((r) => (r.linkId ? ofMap(r) : ofBook(r)));
+      return { assets: assets.map((x) => ({ ...x, words: x.words.join(" ").toLowerCase() })).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })), fault: "" };
+    } catch (e) { return { assets: [], fault: trMsg(e.message) }; }
   }
 
   window.Z9CableList = { load, map };

@@ -157,6 +157,7 @@ from z9_guest_links import is_valid_guest_token
 from z9_vendor_clients import dispatch_vendor_probe
 from z9_config_schedules import start_config_backup_scheduler
 from z9_wake_schedules import evaluate_due_wol_schedules
+from z9_cmdb_history import record_map_cables
 from z9_device_history import record_topology_changes
 from rmm_client import (
     fetch_datto_rmm,
@@ -517,6 +518,7 @@ import z9_change_feed as _change_feed  # noqa: E402
 import z9_neighbour_links as _neighbour_links  # noqa: E402
 import z9_routing_tunnels as _routing_tunnels  # noqa: E402
 import z9_port_matrix as _port_matrix  # noqa: E402
+import z9_cmdb_page as _cmdb_page  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import z9_prusa as _prusa_mod  # noqa: E402
 import z9_backup_audit as _backup_audit_mod  # noqa: E402
@@ -888,7 +890,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _change_feed,
     _neighbour_links,
     _routing_tunnels,
-    _port_matrix,
+    _port_matrix, _cmdb_page,
     _router_fw,
     z9_secret_refs,
     z9_client_networks,
@@ -1575,6 +1577,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/watchdogs/run",
     "/api/v45/cable-book",
     "/api/v45/cable-book/delete",
+    "/api/cmdb/item/id",
     "/api/v45/ai/config",
     "/api/v45/ai/models",
     "/api/v45/fw-matrix",
@@ -2902,6 +2905,7 @@ def save_topology(topo: dict[str, Any], in_database: bool = False) -> None:
         if prev_topo is not None:
             sockets_apart(prev_topo)
             record_topology_changes(DATA_DIR, prev_topo, topo)
+            record_map_cables(DATA_DIR, prev_topo, topo)
     except Exception:
         pass
     fd, tmp_name = tempfile.mkstemp(prefix=".topology.", suffix=".tmp", dir=str(TOPOLOGY_PATH.parent))

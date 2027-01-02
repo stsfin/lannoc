@@ -6,7 +6,9 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict
 
+from z9_cable_register import NOT_ON_MAP, all_cables
 from z9_cables import cable_link, page_address
+from z9_cmdb_history import record_entry
 from z9_common import first_node_ip, load_nodes, read_json as _read_json, write_json as _write_json
 from z9_page_text import html_lang
 from z9_qr_code import qr_svg
@@ -14,6 +16,15 @@ from z9_qr_code import qr_svg
 
 def _cable_file(data_dir: Path) -> Path:
     return data_dir / "v45_cable_book.json"
+
+
+def read_book(data_dir: Path) -> list[dict[str, Any]]:
+    return [e for e in _read_json(_cable_file(data_dir), [], list) if isinstance(e, dict)]
+
+
+def set_entry_id(data_dir: Path, entry_id: str, cable: str) -> None:
+    """Gives an entry the ID of its cable, or takes it away."""
+    _write_json(_cable_file(data_dir), [{**e, "cableId": cable} if e.get("id") == entry_id else e for e in read_book(data_dir)])
 
 
 def _printed_id(entry: Dict[str, Any]) -> str:
@@ -38,44 +49,55 @@ def list_cable_book(data_dir: Path, topology_path: Path) -> Dict[str, Any]:
     return {"ok": True, "entries": enriched, "total": len(enriched)}
 
 
-def save_cable_entry(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
+def save_cable_entry(data_dir: Path, payload: Dict[str, Any], actor: str = "") -> Dict[str, Any]:
     wall_jack = str(payload.get("wallJack") or "").strip()
     patch_port = str(payload.get("patchPort") or "").strip()
-    if not wall_jack and not patch_port:
+    on_map = str(payload.get("linkId") or "") not in ("", NOT_ON_MAP)
+    if not wall_jack and not patch_port and not on_map:  # a cable of the map may have only a colour or a note
         return {"ok": False, "error_key": "errFillFields", "error": "Wall jack or patch panel port is required"}
     entries = _read_json(_cable_file(data_dir), [])
     if not isinstance(entries, list):
         entries = []
     cid = str(payload.get("id") or "").strip() or f"cb-{uuid.uuid4().hex[:8]}"
+    before = next((e for e in entries if e.get("id") == cid), {})
     entry = {
         "id": cid,
+        # Its connection on the map, "none": it has none. Empty: Z9 looks for the one with the same ID or switch port.
+        "linkId": str(payload.get("linkId", before.get("linkId")) or "").strip()[:80],
         "cableId": str(payload.get("cableId") or "").strip()[:40],
         "room": str(payload.get("room") or "").strip()[:60],
         "wallJack": wall_jack[:40],
-        "patchPanel": str(payload.get("patchPanel") or "PP-01").strip()[:40],
+        "patchPanel": str(payload.get("patchPanel") or ("PP-01" if patch_port else "")).strip()[:40],
         "patchPort": patch_port[:40],
         "switchName": str(payload.get("switchName") or "").strip()[:60],
         "switchPort": str(payload.get("switchPort") or "").strip()[:40],
         "nodeId": str(payload.get("nodeId") or "").strip(),
         "deviceLabel": str(payload.get("deviceLabel") or "").strip()[:80],
-        "cableType": str(payload.get("cableType") or "Cat6A").strip()[:30],
-        "color": str(payload.get("color") or "Blue").strip()[:24],
+        "cableType": str(payload.get("cableType") or "").strip()[:30],
+        "color": str(payload.get("color") or "").strip()[:24],
         "vlan": str(payload.get("vlan") or "").strip()[:24],
         "note": str(payload.get("note") or "").strip()[:160],
     }
     entries = [e for e in entries if e.get("id") != cid]
     entries.append(entry)
+    for e in entries:  # a connection has one entry
+        if e is not entry and entry["linkId"] not in ("", NOT_ON_MAP) and e.get("linkId") == entry["linkId"]:
+            e["linkId"] = NOT_ON_MAP
     _write_json(_cable_file(data_dir), entries)
+    record_entry(data_dir, before, entry, actor)
     return {"ok": True, "entry": entry}
 
 
-def delete_cable_entry(data_dir: Path, entry_id: str) -> Dict[str, Any]:
+def delete_cable_entry(data_dir: Path, entry_id: str, actor: str = "") -> Dict[str, Any]:
     entries = _read_json(_cable_file(data_dir), [])
     if not isinstance(entries, list):
         entries = []
     before = len(entries)
+    gone = next((e for e in entries if e.get("id") == entry_id), None)
     entries = [e for e in entries if e.get("id") != entry_id]
     _write_json(_cable_file(data_dir), entries)
+    if gone:
+        record_entry(data_dir, gone, {}, actor)
     return {"ok": True, "deleted": before - len(entries)}
 
 
@@ -124,21 +146,20 @@ _CABLE_LABELS_I18N = {
 }
 
 
-def build_cable_book_labels_html(data_dir: Path, lang: str = "en", base_url: str = "http://localhost:8080") -> str:
-    entries = _read_json(_cable_file(data_dir), [])
-    if not isinstance(entries, list):
-        entries = []
+def build_cable_book_labels_html(data_dir: Path, lang: str = "en", base_url: str = "http://localhost:8080", topology: dict[str, Any] | None = None) -> str:
+    # A cable that is on the map too has the ID, the code and the ends from there.
+    cables = [r for r in all_cables(topology or {}, read_book(data_dir)) if r["bookId"]]
     use_lang = (lang or "en").strip().lower()
     title_txt, print_txt, back_txt, empty_txt = _CABLE_LABELS_I18N.get(use_lang, _CABLE_LABELS_I18N["en"])
     cards = []
-    for e in entries:
+    for e in cables:
         cards.append(
-            f"<div class='lbl'><div class='qr'>{qr_svg(base_url + cable_link(str(e.get('id') or ''), str(e.get('nodeId') or '')), 72)}</div><div class='txt'><div class='id'>{html_lib.escape(_printed_id(e))}</div>"
+            f"<div class='lbl'><div class='qr'>{qr_svg(base_url + e['open'], 72)}</div><div class='txt'><div class='id'>{html_lib.escape(e['cableId'])}</div>"
             f"<div class='top'><b>{html_lib.escape(e.get('wallJack') or '—')}</b>"
             f"<span>{html_lib.escape(e.get('cableType') or '')} {html_lib.escape(e.get('vlan') or '')}</span></div>"
             f"<div class='mid'>{html_lib.escape(e.get('patchPanel') or '')} / {html_lib.escape(e.get('patchPort') or '')}"
-            f" → {html_lib.escape(e.get('switchName') or '')} {html_lib.escape(e.get('switchPort') or '')}</div>"
-            f"<div class='bot'>{html_lib.escape(e.get('room') or '')} · {html_lib.escape(e.get('deviceLabel') or '')}</div>"
+            f" → {html_lib.escape(e['srcName'])} {html_lib.escape(e['srcPort'].replace('—', ''))}</div>"
+            f"<div class='bot'>{html_lib.escape(e.get('room') or '')} · {html_lib.escape(e['dstName'])}</div>"
             f"</div></div>"
         )
     body = "".join(cards) or f"<p>{html_lib.escape(empty_txt)}</p>"
@@ -175,16 +196,16 @@ def route_v45_cable_list(req: Any) -> None:
 
 def route_v45_cable_labels(req: Any) -> None:
     clang = req.query("lang", "").strip()[:8]
-    raw_html = build_cable_book_labels_html(req.data_dir, lang=clang, base_url=page_address(req)).encode("utf-8")
+    raw_html = build_cable_book_labels_html(req.data_dir, lang=clang, base_url=page_address(req), topology=req.topology()).encode("utf-8")
     req.send_bytes(200, "text/html; charset=utf-8", raw_html)
 
 
 def route_v45_cable_save(req: Any) -> None:
-    req.send(200, save_cable_entry(req.data_dir, req.body()))
+    req.send(200, save_cable_entry(req.data_dir, req.body(), req.actor()))
 
 
 def route_v45_cable_delete(req: Any) -> None:
-    req.send(200, delete_cable_entry(req.data_dir, str(req.body().get("id") or "")))
+    req.send(200, delete_cable_entry(req.data_dir, str(req.body().get("id") or ""), req.actor()))
 
 
 # HTTP routes (modules/core/z9_router.py)

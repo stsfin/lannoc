@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1142
+- **Total `/api/...` routes**: 1145
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -540,6 +540,14 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v49/cmdb/push-preview` | `always` | `settings` | Administrator | Cmdb push preview |
 | `POST` | `/api/v49/cmdb/sync` | `always` | `settings` | Administrator | Cmdb sync |
 | `POST` | `/api/v49/cmdb/test` | `always` | `settings` | Administrator | Cmdb test |
+
+## `z9_cmdb_page` (3)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `GET` | `/api/cmdb/item` | `always` | `read` | Sign-in | Item |
+| `GET` | `/api/cmdb/items` | `always` | `read` | Sign-in | Items |
+| `POST` | `/api/cmdb/item/id` | `always` | `map` | Administrator | Set id |
 
 ## `z9_companion_device` (1)
 

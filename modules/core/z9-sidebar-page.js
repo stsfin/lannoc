@@ -1,4 +1,4 @@
-/* Z9 Control Center — A page that only the sidebar has, such as Tickets and Knowledge Base. With the top bar, the same content is in a window.
+/* Z9 Control Center — A page that only the sidebar has, such as Tickets, Knowledge Base and CMDB. With the top bar, the same content is in a window.
  * Each page is a button "tab-ID" and a view "ID-view". The sidebar calls enter() and leave() when it comes and goes. */
 (() => {
   "use strict";
@@ -8,8 +8,8 @@
   const pages = [];
   const VIEWS = ["map-subbar", "map-view", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "campus-view", "stats-view", "audit-view", "flows-view", "rmm-view", "tools-view", "settings-view"];
 
-  // name: () => the text of the button. render: (box, again, fresh). onClick: before the page opens by its button. onLang: before it is drawn in another language.
-  function add({ id, name, render, onClick, onLang }) {
+  // name: () => the text of the button. feature: whose scripts it needs (z9-feature-loader.js). render: (box, again, fresh). onClick: before the page opens by its button. onLang: before it is drawn in another language.
+  function add({ id, name, feature = "ops", render, onClick, onLang }) {
     const tab = () => byId(`tab-${id}`), view = () => byId(`${id}-view`);
     const isOpen = () => view()?.classList.contains("hidden") === false;
     const hide = () => { view()?.classList.add("hidden"); tab()?.classList.remove("active"); };
@@ -21,7 +21,7 @@
       VIEWS.forEach((x) => byId(x)?.classList.add("hidden"));
       pages.forEach((p) => { if (p !== page) p.hide(); });
       view().classList.remove("hidden");
-      if (!(await window.Z9Features.loadInto(view(), "ops", open))) return;
+      if (!(await window.Z9Features.loadInto(view(), feature, open))) return;
       view().innerHTML = `<div hidden></div><div style="max-width:1400px;margin:0 auto"></div>`;
       tabView(view().firstElementChild, view().lastElementChild, [{ id, name, render }], id);
     }

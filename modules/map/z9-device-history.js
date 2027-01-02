@@ -1,4 +1,4 @@
-/* Z9 Control Center — The history of a device in its panel. */
+/* Z9 Control Center — The history of a device in its panel, and the words for a change (also for the CMDB). */
 (() => {
   "use strict";
 
@@ -20,8 +20,27 @@
       service_up: t("evOnline", "ONLINE"),
       wan_down: t("evWanDown", "WAN DOWN"),
       wan_up: t("evWanUp", "WAN UP"),
+      name: t("commonAppsColName", "Name"),
+      serial: t("epOverSerial", "Serial number"),
+      item_id: "ID",
+      cable_added: t("cmdbCableAdded", "Cable added"),
+      cable_removed: t("cmdbCableRemoved", "Cable removed"),
+      cable_moved: t("cmdbCableMoved", "Cable moved"),
+      cable_book: t("cmdbCableNoted", "Cable details"),
+      mounted: t("cmdbInRack", "In the rack"),
+      unmounted: t("cmdbOutOfRack", "Out of the rack"),
+      change: t("cmdbChange", "Change record"),
+      ticket: t("mobDevTktFor", "Ticket"),
     };
     return map[f] || f;
+  }
+
+  // What happened, in one line. name: the cable or the device in the rack that it was about.
+  function detail(e) {
+    const word = (v) => (e.field === "status" ? (v === "online" ? t("onlineWord", "Online") : v === "offline" ? t("offlineWord", "Offline") : v)
+      : String(v || "").replace(" ⇄", ` (${t("rackDesRearOpt", "Rear")})`)); // what the server writes for the rear of a rack
+    const change = e.from && e.to ? `${word(e.from)} → ${word(e.to)}` : trMsg(word(e.to || e.from));
+    return [e.name, e.rack, change].filter(Boolean).join(" · ");
   }
 
   async function mountInspectorHistory() {
@@ -47,9 +66,7 @@
       const j = await fetchJson(`/api/v26/device-history?nodeId=${encodeURIComponent(node.id)}`);
       const rows = (j.entries || []).slice(0, 15).map((e) => {
         const dt = (window.Z9I18n?.formatTs?.(e.ts) ?? String(e.ts || "").replace("T", " ").slice(0, 16));
-        const word = (v) => (e.field !== "status" ? v : v === "online" ? t("onlineWord", "Online") : v === "offline" ? t("offlineWord", "Offline") : v);
-        const detail = e.from ? `${word(e.from)} → ${word(e.to)}` : trMsg(e.to);
-        return `<tr><td style="white-space:nowrap;font-size:11px;opacity:0.8">${esc(dt)}</td><td><span class="v24-pill" style="font-size:10px">${esc(fieldLabel(e.field))}</span></td><td style="font-size:11px">${esc(detail)}</td></tr>`;
+        return `<tr><td style="white-space:nowrap;font-size:11px;opacity:0.8">${esc(dt)}</td><td><span class="v24-pill" style="font-size:10px">${esc(fieldLabel(e.field))}</span></td><td style="font-size:11px">${esc(detail(e))}</td></tr>`;
       }).join("");
       body.innerHTML = rows
         ? `<table class="v24-table"><tbody>${rows}</tbody></table>`
@@ -58,6 +75,8 @@
       body.textContent = `⚠ ${err.message}`;
     }
   }
+
+  window.Z9DeviceHistory = { label: fieldLabel, detail };
 
   function drawAgain() {
     document.getElementById("v26-dev-history-box")?.remove();

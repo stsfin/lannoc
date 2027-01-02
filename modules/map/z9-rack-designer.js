@@ -185,6 +185,7 @@
           </select>
           <button type="button" class="btn xs" id="v24-cab-add" title="${esc(t("rackDesNewCab", "New Rack"))}">＋ ${esc(t("rackDesNewCab", "New Rack"))}</button>
           <button type="button" class="btn xs" id="v24-cab-rename" title="${esc(t("rackDesRenameCab", "Rename"))}">✏️</button>
+          ${cab.id ? window.Z9CmdbLink.button(`rack:${cab.id}`) : ""}
           ${rackCabinets.length > 1 ? `<button type="button" class="btn xs danger" id="v24-cab-del" title="${esc(t("rackDesDeleteCab", "Delete Rack"))}">🗑</button>` : ""}
         </div>
         <div class="v24-row" style="margin:0">

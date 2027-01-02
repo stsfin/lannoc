@@ -21,7 +21,7 @@
     }
     const q = _matrixFilter.toLowerCase();
     const filtered = q
-      ? _matrixRows.filter((r) => `${r.cableId} ${r.srcName} ${r.srcPort} ${r.dstName} ${r.dstPort} ${r.dstIp} ${r.vlan}`.toLowerCase().includes(q))
+      ? _matrixRows.filter((r) => `${r.cableId} ${r.srcName} ${r.srcPort} ${r.dstName} ${r.dstPort} ${r.dstIp} ${r.vlan} ${r.wallJack} ${r.room} ${r.patchPanel} ${r.patchPort}`.toLowerCase().includes(q))
       : _matrixRows;
     const pageSize = 10;
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
@@ -30,7 +30,7 @@
     const slice = filtered.slice((_matrixPage - 1) * pageSize, _matrixPage * pageSize);
     const tbody = slice.map((r) => `
       <tr>
-        <td><code>${esc(r.cableId)}</code></td>
+        <td><button type="button" class="btn xs" data-cmdb-item="cable:${esc(r.linkId || r.bookId)}"><code>${esc(r.cableId)}</code></button></td>
         <td><b>${esc(r.srcName)}</b> <span class="hint">${esc(r.srcPort)}</span></td>
         <td>${r.online === false ? "🔴" : r.online ? "🟢" : "⚪"} <b>${esc(r.dstName)}</b> <span class="hint">${esc(r.dstPort)}</span></td>
         <td><code>${esc(r.dstIp || "—")}</code></td>

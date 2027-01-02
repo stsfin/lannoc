@@ -23,6 +23,9 @@ api /api/cloud-backup
 api /api/cloud-backup/oauth-callback
 api /api/cloud-backup/oauth-url
 api /api/cloud-backup/test
+api /api/cmdb/item
+api /api/cmdb/item/id
+api /api/cmdb/items
 api /api/diagnostics
 api /api/dirigera/clear-nodes
 api /api/dirigera/pair/complete
@@ -813,7 +816,6 @@ id ${esc(a.id)}
 id ${esc(bm.id)}
 id ${esc(c.id)}
 id ${esc(d.id)}
-id ${esc(e.id)}
 id ${esc(f.id)}
 id ${esc(i.id)}
 id ${esc(id)}
@@ -1158,6 +1160,10 @@ id btn-zigbee-tab-open-submap
 id btn-zin
 id btn-zones
 id btn-zout
+id cable-${key}
+id cable-linkId
+id cable-nodes
+id cable-types
 id campus-view
 id canvas-wrap
 id cloud-auto-last
@@ -1236,6 +1242,7 @@ id filter-room
 id filter-site
 id filter-status
 id fl-cable
+id fl-cmdb
 id fl-conf
 id fl-from
 id fl-label
@@ -2882,15 +2889,6 @@ id v45-ai-sys-reset
 id v45-ai-url
 id v45-ai-wait
 id v45-cable-book-card
-id v45-cb-add
-id v45-cb-dev
-id v45-cb-jack
-id v45-cb-msg
-id v45-cb-no
-id v45-cb-pp
-id v45-cb-room
-id v45-cb-sw
-id v45-cb-type
 id v45-fw-act
 id v45-fw-add
 id v45-fw-dst
@@ -4103,6 +4101,7 @@ id z9-grid-cols-style
 id z9-hidden-cards
 id z9-hidden-tabs
 id z9-log-join
+id z9-m-cmdb
 id z9-modules-card
 id z9-modules-off
 id z9-nav-choice
@@ -4172,7 +4171,6 @@ setting z9_nodes_offline
 setting z9_nodes_online
 setting z9_nodes_total
 setting z9_open_database_v1
-setting z9_open_ticket
 setting z9_page_locked_v1
 setting z9_pin_asked_v1
 setting z9_portal_pos_v1
@@ -4242,8 +4240,13 @@ window Z9Bookmarks
 window Z9BreakGlass
 window Z9Business
 window Z9CableBook
+window Z9CableForm
 window Z9CableList
 window Z9CardBadges
+window Z9CmdbItem
+window Z9CmdbLink
+window Z9CmdbList
+window Z9CmdbPage
 window Z9CommandPalette
 window Z9Copilot
 window Z9Core
@@ -4253,6 +4256,7 @@ window Z9CveLaps
 window Z9DatabaseCompare
 window Z9DeepControl
 window Z9DeviceEvents
+window Z9DeviceHistory
 window Z9DeviceIcons
 window Z9DevicePanel
 window Z9DevicePhoto
@@ -4295,6 +4299,7 @@ window Z9Jump
 window Z9KbPage
 window Z9KnowledgeBase
 window Z9LayoutShapes
+window Z9LinkOpener
 window Z9LiveFeed
 window Z9LiveGuests
 window Z9LiveHud

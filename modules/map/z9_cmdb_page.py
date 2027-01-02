@@ -1,0 +1,212 @@
+"""The pages of the CMDB (/api/cmdb/*): the list of all items, and one item with what it is connected to, what depends on it and its history."""
+from __future__ import annotations
+
+import urllib.parse
+from pathlib import Path
+from typing import Any
+
+from z9_backup import map_version
+from z9_cable_book import set_entry_id
+from z9_cables import has_cable, link_ends, page_address
+from z9_cable_register import node_name
+from z9_change_log import list_change_requests
+from z9_cmdb_items import find_item, load_items
+from z9_common import KeyedError
+from z9_device_history import add_changes, epoch_of, get_device_history, now_text, read_changes
+from z9_failover_simulation import simulate_chaos_failover
+from z9_qr_code import qr_svg
+from z9_racks import saved_racks, set_rack_tag
+from z9_ups import get_ups_power_mappings
+
+_IN_LIST = ("key", "kind", "id", "ownId", "otherIds", "name", "about", "place", "serial", "online", "faults", "category", "agentId", "macs", "ips", "hostname")
+
+
+def _row(rel: str, other: dict[str, Any] | None, name: str, about: str = "", **more: Any) -> dict[str, Any]:
+    return {"rel": rel, "key": other["key"] if other else "", "id": other["id"] if other else "", "name": other["name"] if other else name,
+            "about": about, "online": other["online"] if other else None, **more}
+
+
+def connections(item: dict[str, Any], items: list[dict[str, Any]], topology: dict[str, Any], racks: list[dict[str, Any]], ups: dict[str, list[str]]) -> list[dict[str, Any]]:
+    by_key = {i["key"]: i for i in items}
+    nodes = {str(n["id"]): n for n in topology.get("nodes") or [] if isinstance(n, dict) and n.get("id")}
+    out: list[dict[str, Any]] = []
+    if item["kind"] == "cable":
+        row = item["cable"]
+        for end in ("src", "dst"):
+            if row[f"{end}Id"] or row[f"{end}Name"]:
+                out.append(_row("end", by_key.get(f"device:{row[f'{end}Id']}"), row[f"{end}Name"] or row[f"{end}Id"], row[f"{end}Port"].replace("—", "")))
+        return out
+    if item["kind"] == "rack":
+        rack = next((r for r in racks if r.get("id") == item["rackId"]), {})
+        for s in sorted(rack.get("slots") or [], key=lambda s: -s["startU"]):
+            top = s["startU"] + s["heightU"] - 1
+            out.append(_row("mounted", by_key.get(f"device:{s['nodeId']}"), s["label"], f"U{s['startU']}" + (f"–{top}" if s["heightU"] > 1 else ""), rear=s["side"] == "rear"))
+        return out
+    nid = item.get("nodeId")
+    if not nid:
+        return out
+    cables = {i["cable"]["linkId"]: i for i in items if i["kind"] == "cable" and i["cable"]["linkId"]}
+    for link in topology.get("links") or []:
+        ends = link_ends(link) if isinstance(link, dict) else ()
+        if nid not in ends or ends[0] == ends[1]:
+            continue
+        here, there = ("srcPort", "dstPort") if ends[0] == nid else ("dstPort", "srcPort")
+        other = ends[1] if ends[0] == nid else ends[0]
+        cable = cables.get(str(link.get("id") or "")) if has_cable(link, nodes) else None
+        ports = " → ".join(x for x in (str(link.get(here) or ""), str(link.get(there) or "")) if x)
+        out.append(_row("cable" if cable else "link", by_key.get(f"device:{other}"), node_name(nodes.get(other) or {}, other), ports,
+                        type=str(link.get("type") or ""), **({"cable": {"key": cable["key"], "id": cable["id"]}} if cable else {})))
+    for c in items:  # cables that are only in the cable book
+        if c["kind"] == "cable" and not c["cable"]["linkId"] and nid in (c["cable"]["srcId"], c["cable"]["dstId"]):
+            far = "dst" if c["cable"]["srcId"] == nid else "src"
+            out.append(_row("cable", by_key.get(f"device:{c['cable'][f'{far}Id']}"), c["cable"][f"{far}Name"] or c["cable"]["wallJack"], c["about"],
+                            cable={"key": c["key"], "id": c["id"]}))
+    for r in racks:
+        for s in r.get("slots") or []:
+            if s.get("nodeId") == nid:
+                out.append(_row("rack", by_key.get(f"rack:{r['id']}"), str(r.get("name") or ""), f"U{s['startU']}", rear=s["side"] == "rear"))
+    for uid, fed in ups.items():
+        if nid in fed and uid != nid:
+            out.append(_row("fed_by", by_key.get(f"device:{uid}"), node_name(nodes.get(uid) or {}, uid)))
+    return out
+
+
+def what_depends(item: dict[str, Any], items: list[dict[str, Any]], saved: dict[str, Any], topology: dict[str, Any], racks: list[dict[str, Any]],
+                 ups: dict[str, list[str]]) -> list[dict[str, Any]]:
+    """The devices that lose their power or their way to the network when this item fails."""
+    by_key = {i["key"]: i for i in items}
+    cut: list[str] = []
+    links: list[str] = []
+    if item["kind"] == "cable":
+        row = item["cable"]
+        pair = {row["srcId"], row["dstId"]}
+        if row["linkId"] and sum(1 for k in topology.get("links") or [] if isinstance(k, dict) and set(link_ends(k)) == pair) == 1:
+            links = [f"{row['srcId']}->{row['dstId']}"]  # with a second connection between the two, nothing is cut off
+    elif item["kind"] == "rack":
+        cut = [s["nodeId"] for r in racks if r.get("id") == item["rackId"] for s in r.get("slots") or [] if s.get("nodeId")]
+    elif item.get("nodeId"):
+        cut = [item["nodeId"]]
+    if not cut and not links:
+        return []
+    dark: list[str] = []
+    queue = list(cut)
+    while queue:  # what hangs on a UPS goes dark with it
+        for nid in ups.get(queue.pop(0)) or []:
+            if nid not in cut and nid not in dark and f"device:{nid}" in by_key:
+                dark.append(nid)
+                queue.append(nid)
+    gone = simulate_chaos_failover(saved, topology, [*cut, *dark], links)["isolated"]
+    found = [(nid, "power") for nid in dark] + [(x["id"], "network") for x in gone]
+    return [_row(why, by_key.get(f"device:{nid}"), nid) for nid, why in found if f"device:{nid}" in by_key]
+
+
+def history_of(item: dict[str, Any], data_dir: Path, events: dict[str, Any], scope: list[str] | None) -> list[dict[str, Any]]:
+    from z9_msp_fleet_data import fleet_tickets
+    nid = item.get("nodeId") or ""
+    keys = [item["key"]]
+    rows = get_device_history(data_dir, nid, events)["entries"] if nid else []
+    if item["kind"] == "cable" and item["cable"]["bookId"]:
+        keys.append(f"cable:{item['cable']['bookId']}")
+    rows += read_changes(data_dir, [k for k in dict.fromkeys(keys) if not k.startswith("device:")], nid)
+    words = {str(x).strip().lower() for x in (nid, item["id"], item["name"], item.get("hostname"), *(item.get("ips") or [])) if x}
+    rows += [{"ts": c.get("ts"), "field": "change", "from": "", "to": " · ".join(str(c[k]) for k in ("id", "title") if c.get(k))}
+             for c in list_change_requests(data_dir)["changes"] if str(c.get("device") or "").strip().lower() in words]
+    if item.get("agentId"):
+        rows += [{"ts": t.get("created_at"), "field": "ticket", "from": "", "to": " · ".join(str(t[k]) for k in ("id", "title") if t.get(k)), "ticket": str(t["id"])}
+                 for t in fleet_tickets(data_dir, scope) if t.get("agent_id") == item["agentId"] and t.get("id")]
+    return sorted(rows, key=lambda e: epoch_of(e.get("ts")), reverse=True)[:80]
+
+
+def _route_items(req: Any) -> None:
+    req.send(200, {"ok": True, "items": [{k: i[k] for k in _IN_LIST if k in i} for i in load_items(req)]})
+
+
+def _wanted(items: list[dict[str, Any]], ref: str) -> dict[str, Any]:
+    item = find_item(items, ref)
+    if not item:
+        raise KeyedError("cmdbErrGone", f"There is no item {ref}, or your account may not see it.", {"id": str(ref)[:80]})
+    return item
+
+
+def _route_item(req: Any) -> None:
+    from z9_msp_fleet_data import customer_scope, fleet_customers
+    items, scope = load_items(req), customer_scope(req)
+    try:
+        item = _wanted(items, req.query("ref")[:200])
+    except KeyedError as exc:
+        req.send(404, exc.refusal())
+        return
+    if item.get("customerId"):
+        item["customer"] = next((str(c.get("name") or "") for c in fleet_customers(req.data_dir, scope) if c.get("id") == item["customerId"]), "")
+    topo, racks, ups = req.topology(), saved_racks(req.data_dir), get_ups_power_mappings(req.data_dir)
+    # The code has the ID that is made from the key, which also works after somebody gave it another one.
+    link = item["cable"]["open"] if item["kind"] == "cable" else "/?" + urllib.parse.urlencode({"item": item["otherIds"][0]})
+    req.send(200, {
+        "ok": True, "item": item, "link": link, "qr": qr_svg(page_address(req) + link, 112),
+        "connections": connections(item, items, topo, racks, ups),
+        "depends": what_depends(item, items, req.settings(), topo, racks, ups),
+        "history": history_of(item, req.data_dir, req.service("history").get_payload(), scope),
+    })
+
+
+def _save_on_map(req: Any, change: Any) -> None:
+    with req.service("scan_lock"):
+        topo = req.topology()
+        change(topo)
+        topo.setdefault("meta", {})["version"] = map_version(topo) + 1  # other browsers load the map when it goes up
+        req.service("save_topology")(topo)
+
+
+def _set_id(req: Any, item: dict[str, Any], new: str) -> None:
+    """Writes the ID to where the item is kept. Empty: the automatic one again."""
+    if item.get("nodeId"):
+        def on_device(topo: dict[str, Any]) -> None:
+            node = next(n for n in topo["nodes"] if str(n.get("id")) == item["nodeId"])
+            node["asset"] = {**(node.get("asset") if isinstance(node.get("asset"), dict) else {}), "tag": new}
+        _save_on_map(req, on_device)
+    if item.get("agentId"):  # one that was given before it came on the map
+        _set_tag_of_agent(req.data_dir, item["agentId"], "" if item.get("nodeId") else new)
+    if item["kind"] == "rack":
+        set_rack_tag(req.data_dir, item["rackId"], new, req.actor())
+    if item["kind"] == "cable":
+        row = item["cable"]
+        if row["linkId"]:
+            def on_link(topo: dict[str, Any]) -> None:
+                next(k for k in topo["links"] if str(k.get("id")) == row["linkId"])["cableId"] = new
+            _save_on_map(req, on_link)
+        if row["bookId"]:
+            set_entry_id(req.data_dir, row["bookId"], new)
+    if item["kind"] == "endpoint" or (item["kind"] == "cable" and not item["cable"]["linkId"]):  # the others are recorded where they are saved
+        add_changes(req.data_dir, {item["key"]: [{"ts": now_text(), "field": "item_id", "from": item["id"], "to": new, "by": req.actor()}]})
+
+
+def _set_tag_of_agent(data_dir: Path, agent_id: str, tag: str) -> None:
+    from z9_rmm_store import _STATE_LOCK, _load_state, _save_state
+    with _STATE_LOCK:
+        state = _load_state(data_dir)
+        agent = (state.get("agents") or {}).get(agent_id)
+        if agent is not None and str(agent.get("asset_tag") or "") != tag:
+            agent["asset_tag"] = tag
+            _save_state(data_dir, state)
+
+
+def _route_set_id(req: Any) -> None:
+    body = req.body()
+    items = load_items(req)
+    item = _wanted(items, str(body.get("key") or ""))
+    new = " ".join(str(body.get("id") or "").split())[:40]
+    if new.lower() in [str(x).lower() for x in item["otherIds"][:1]]:
+        new = ""  # the automatic one, typed in
+    other = next((i for i in items if new and i is not item and new.lower() in (i["id"].lower(), *(str(x).lower() for x in i["otherIds"]))), None)
+    if other:
+        raise KeyedError("cmdbErrTaken", f"The ID {new} already belongs to {other['name']}.", {"id": new, "name": other["name"]})
+    _set_id(req, item, new)
+    req.send(200, {"ok": True, "item": _wanted(load_items(req), item["key"])})
+
+
+# HTTP routes (modules/core/z9_router.py)
+ROUTES = [
+    ("GET", "/api/cmdb/items", _route_items, None),
+    ("GET", "/api/cmdb/item", _route_item, None),
+    ("POST", "/api/cmdb/item/id", _route_set_id, None),
+]

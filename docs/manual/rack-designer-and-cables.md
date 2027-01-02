@@ -28,15 +28,18 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
   - Reads values from `manual`, Home Assistant (`/api/states`), Shelly Gen1/Gen2+ HTTP JSON, or SNMP (`snmp://community@host[:port]/oid[?div=10]`).
   - Background loop polls configured `ha`/`shelly`/`snmp` sensors every 5 minutes and sends alerts on state changes (`warn`, `critical`, `ok`).
 - **QR Cable Label Matrix**:
-  - Generated live from the cables in `topology.json`, without virtual machines, VPNs, Zigbee, Matter, Thread and Bluetooth. A Wi-Fi or mesh connection counts as a cable when it has a port number, or a switch at one end.
+  - Generated live from the cables of the map and of the cable book, as [one list](cmdb.md#one-list-of-cables), without virtual machines, VPNs, Zigbee, Matter, Thread and Bluetooth. A Wi-Fi or mesh connection counts as a cable when it has a port number, or a switch at one end.
   - A printable sheet with 3 columns: the ID of each cable, both ends and a QR code.
 - **Cable IDs**:
   - Every cable has one. Z9 makes it from both ends (`CBL-1A2B3C`), or you enter your own, for example `SW123`: click the connection on the map and fill in *Cable ID*. An empty field shows the automatic ID in grey.
   - The ID stays with the cable. If you plug it in elsewhere and move the connection on the map, the label is still right. If you delete the connection and draw a new one, that is a new cable.
   - Entries of the cable book have an ID too (`CB-…` or your own).
-  - The code on a label opens the connection on the map, or the entry in the cable book. In the Android app it opens the device at the far end.
+  - The code on a label opens the connection on the map. For a cable that is only in the cable book, it opens its page in the [CMDB](cmdb.md). In the Android app it opens the device at the far end.
 - **Cable Book**:
-  - Manual table for wall jacks, rooms, patch panel ports, switch ports, cable types (`Cat6A`, `Cat6`, `SFP+ DAC`, `OM4 Fiber`), colors, VLANs, and notes, with a 3-column printable label sheet in 41 languages, with ID and QR code.
+  - Shows every cable: those of the map, and those that you write down with *New cable*. Click the pencil to add wall jack, room, patch panel port, type, color and notes, also to a cable of the map.
+  - An entry with the same ID or the same switch port as a cable of the map is joined with it. See [One list of cables](cmdb.md#one-list-of-cables).
+  - The bin deletes what is written down. A cable of the map stays there.
+  - *Print Labels* makes a 3-column sheet in 41 languages, with ID and QR code, for the cables with an entry.
 - **Label for one cable** (*Tools → QR & Cable Print Studio*, template *Patch-Cord Wrap Cable Tag*):
   - *Find a cable on the map or in the cable book* searches by cable ID, device, port, wall jack and room, and fills in the label with its QR code. Without a link of its own the label has no code.
   - The same search is in [3D Tags](3d-tags.md), for tags and sleeves from a 3D printer.
@@ -61,10 +64,10 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 
 - `rack_cabinets.json` — rack cabinets, mounted slots, wattage, and PDU feeds.
 - `v52_rack_env.json` — rack sensor definitions and last readings (HA credentials come from `settings.json`).
-- `v45_cable_book.json` — manual cable book entries.
+- `v45_cable_book.json` — what is written down about cables.
 - `v46_poe_planner.json` — PoE switches and planned loads.
 - The chosen DYMO printer and your own label stay in the browser (`localStorage`, `z9_dymo_v1`), not on the server.
-- The QR Cable Label Matrix has no separate file; it is derived live from `topology.json`.
+- The QR Cable Label Matrix has no separate file; it is made from `topology.json` and the cable book.
 
 ## Permissions
 
@@ -77,8 +80,8 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 - **PoE Planner is manual**: It does not poll live PoE draw from switches (use the switch faceplate or network device sync for live switch PoE).
 - **Rack sensors**: Capped at 60 sensors. Home Assistant polling skips TLS certificate verification (`insecure=True`), and SNMP community strings are stored in plain text in `v52_rack_env.json` (masked in the UI). Real SNMP/Shelly sensor polling has not been tested on physical hardware.
 - **DYMO**: Only from a computer with DYMO Connect (Windows or macOS), so not from a browser on Linux, a phone or a tablet. The asset search and the normal *Print Labels* work everywhere. The LabelWriter 550 takes only labels made by DYMO, because it reads a chip in the roll. With a Twin Turbo, DYMO Connect decides which roll is used. Not tried with a real printer yet.
-- **Two cables with the same ID**: Z9 does not warn when you enter an ID twice.
-- **Cable Book labels in the Android app**: a code of the cable book opens a device only when the entry is linked to one. The browser opens the entry itself.
+- **Two cables with the same ID**: the field *Cable ID* on the map takes an ID that another cable has. Both are then listed in the [CMDB](cmdb.md) under *To check*.
+- **Cable Book labels in the Android app**: a code of the cable book opens a device only when the entry is linked to one. The browser opens the page of the cable.
 - **QR Cable Label Matrix**: it caps printable sheets at 1,000 rows and requires browser pop-ups enabled.
 
 ## Program files
@@ -87,7 +90,8 @@ Plan 10" and 19" equipment racks, monitor environmental and leak sensors, docume
 - `modules/map/z9_rack_power.py`: Power, PDU load and heat per rack, from the racks of the Rack Elevation Designer
 - `modules/map/z9_rack_env_power.py`: Rack sensors: temperature, humidity, water leak and cabinet door
 - `modules/map/z9_cable_book.py`: The cable book: patch panels and wall jacks, with labels to print
+- `modules/map/z9_cable_register.py`: The cables of the map and of the cable book as one list
 - `modules/map/z9_cables.py`: What counts as a cable, and the ID on its label
 - `modules/map/z9_cable_labels.py`: Printable cable and rack labels: a QR code per device that opens it in the mobile view
-- `modules/map/z9_port_matrix.py`: The port matrix: every cable with both of its ends, with QR codes for the labels
+- `modules/map/z9_port_matrix.py`: The port matrix: every cable of the map and of the cable book with both of its ends, with QR codes for the labels
 - `modules/map/z9_poe_planner.py`: The PoE planner: what the devices on a switch draw beside what it can give

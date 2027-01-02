@@ -9,7 +9,7 @@
 
   // Heading -> its entries. A tab that is not here (of a plugin) comes under the first heading.
   const GROUPS = [
-    ["views", () => t("navViews", "Views"), ["map", "table", "campus", "rack", "ipam", "zigbee", "services"]],
+    ["views", () => t("navViews", "Views"), ["map", "table", "campus", "rack", "ipam", "cmdb", "zigbee", "services"]],
     ["dashboards", () => t("navDashboards", "Dashboards"), ["msp", "stats"]],
     ["work", () => t("navWork", "Endpoints & tickets"), ["rmm", "tickets", "kb"]],
     ["actions", () => t("colActions", "Actions"), ["flows", "tools"]],
@@ -18,7 +18,7 @@
   ];
   const ICONS = {
     map: "map", table: "table", campus: "building", rack: "server", ipam: "network", zigbee: "radio", services: "services", msp: "activity", stats: "barChart",
-    rmm: "monitor", tickets: "ticket", kb: "book", flows: "zap", tools: "tools", audit: "shield", settings: "settings",
+    rmm: "monitor", tickets: "ticket", kb: "book", cmdb: "database", flows: "zap", tools: "tools", audit: "shield", settings: "settings",
   };
   const TOP_BAR = ["map", "msp", "table", "rack", "campus", "ipam", "zigbee", "services", "stats", "audit", "flows", "rmm", "tools", "settings"];
   const ALWAYS = ["map", "settings"]; // can't be taken out: nobody should lose the way back

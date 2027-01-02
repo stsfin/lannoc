@@ -1,4 +1,5 @@
-"""What changed on each device (/api/v26/device-history): name, addresses, ports and place."""
+"""What changed on each device (/api/v26/device-history): name, addresses, ports, serial number and ID. The changes of cables and racks
+(z9_cmdb_history.py) are in the same file, under "cable:…" and "rack:…"."""
 from __future__ import annotations
 
 import datetime
@@ -28,6 +29,32 @@ def address_changes(data_dir: Path) -> dict[str, list[dict[str, Any]]]:
 
 def _save_dev_hist(data_dir: Path, store: dict[str, list[dict[str, Any]]]) -> None:
     _write_json(_dev_hist_path(data_dir), store)
+
+
+def now_text() -> str:
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def add_changes(data_dir: Path, found: dict[str, list[dict[str, Any]]]) -> None:
+    """Adds changes of cables, racks and endpoints. A cable that was removed more than a year ago is forgotten."""
+    if not found:
+        return
+    with _hist_lock:
+        store = _load_dev_hist(data_dir)
+        for key, rows in found.items():
+            store[key] = [*(store.get(key) if isinstance(store.get(key), list) else []), *rows][-60:]
+        old = epoch_of(now_text()) - 365 * 86400
+        for key in [k for k, rows in store.items() if k.startswith("cable:") and rows and rows[-1].get("field") == "cable_removed" and epoch_of(rows[-1].get("ts")) < old]:
+            del store[key]
+        _save_dev_hist(data_dir, store)
+
+
+def read_changes(data_dir: Path, keys: list[str], node_id: str = "") -> list[dict[str, Any]]:
+    """The changes under these keys, and those of every cable and rack that the device had to do with."""
+    with _hist_lock:
+        store = _load_dev_hist(data_dir)
+    return [e for key, rows in store.items() if isinstance(rows, list) for e in rows
+            if isinstance(e, dict) and (key in keys or (node_id and ":" in key and e.get("field") != "item_id" and node_id in (e.get("nodes") or [])))]
 
 
 def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: dict[str, Any]) -> int:
@@ -76,6 +103,12 @@ def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: 
             if old_fw != new_fw and (old_fw or new_fw):
                 changes.append({"ts": ts, "field": "firmware", "from": old_fw or "—", "to": new_fw or "—"})
 
+            # Name, serial number and ID
+            was, now = (x.get("asset") if isinstance(x.get("asset"), dict) else {} for x in (prev, n))
+            for field, a, b in (("name", prev.get("label"), n.get("label")), ("serial", was.get("serial"), now.get("serial")), ("item_id", was.get("tag"), now.get("tag"))):
+                if str(a or "").strip() != str(b or "").strip():
+                    changes.append({"ts": ts, "field": field, "from": str(a or "").strip() or "—", "to": str(b or "").strip() or "—"})
+
             if changes:
                 arr = store.get(nid) if isinstance(store.get(nid), list) else []
                 arr.extend(changes)
@@ -86,7 +119,7 @@ def record_topology_changes(data_dir: Path, old_topo: dict[str, Any], new_topo: 
     return added
 
 
-def _epoch(ts: Any) -> float:
+def epoch_of(ts: Any) -> float:
     """The scans write local times with an offset, other parts UTC with a Z: as text they do not sort."""
     try:
         return datetime.datetime.fromisoformat(str(ts or "").replace("Z", "+00:00")).timestamp()
@@ -99,7 +132,7 @@ def get_device_history(data_dir: Path, node_id: str, history_payload: dict[str, 
     with _hist_lock:
         store = _load_dev_hist(data_dir)
     entries = [e for e in (store.get(nid) or []) if isinstance(e, dict)]
-    turned = [(str(e.get("to")), _epoch(e.get("ts"))) for e in entries if e.get("field") == "status"]
+    turned = [(str(e.get("to")), epoch_of(e.get("ts"))) for e in entries if e.get("field") == "status"]
 
     # Merge matching timeline events from history.json
     events = (history_payload or {}).get("events") if isinstance(history_payload, dict) else []
@@ -107,11 +140,11 @@ def get_device_history(data_dir: Path, node_id: str, history_payload: dict[str, 
         if not isinstance(ev, dict) or str(ev.get("nodeId") or "") != nid:
             continue
         kind, ts = str(ev.get("kind") or "event"), str(ev.get("ts") or ev.get("time") or "")
-        if any(state == kind and abs(at - _epoch(ts)) <= 120 for state, at in turned):
+        if any(state == kind and abs(at - epoch_of(ts)) <= 120 for state, at in turned):
             continue  # the same scan already wrote the change of state down
         entries.append({"ts": ts, "field": kind, "from": "", "to": str(ev.get("detail") or ev.get("label") or ev.get("message") or "")})
 
-    entries.sort(key=lambda e: _epoch(e.get("ts")), reverse=True)
+    entries.sort(key=lambda e: epoch_of(e.get("ts")), reverse=True)
     return {"ok": True, "nodeId": nid, "entries": entries[:40]}
 
 

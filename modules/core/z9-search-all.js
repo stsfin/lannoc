@@ -1,4 +1,4 @@
-/* Z9 Control Center — Search All (Ctrl+Shift+F): devices, endpoints, tickets, runbooks, flows, alerts, customers and settings at once. */
+/* Z9 Control Center — Search All (Ctrl+Shift+F): devices, endpoints, cables, racks, tickets, runbooks, flows, alerts, customers and settings at once. */
 (() => {
   "use strict";
 
@@ -11,6 +11,7 @@
   const GROUPS = [
     ["devices", "searchAllGrpDev", "Topology Devices", "network"],
     ["rmm_agents", "searchAllGrpRmm", "RMM Endpoints", "monitor"],
+    ["cmdb", "cmdbPageTitle", "CMDB: devices, racks and cables", "database"],
     ["mdm_devices", "searchAllGrpMdm", "MDM Devices", "smartphone"],
     ["tickets", "searchAllGrpTkt", "Tickets & Change-Requests", "file"],
     ["warranties", "searchAllGrpWar", "Warranties", "shield"],
@@ -37,6 +38,7 @@
       open_customer: () => window.Z9RmmConsole?.openCustomer(hit.id),
       open_wiki: () => window.Z9Features.open("sidebar", () => window.Z9KbPage.openArticle(hit.id)),
       open_ticket: () => window.Z9Features.open("sidebar", () => window.Z9TicketPage.openTicket(hit.id)),
+      open_item: () => window.Z9CmdbLink.go(hit.id),
       open_flow: () => { document.getElementById("tab-flows")?.click(); setTimeout(() => window.Z9Features.open("flows", () => window.Z9FlowBuilder.open(hit.id)), 150); },
       open_audit_card: () => window.Z9Core.showCard("tab-audit", hit.id, mark),
       open_settings_card: () => window.Z9SettingsCards.open(hit.id, hit.cat),

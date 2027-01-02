@@ -4,6 +4,16 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 
 ## [Unreleased]
 
+### Added & Changed
+- **CMDB**: one list of all devices, endpoints, racks and cables that Z9 knows, with a page for each. It shows what the item is connected to, what loses its connection or power if it fails, and its history. An endpoint and its device on the map are one item. See [the manual](docs/manual/cmdb.md).
+- **IDs That Stay**: every item has an ID that does not change, and a QR code that opens its page. You can give it an ID of your own instead. Double IDs, double serial numbers and links to something that is gone are listed under *To check*. See [the manual](docs/manual/cmdb.md#ids).
+- **One List of Cables**: the cables of the map and the cable book are now one list, and you can add wall jack, patch panel, room and notes to a cable of the map. Entries with the same ID or switch port are joined by themselves. See [the manual](docs/manual/cmdb.md#one-list-of-cables).
+- **More in the Device History**: it now also shows changes of the name, serial number and ID.
+
+### Fixed
+- **Serial Numbers and Prices Lost**: what you saved in the asset register could disappear when another browser with an older copy of the map saved it. That browser now gets the newer map first.
+- **Type and Color in the Cable Book**: an entry without a type or color was saved as a blue Cat6A cable. The fields now stay empty.
+
 ## [6.2.1] — 2027-01-01
 
 ### Added & Changed

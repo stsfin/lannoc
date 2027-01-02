@@ -108,6 +108,7 @@ Only what is still open stands here: delete an item when it works, and the finis
 - **Cable sleeves** ([manual](manual/3d-tags.md#sleeves)): print one with raised and one with engraved text for a cable you have measured, with a 0.4 mm nozzle. Does it stand without a brim, clip on and stay in place, and are the small letters readable?
 - **Several filaments in 3D Tags** ([manual](manual/3d-tags.md#several-filaments)): open such a 3MF in PrusaSlicer with an MMU, XL or INDX printer, and in OrcaSlicer or Bambu Studio. Is the text on filament 2 at once? The files follow the source code of the slicers and have not been opened in one.
 - **Cable labels with a QR code** ([manual](manual/rack-designer-and-cables.md)): scan one with the camera of a phone and with the Android app. The browser must open the cable, the app the device at its far end.
+- **Code of an item in the CMDB** ([manual](manual/cmdb.md)): open a device in the *CMDB* and scan its code with the camera of a phone. After the sign-in, the phone must show the page of that device.
 - **Label of an endpoint that is only in RMM** ([manual](manual/rack-designer-and-cables.md)): print it, scan it with the app and with the camera of the phone.
 
 **On network hardware & power devices**

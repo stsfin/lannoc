@@ -13,6 +13,8 @@ GET /api/backups/download
 GET /api/backups/offsite-config
 GET /api/cloud-backup/oauth-callback
 GET /api/cloud-backup/oauth-url
+GET /api/cmdb/item
+GET /api/cmdb/items
 GET /api/dirigera/status
 GET /api/docs
 GET /api/domains-certs
@@ -461,6 +463,7 @@ POST /api/backups/restore
 POST /api/baseline
 POST /api/cloud-backup
 POST /api/cloud-backup/test
+POST /api/cmdb/item/id
 POST /api/diagnostics
 POST /api/dirigera/clear-nodes
 POST /api/dirigera/pair/complete

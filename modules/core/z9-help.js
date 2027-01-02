@@ -12,6 +12,7 @@
     map: ["helpTMap", "Network map", [["helpMap1", "Drag nodes to arrange your LAN; scroll to zoom and drag empty space to pan."], ["helpMap2", "Click a device to open its panel: IP, MAC, ports, uplink, services, data from your integrations, its RMM endpoint and customer, and quick actions."], ["helpMap3", "Use the Replay button to scrub 24h online/offline history, or press Ctrl+K for the Command Palette."]]],
     maptools: ["helpTMapTools", "Map tools", [["helpMapTools1", "Path tracer shows every hop between two devices and the link between each pair."], ["helpMapTools2", "Time travel and Replay step through the online and offline history; close them to go back to the live map."], ["helpMapTools3", "The chaos simulator takes devices offline on paper only, so you can see what would lose its connection. Nothing on the network changes."], ["helpMapTools4", "The discovery inbox lists devices that scans found but that are not on the map yet: add them or ignore them."]]],
     edit: ["helpTEdit", "Edit device", [["helpEdit1", "Name, category, icon, IP and MAC are saved to the map. IP and MAC also help Z9 Control Center recognise the device in the next scan."], ["helpEdit2", "Pick the customer and site from the lists, or create a new one there. Building, room and floor decide where the device appears in the room groups and floor views."]]],
+    cmdb: ["cmdbPageTitle", "CMDB: devices, racks and cables", [["cmdbHint", "All devices, endpoints, racks and cables that Z9 knows, each with an ID that stays. Click one to see its connections, what depends on it and its history."], ["cmdbHelp2", "A yellow triangle marks a double ID or serial number, or a link to something that is gone. “To check” lists them all."]]],
     omni: ["helpTOmni", "Search All", [["helpOmni1", "Type any hostname, IP, serial number, ticket word, runbook topic, or setting name (like 'smtp' or 'tray') — results group automatically across all modules."], ["helpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."]]],
     palette: ["helpTPalette", "Command palette", [["helpPalette1", "Type what you want to do: open a view, start a scan, open a setting or jump to a device. Use the arrow keys and Enter to pick, Esc to close."]]],
     table: ["helpTTable", "Devices", [["helpTable1", "The search box above the table finds devices by name, IP, MAC, site or customer. The filters in the top bar apply too."], ["helpTableColumns", "Click a column header to sort. Columns chooses which columns are shown, such as Customer, Site, Building, Room and Floor."], ["helpTableInspector", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."]]],
@@ -118,6 +119,7 @@
     }
     if (vis("tickets-view")) return "tickets";
     if (vis("kb-view")) return "wiki";
+    if (vis("cmdb-view") || q("#z9-cmdb-window")) return "cmdb";
     if (vis("rmm-view")) {
       if (q("#rmm-host-back")) return "rmmhost";
       if (q("#v76-probe-back")) return "rmmprobe";

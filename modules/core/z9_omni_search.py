@@ -1,4 +1,4 @@
-"""Search All: one search over devices, endpoints, tickets, runbooks, warranties, flows, incidents, customers and cards.
+"""Search All: one search over devices, endpoints, cables, racks, tickets, runbooks, warranties, flows, incidents, customers and cards.
 
 "action" tells the page how to open a result, "id" what to open; a result without an action has no page of its own.
 """
@@ -31,6 +31,7 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
     """Every word of the query must be in the item. scope: the customers the caller's role is limited to."""
     from z9_flows import list_flows
     from z9_change_log import list_change_requests
+    from z9_cmdb_items import items_for
     from z9_runbook_wiki import list_runbook_wiki
     words = (query or "").lower().split()
 
@@ -76,15 +77,20 @@ def omni_search(data_dir: Path, topology: dict[str, Any] | None, query: str, lim
 
     runbooks = [a for a in list_runbook_wiki(data_dir)["articles"]
                 if scope is None or not a.get("customer_id") or str(a["customer_id"]) in scope]
+    items = items_for(data_dir, topology or {}, scope) if words else []
+    ids = {i["key"]: [i["id"], *i["otherIds"], i["serial"]] for i in items}
     groups = {
         "devices": find(map_nodes(topology),
                         lambda n: (n.get("id"), n.get("label"), n.get("hostname"), n.get("ip"), n.get("ips"), n.get("mac"), n.get("macs"), n.get("vendor"),
-                                   n.get("model"), node_kind(n), n.get("vlan"), n.get("zone"), n.get("notes")),
+                                   n.get("model"), node_kind(n), n.get("vlan"), n.get("zone"), n.get("notes"), ids.get(f"device:{n.get('id')}")),
                         lambda n: _item(n.get("id"), n.get("label") or n.get("hostname") or ip(n), (ip(n), n.get("vendor")), _online(n.get("online")), "focus_device", category=node_kind(n))),
         "rmm_agents": find(fleet_agents(data_dir, scope),
                            lambda a: (a.get("agent_id"), a.get("hostname"), a.get("ip"), a.get("os"), a.get("site"), a.get("device_role"), a.get("serial_number"),
-                                      a.get("manufacturer"), a.get("model"), a.get("tags"), a.get("notes"), customer(a)),
+                                      a.get("manufacturer"), a.get("model"), a.get("tags"), a.get("notes"), customer(a), ids.get(f"endpoint:{a['agent_id']}")),
                            lambda a: _item(a["agent_id"], a.get("hostname"), (a.get("ip"), a.get("os"), customer(a), a.get("site")), _online(a["online"]), "open_rmm_agent")),
+        "cmdb": find([i for i in items if i["kind"] in ("cable", "rack")],
+                     lambda i: (i["id"], i["otherIds"], i["name"], i["about"], i["place"], (i.get("cable") or {}).get("note")),
+                     lambda i: _item(i["key"], i["name"], (i["id"], i["about"], i["place"]), "", "open_item", kind=i["kind"])),
         "mdm_devices": find(fleet_mdm_devices(data_dir, scope),
                             lambda m: (m.get("id"), m.get("name"), m.get("serial"), m.get("os"), m.get("user"), m.get("provider"), m.get("compliance")),
                             lambda m: _item("settings-v60-mdm-card", m.get("name") or m.get("serial"), (m.get("os"), m.get("user"), m.get("serial")), m.get("compliance"), "open_settings_card", cat="rmm")),

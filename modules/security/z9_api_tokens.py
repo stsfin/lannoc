@@ -167,7 +167,7 @@ _AREA_PREFIXES: dict[str, tuple[str, ...]] = {
     ),
     "map": (
         "/api/save-topology", "/api/v24/racks", "/api/v40/assets", "/api/v38/ipam", "/api/v29/annotations", "/api/v43/risers",
-        "/api/v45/cable-book", "/api/noc/saved-views", "/api/images", "/api/v39/lldp/apply", "/api/v42/inbox",
+        "/api/v45/cable-book", "/api/cmdb/", "/api/noc/saved-views", "/api/images", "/api/v39/lldp/apply", "/api/v42/inbox",
     ),
     "power": (
         "/api/wol", "/api/power-action", "/api/v1/devices/", "/api/v24/wol-automation", "/api/v33/power-cycle", "/api/v41/wol/",

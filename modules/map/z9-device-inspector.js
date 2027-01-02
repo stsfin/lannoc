@@ -467,7 +467,7 @@
           </div>
           <div class="field"><label>Port / Label</label><input id="fl-label" type="text" value="${esc(link.label||"")}" placeholder="e.g. Port 3" /></div>
         </div>
-        <div class="field"><label>${window.Z9Core.t("cableIdLbl", "Cable ID")}</label><input id="fl-cable" type="text" maxlength="40" value="${esc(link.cableId||"")}" /></div>
+        <div class="field"><label>${window.Z9Core.t("cableIdLbl", "Cable ID")}</label><input id="fl-cable" type="text" maxlength="40" value="${esc(link.cableId||"")}" /><div id="fl-cmdb"></div></div>
         <label class="check-row"><input id="fl-conf" type="checkbox" ${link.confirmed?"checked":""}/> Confirmed Physical/Wi-Fi Link</label>
         <button class="btn primary" id="btn-insert-sw">🔀 Insert Unmanaged Switch Here</button>
         <button class="btn danger" id="btn-del-link">Delete Connection</button>
@@ -506,7 +506,12 @@
         });
       }
       const cable = field("cable"); // without an ID of its own, the one that the labels have is shown in grey
-      if (!link.cableId) window.Z9Core.fetchJson("/api/v39/port-matrix").then(({ rows }) => { cable.placeholder = rows.find((r) => r.linkId === link.id)?.cableId || ""; }, () => {});
+      window.Z9Core.fetchJson("/api/v39/port-matrix").then(({ rows }) => {
+        const row = rows.find((r) => r.linkId === link.id);
+        if (!row || !cable.isConnected) return; // such as Wi-Fi: no cable
+        if (!link.cableId) cable.placeholder = row.cableId;
+        field("cmdb").innerHTML = window.Z9CmdbLink.button(`cable:${link.id}`);
+      }, () => {});
       field("conf").addEventListener("change", e => {
         if (isReadOnly()) return;
         undoable();
