@@ -13,9 +13,14 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 - **Incidents with Items and Tickets**: attach items to an incident, link it to a ticket or make a ticket from it. See [the manual](docs/manual/incident-log.md#devices-items-and-tickets).
 - **IDs That Stay**: every item has an ID that does not change, and a QR code that opens its page. You can give it an ID of your own instead. Double IDs, double serial numbers and links to something that is gone are listed under *To check*. See [the manual](docs/manual/cmdb.md#ids).
 - **One List of Cables**: the cables of the map and the cable book are now one list, and you can add wall jack, patch panel, room and notes to a cable of the map. Entries with the same ID or switch port are joined by themselves. See [the manual](docs/manual/cmdb.md#one-list-of-cables).
+- **CMDB with the Sidebar**: with the tabs in the top bar, the CMDB is off until you turn it on under *Settings → Customization & Modules*. See [the manual](docs/manual/cmdb.md#where-it-is-in-the-ui).
+- **CMDB in the Database**: what you write in the CMDB is kept in the database of Business Mode, or in the SQLite database that comes with Z9. Z9 recommends an external database before you start, and takes the data along when you change to one. See [the manual](docs/manual/cmdb.md#where-the-data-is-kept).
+- **CMDB on the Standby Server**: the copy for the standby server now has what you write in the CMDB too.
+- **Device Icons in the Endpoint List**: each row shows an icon for the type of device, such as server, virtual machine, laptop or network probe. The icon and the status dot can be turned off under *Columns*. See [the manual](docs/manual/managing-endpoints.md).
 - **More in the Device History**: it now also shows changes of the name, serial number and ID.
 
 ### Fixed
+- **Language Editor**: searching, saving, exporting and importing your own texts under *Settings → Customization & Modules* did nothing. They work again.
 - **Cable Book Missing in Off-site Backups**: the off-site backup now also contains the cable book and the history of devices. Make a new backup after the update.
 - **Serial Numbers and Prices Lost**: what you saved in the asset register could disappear when another browser with an older copy of the map saved it. That browser now gets the newer map first.
 - **Type and Color in the Cable Book**: an entry without a type or color was saved as a blue Cat6A cable. The fields now stay empty.

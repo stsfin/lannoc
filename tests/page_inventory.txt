@@ -878,7 +878,6 @@ id ${sid}
 id ${statsId}
 id ${s}
 id ${x.id}
-id -le-search
 id 1
 id 2
 id about-description
@@ -1568,6 +1567,7 @@ id p17-rpt-types
 id p17-ui-visibility-card
 id p17-vis-${it.id}
 id p17-vis-checks
+id p17-vis-cmdb
 id p17-vis-msg
 id p17-vis-msp
 id p17-vis-save
@@ -3423,6 +3423,7 @@ id v56-le-lang
 id v56-le-list
 id v56-le-only
 id v56-le-save
+id v56-le-search
 id v56-le-shown
 id v56-lg-cd
 id v56-lg-eid
@@ -4157,6 +4158,7 @@ setting z9_browser_alerts_seen
 setting z9_campus_mode_v1
 setting z9_custom_theme_v1
 setting z9_customer_v1
+setting z9_database_advice_v1
 setting z9_date_format_v1
 setting z9_default_view_v1
 setting z9_dev_cols_seen_v1
@@ -4265,6 +4267,7 @@ window Z9Core
 window Z9Currency
 window Z9Customers
 window Z9CveLaps
+window Z9DatabaseAdvice
 window Z9DatabaseCompare
 window Z9DeepControl
 window Z9DeviceEvents

@@ -42,6 +42,10 @@ class TestPageInventory(unittest.TestCase):
                 problems += [f"{path}:{line} {name}" for name, line in js_names.undefined(code, known)]
         self.assertEqual(problems, [], "Nothing declares these names, so the line fails when it runs.")
 
+    def test_no_id_has_lost_its_beginning(self) -> None:
+        wrong = [f"{path}: {m}" for path, text in self.files.items() for m in re.findall(r'''\bid=["']-[\w-]*''', text)]
+        self.assertEqual(wrong, [], "Nothing finds an element with such an id, so the code after it does not run.")
+
     def test_calls_between_files_lead_somewhere(self) -> None:
         dead = page_inventory.dead_calls(self.files)
         self.assertEqual(sorted(dead - KNOWN_DEAD_CALLS), [], "No file of the page has these.")
