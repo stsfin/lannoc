@@ -82,7 +82,8 @@ class PingTests(ProbeCase):
     def ping(self, platform: str, out: str) -> tuple[dict, list[str]]:
         with mock.patch.object(diag.sys, "platform", platform), \
                 mock.patch.object(diag.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, out, "")) as run:
-            return diag.run_ping_burst("192.0.2.1", count=3), run.call_args[0][0]
+            res = diag.run_ping_burst("192.0.2.1", count=3)
+            return res, next(c.args[0] for c in run.call_args_list if "192.0.2.1" in c.args[0])  # not the ping of another test's thread
 
     def test_windows_in_any_language(self) -> None:
         for line in ("Reply from 192.0.2.1: bytes=32 time=12ms TTL=64", "Vastaus 192.0.2.1: tavut=32 aika=12ms TTL=64",

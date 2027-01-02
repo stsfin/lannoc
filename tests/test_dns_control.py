@@ -199,9 +199,10 @@ class DnsControlUnitTests(unittest.TestCase):
              mock.patch.object(dc.subprocess, "run", return_value=fake_lego) as m_run:
             live = certs.run_acme_renew(self.d, "z9_wild", dry_run=False, actor="admin")
             self.assertTrue(live["ok"], live)
-            env_passed = m_run.call_args[1]["env"]
+            lego = [c for c in m_run.call_args_list if c.args[0][0] == "/usr/local/bin/lego"][-1]  # not the ping of another test's thread
+            env_passed = lego.kwargs["env"]
             self.assertEqual(env_passed["CF_DNS_API_TOKEN"], "cf_acme_secret_token_777")
-            self.assertNotIn("cf_acme_secret_token_777", " ".join(m_run.call_args[0][0]))
+            self.assertNotIn("cf_acme_secret_token_777", " ".join(lego.args[0]))
 
         # After successful renewal, cert is no longer due
         self.assertNotIn("z9_wild", certs.list_due_acme_renewals(self.d))

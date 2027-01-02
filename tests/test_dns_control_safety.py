@@ -192,7 +192,7 @@ other.example.net.  300 IN A   198.51.100.1
         with mock.patch.object(certs, "_find_binary", return_value="/usr/bin/lego"), mock.patch.object(dc.subprocess, "run", return_value=ok) as m:
             results = certs.run_due_renewals(self.d)
         self.assertEqual([r["cert_id"] for r in results], ["due"])
-        argv = m.call_args[0][0]
+        argv = [c.args[0] for c in m.call_args_list if c.args[0][0] == "/usr/bin/lego"][-1]  # not the ping of another test's thread
         self.assertEqual(argv[argv.index("renew"):], ["renew", "--days", "30", "--no-random-sleep"])
         self.assertEqual(certs.list_due_acme_renewals(self.d), [])
 
