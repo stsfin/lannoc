@@ -22,10 +22,18 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
   - One set of dates: the asset register takes over the warranty that was looked up at the maker. Today it has to be entered there by hand.
 
 - **Everything links to everything** *(2027)*: *exists*: the page of an item in the CMDB shows its tickets, incidents, articles, owner, dependencies and history ([manual](manual/cmdb.md)). *To do*: the same links on every page that is about the item: the endpoint in RMM, the device on the map, the rack, and the article in the knowledge base, which should list the items that link to it.
-- **The CMDB on the standby server** *(2027)*: *exists*: the standby server gets the map, the endpoints and the tickets ([manual](manual/backups-and-standby-ha.md)). *To do*: also the racks, the cable book and what was added in the CMDB.
 
 ### automation
 - **Blocks for the CMDB in flows** *(2027)*: *exists*: flows can open tickets, and the CMDB has an API ([manual](manual/cmdb.md#permissions)). *To do*: blocks that create and update items: owner, stage, specifications, configuration and dependencies. And one that looks an item up, so that later blocks can use its details, for example to open a ticket for its owner.
+
+### core
+- **Live sync to the standby server** *(2027)*: *exists*: the main server sends an encrypted copy of the map, the endpoints, the tickets, the golden templates and the accounts every 15 minutes, or when somebody presses the button ([manual](manual/backups-and-standby-ha.md)). What changed since the last copy is lost if the main server fails. *To do*:
+  - Send each change within seconds, and only what changed. If the standby server was away, it catches up by itself, and the full copy on a schedule stays as a check.
+  - Also send what is missing today: racks, the cable book, the CMDB, the knowledge base with its files, files of tickets, incidents and the settings. Passwords and keys in them have to be readable on the standby server.
+  - Show on both servers how far behind the copy is, and alert when it stops.
+  - Make clear which server is in charge. Only that one scans, sends alerts and e-mails and runs flows, so that nothing happens twice.
+  - The way back: when the main server returns, it first gets what changed on the standby server, and doesn't overwrite it with its older data.
+  - Try it with two real servers. So far the copy has been tested with synthetic data only.
 
 ### rmm
 - **Tickets and articles on the page of an endpoint** *(2027)*: *exists*: the tickets of an endpoint are on its page in the CMDB. *To do*: show them, and the articles linked to it, on its page in RMM. Below them similar tickets and articles, by the alert, the model or the program, to help find a fix that is already known.
