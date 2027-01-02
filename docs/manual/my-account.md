@@ -20,6 +20,7 @@ The button with your picture and first name, in the right corner of the top row.
   - *Sign out everywhere else*: ends your sign-ins in all other browsers.
 - **Language & display**: language, clock, date, time zone, colours, which cards *Stats* and *Audit* show, and what lies over the map. See [Language, colours, branding and device photos](language-theme-and-branding.md).
 - **Notifications**: alerts in this browser, and which alerts reach your browsers and your phone. See [Alerts when Z9 is closed](web-push.md).
+- **My passwords**: passwords that only you can open, with a master password of their own. An administrator can turn this off for everybody. See [Password manager](password-manager.md).
 - **Read-only mode**: look around without changing anything by accident. The menu then shows an eye next to your name. Choose it again to go back.
 - **Lock**: there when you have a PIN. The page closes, and your PIN opens it again.
 - **Settings**, **Help** and **Sign Out**. After *Sign Out* this browser does not know you any more.

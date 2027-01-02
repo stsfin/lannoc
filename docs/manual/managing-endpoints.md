@@ -61,7 +61,13 @@ When an endpoint looks like a device on the map, a banner above the list offers 
 
 ## Tickets & KB on an endpoint
 
-The tab *Tickets & KB* on an endpoint's page lists tickets and knowledge base articles linked to that endpoint (including articles linked via its tickets or CMDB item), with a *New ticket* button pre-filled for the endpoint. Below them, Z9 suggests similar tickets and KB articles matched by the endpoint's active alerts or stopped services, hardware model/OS, or installed software to help find a known fix faster.
+The tab *Tickets & KB* on the page of an endpoint shows:
+
+- **Linked tickets**: those of this endpoint, and tickets of the same customer with its IP address. *New ticket* starts one with the endpoint and its customer filled in.
+- **Linked KB articles**: articles about this endpoint, articles that solved one of its tickets, and those linked on its page in the [CMDB](cmdb.md).
+- **Similar tickets and suggested articles**: they have a word in common with a stopped service or alert, the model or system, or a program on this endpoint. The label says which. Solved tickets come first when they fit equally well.
+
+You see only tickets and articles of customers that your account may see.
 
 ## Not possible
 
@@ -79,3 +85,4 @@ The tab *Tickets & KB* on an endpoint's page lists tickets and knowledge base ar
 - `modules/rmm/z9_rmm_endpoint_settings.py`: Settings of one endpoint: remote control on or off, its customer and place, notes, and which disks count
 - `modules/rmm/z9_custom_fields.py`: Custom fields of endpoints and customers, and their values in scripts
 - `modules/rmm/z9_rmm_agent_removal.py`: Removing an endpoint: revoke it, delete it, or have the agent uninstall itself first
+- `modules/rmm/z9_endpoint_knowledge.py`: Tickets and articles of an endpoint, and similar ones

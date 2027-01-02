@@ -63,7 +63,7 @@ Every item has these, also devices, endpoints, racks and cables. Press *Edit* on
 
 Specifications and configuration can also have links: to an article in the [knowledge base](knowledge-base.md), or to a web address. That suits longer texts, such as how a server is set up. Somebody who may not read the article sees that there is one, but not its title.
 
-Do not write passwords here. Everybody who may see the CMDB can read these fields.
+Do not write passwords here. Everybody who may see the CMDB can read these fields. Passwords, license keys and private keys belong in the card *Secrets & TLS certificates* on the same page: only people with a right to their folder can open them. See [Password manager](password-manager.md).
 
 ## Dependencies
 
@@ -134,6 +134,10 @@ The [security groups](accounts.md#who-may-use-the-cmdb-and-itam) decide who may 
 - Somebody whose [role](rmm-customers-groups-roles.md#roles) or account is limited to some customers sees only what belongs to them: their endpoints, the items with their customer, and the devices of the map with their customer or site. A rack or cable is shown if everything at it is theirs. Only somebody without such a limit changes types.
 - Only an administrator edits cables, because these are part of the map.
 - API: `GET /api/cmdb/items`, `GET /api/cmdb/item?ref=ID`, and `POST` to `/api/cmdb/item/id`, `/api/cmdb/item/save`, `/api/cmdb/item/details`, `/api/cmdb/item/need`, `/api/cmdb/item/delete`, `/api/cmdb/type/save` and `/api/cmdb/type/delete`. An [API token](api-tokens.md) needs the area of the map.
+
+## In flows
+
+Flows can look up, create and change items, for example to open a ticket for the owner of a server. See [Flow builder](flow-builder.md#good-to-know).
 
 ## Limits and what is not supported
 
