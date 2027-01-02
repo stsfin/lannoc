@@ -40,6 +40,10 @@ The store takes a "What's new" text of 1,500 characters at most. `packaging/wind
 - **Time zones, commas and right-to-left**: use the helpers for dates and numbers, and look at one page in Arabic.
 - **Manual pages on z9.fi** go through Jekyll: double curly brackets in a `.md` file disappear.
 - **Windows PowerShell 5.1** has no `&&`, and writes files with another encoding unless told. Python needs `PYTHONUTF8=1`.
+- **Lists in the data store** are saved by adding at the end: after `insert(0, …)` the newest entries are the first to be thrown away.
+- **`Z9Core.openModal(id, title, body)`** takes the id first. With the title first, the window opens but cannot be found or closed.
+- **Routes with GET**: the router checks the permission of a route only for POST. A GET route has to check it itself.
+- **Accounts with few rights**: one check for "nothing else" per feature goes wrong for somebody in two such groups. There is one check for all, in `modules/core/z9_register_rights.py`.
 - **Updated agents** on a Mac lose the permission for screen recording and accessibility, and the user has to give it again.
 
 ## Other programs and devices
