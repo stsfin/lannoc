@@ -75,6 +75,7 @@ GET /api/reports/download
 GET /api/reports/oauth-callback
 GET /api/reports/oauth-url
 GET /api/reports/settings
+GET /api/rmm/endpoint-knowledge
 GET /api/security/cis-benchmark
 GET /api/security/threat-radar
 GET /api/settings

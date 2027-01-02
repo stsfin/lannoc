@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 from z9_common import KeyedError, now_iso, url_without_secrets
 from z9_flow_conditions import eval_flow_condition
+from z9_flow_cmdb_blocks import cmdb_create as _cmdb_create, cmdb_lookup as _cmdb_lookup, cmdb_update as _cmdb_update
 from z9_local_ai import get_v51_ai_options
 from z9_ping_matrix import _tcp_or_ping_check
 from z9_remote_console import parse_max_runtime_sec, run_remote_script
@@ -839,6 +840,9 @@ BLOCKS: dict[str, Callable[[Block], None]] = {
     "act_postmortem": _postmortem,
     "act_itglue_sync": _itglue_sync,
     "act_cmdb_sync": _cmdb_sync,
+    "cmdb_lookup": _cmdb_lookup,
+    "cmdb_create": _cmdb_create,
+    "cmdb_update": _cmdb_update,
     "notify_audio": _notify_audio,
     "act_bash_ssh": _remote_script,
     "act_powershell": _remote_script,

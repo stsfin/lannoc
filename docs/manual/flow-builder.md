@@ -58,3 +58,4 @@ A flow starts when something happens and then runs its blocks one after another,
 - `modules/automation/z9_flow_approvals.py`: Approval gates: a flow waits until an admin says yes or no
 - `modules/automation/z9_flow_integrations.py`: Which integrations are set up: the flow builder offers their blocks
 - `modules/automation/z9_automation_locks.py`: War room locks for flows and self-healing: nobody is there to answer a question, so a locked device is left alone
+- `modules/automation/z9_flow_cmdb_blocks.py`: CMDB flow blocks (*CMDB Lookup Item*, *CMDB Create Item*, *CMDB Update Item*) to look up items into `{{cmdb.*}}` variables, create new items, and update owner, stage, specifications, configuration and dependencies with device history entries

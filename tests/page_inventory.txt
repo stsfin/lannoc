@@ -153,6 +153,7 @@ api /api/reports/download
 api /api/reports/oauth-url
 api /api/reports/send
 api /api/reports/settings
+api /api/rmm/endpoint-knowledge
 api /api/sagemcom/sync
 api /api/security/cis-benchmark
 api /api/security/cis-benchmark/fix-safe
@@ -1269,6 +1270,8 @@ id dns-control-card
 id docker-output
 id domains-certs
 id empty
+id ep-know-new-tkt
+id ep-knowledge-slot
 id events
 id ext-lk-msg
 id ext-lk-save
@@ -4516,6 +4519,7 @@ window Z9RmmFacts
 window Z9RmmGroups
 window Z9RmmHostPage
 window Z9RmmHubs
+window Z9RmmKnowledge
 window Z9RmmLinkSuggestions
 window Z9RmmList
 window Z9RmmLogAlerts
