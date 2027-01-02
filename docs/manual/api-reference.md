@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1195
+- **Total `/api/...` routes**: 1199
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -1542,11 +1542,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/v43/push/config` | `always` | `read` | Sign-in | Inbox |
 | `POST` | `/api/v43/push/test` | `always` | `settings` | Administrator | A test alert in the open pages of who asks, and of nobody else. |
 
-## `z9_passwords` (19)
+## `z9_passwords` (23)
 
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `GET` | `/api/passwords/audit` | `always` | `read` | Sign-in; administrator for all or part of it | Audit |
+| `GET` | `/api/passwords/certs` | `always` | `read` | Sign-in | Certs |
 | `GET` | `/api/passwords/directory` | `always` | `read` | Sign-in | Directory |
 | `GET` | `/api/passwords/folders` | `always` | `read` | Sign-in | Folders |
 | `GET` | `/api/passwords/items` | `always` | `read` | Sign-in | Items |
@@ -1554,6 +1555,9 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `GET` | `/api/passwords/share/meta` | `always` | `read` | No sign-in | Share meta |
 | `GET` | `/api/passwords/shares` | `always` | `read` | Sign-in; administrator for all or part of it | Shares list |
 | `GET` | `/api/passwords/status` | `always` | `read` | Sign-in | Status |
+| `POST` | `/api/passwords/certs/access` | `always` | `settings` | Sign-in | Cert access |
+| `POST` | `/api/passwords/certs/delete` | `always` | `settings` | Sign-in | Cert delete |
+| `POST` | `/api/passwords/certs/save` | `always` | `settings` | Sign-in | Cert save |
 | `POST` | `/api/passwords/folders/delete` | `always` | `settings` | Sign-in | Folder delete |
 | `POST` | `/api/passwords/folders/grants` | `always` | `settings` | Sign-in | Folder grants |
 | `POST` | `/api/passwords/folders/save` | `always` | `settings` | Sign-in | Folder save |

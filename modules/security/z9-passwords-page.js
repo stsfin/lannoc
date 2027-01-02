@@ -5,6 +5,7 @@
   const { t, esc, ico, tabWindow, subpages, tellSubpage } = window.Z9Core;
   const PARTS = () => [
     ["", "key", t("pwTabVault", "Vault")],
+    ["certs", "shield", t("pwTabCerts", "Certificates")],
     ["shares", "send", t("pwTabShares", "One-time links")],
     ["import", "upload", t("pwTabImport", "Import")],
     ["audit", "shield", t("pwTabAudit", "Audit log")],
@@ -15,6 +16,7 @@
   async function render(box, again) {
     const body = document.createElement("div");
     if (at === "") await window.Z9PasswordsVault.render(body, again);
+    else if (at === "certs") await window.Z9PasswordsCerts.render(body, again);
     else if (at === "shares") await window.Z9PasswordsShares.renderShares(body, again);
     else if (at === "import") await window.Z9PasswordsImport.render(body, again);
     else if (at === "audit") await window.Z9PasswordsShares.renderAudit(body, again);

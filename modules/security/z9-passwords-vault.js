@@ -384,11 +384,13 @@
     });
   }
 
-  function openEntryModal(folderId, existing, again) {
+  function openEntryModal(folderId, existing, again, defaults = {}) {
     const fkey = state.folderKeys.get(folderId);
     if (!fkey) { toast(t("pwNoFolderKey", "Folder key is not available."), "err"); return; }
-    const p = existing ? existing.plain : { title: "", username: "", password: "", url: "", notes: "" };
-    const kind = existing ? existing.kind : "login";
+    const p = existing ? existing.plain : { title: defaults.title || "", username: "", password: "", url: "", notes: "" };
+    const kind = existing ? existing.kind : (defaults.kind || "login");
+    const cmdbId = existing ? (existing.cmdbItemId || "") : (defaults.cmdbItemId || "");
+    const rotAt = existing ? (existing.rotateAt || "") : (defaults.rotateAt || "");
     const m = openModal(existing ? t("pwEditEntry", "Edit entry") : t("pwNewEntry", "New entry"), `
       <div style="display:grid;gap:10px">
         <div style="display:grid;grid-template-columns:1fr 140px;gap:8px">
@@ -413,9 +415,14 @@
             <button type="button" id="pw-e-gen" class="btn sm">${ico("refresh", 13)} ${esc(t("pwGenerate", "Generate"))}</button>
           </div>
         </label>
-        <label style="font-size:12.5px">${esc(t("pwFieldUrl", "Website / address"))}
-          <input id="pw-e-url" type="text" class="input" value="${esc(p.url || "")}" placeholder="https://..." style="margin-top:4px;width:100%" />
-        </label>
+        <div style="display:grid;grid-template-columns:1fr 160px;gap:8px">
+          <label style="font-size:12.5px">${esc(t("pwFieldUrl", "Website / address"))}
+            <input id="pw-e-url" type="text" class="input" value="${esc(p.url || "")}" placeholder="https://..." style="margin-top:4px;width:100%" />
+          </label>
+          <label style="font-size:12.5px">${esc(t("pwFieldRotateAt", "Rotation due"))}
+            <input id="pw-e-rot" type="date" class="input" value="${esc(rotAt)}" style="margin-top:4px;width:100%" />
+          </label>
+        </div>
         <label style="font-size:12.5px">${esc(t("pwFieldNotes", "Notes"))}
           <textarea id="pw-e-notes" class="input" rows="3" style="margin-top:4px;width:100%">${esc(p.notes || "")}</textarea>
         </label>
@@ -444,6 +451,8 @@
           id: existing ? existing.id : "",
           folderId,
           kind: m.querySelector("#pw-e-kind").value,
+          cmdbItemId: cmdbId,
+          rotateAt: m.querySelector("#pw-e-rot").value.trim(),
           ciphertext: enc.ciphertext,
           iv: enc.iv,
         });
@@ -632,7 +641,7 @@
   }
 
   window.Z9PasswordsVault = {
-    render, reloadData, lockVault,
+    render, reloadData, lockVault, openEntryModal, openHistoryModal,
     isUnlocked: () => state.unlocked,
     getFolders: () => state.folders,
     getFolderKey: (id) => state.folderKeys.get(id),

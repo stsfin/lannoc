@@ -58,6 +58,7 @@ GET /api/noc/vendor-configs
 GET /api/noc/vendor-live
 GET /api/onboarding/status
 GET /api/passwords/audit
+GET /api/passwords/certs
 GET /api/passwords/directory
 GET /api/passwords/folders
 GET /api/passwords/items
@@ -569,6 +570,9 @@ POST /api/noc/vendor-probe
 POST /api/node-metrics
 POST /api/onboarding/complete
 POST /api/onboarding/reset
+POST /api/passwords/certs/access
+POST /api/passwords/certs/delete
+POST /api/passwords/certs/save
 POST /api/passwords/folders/delete
 POST /api/passwords/folders/grants
 POST /api/passwords/folders/save

@@ -198,6 +198,76 @@ class PasswordManagerTests(LiveServerCase):
         st, meta2 = self.call("GET", f"/api/passwords/share/meta?id={sid}", token=False)
         self.assertFalse(meta2["available"])
 
+    def test_cmdb_secrets_rotation_tls_certificates_and_expiry_calendar(self):
+        self.call("POST", "/api/passwords/setup", _fake_key_bundle("admin"))
+        st, cf = self.call("POST", "/api/passwords/folders/save", {"name": "Edge Infra", "ownerWrappedKey": "wk-admin-m2"})
+        self.assertEqual(st, 200, cf)
+        fid = cf["folder"]["id"]
+
+        # Save a secret linked to a CMDB item with a rotation date
+        st, sec = self.call("POST", "/api/passwords/items/save", {
+            "folderId": fid,
+            "kind": "api_key",
+            "cmdbItemId": "dev:gw-edge-1",
+            "rotateAt": "2027-01-15",
+            "ciphertext": "YXBpLWtleS12MQ==",
+            "iv": "aXYx",
+        })
+        self.assertEqual(st, 200, sec)
+
+        # Querying by cmdbItemId returns only matching items
+        st, by_cmdb = self.call("GET", "/api/passwords/items?cmdbItemId=dev:gw-edge-1")
+        self.assertEqual(st, 200, by_cmdb)
+        self.assertEqual(len(by_cmdb["items"]), 1)
+        self.assertEqual(by_cmdb["items"][0]["rotateAt"], "2027-01-15")
+
+        # Save an SSL/TLS certificate with an encrypted private key linked to the same CMDB item
+        st, cert = self.call("POST", "/api/passwords/certs/save", {
+            "folderId": fid,
+            "cmdbItemId": "dev:gw-edge-1",
+            "name": "gw-edge.example.test",
+            "commonName": "gw-edge.example.test",
+            "issuer": "Let's Encrypt",
+            "notAfter": "2027-01-20",
+            "certPem": "-----BEGIN CERTIFICATE-----\nSYNTHETIC\n-----END CERTIFICATE-----",
+            "encPrivateKey": {"ciphertext": "ZW5jLXByaXYta2V5", "iv": "Y2VydC1pdg=="},
+        })
+        self.assertEqual(st, 200, cert)
+        cid = cert["cert"]["id"]
+        self.assertTrue(cert["cert"]["hasPrivateKey"])
+
+        # Add a topology node with a network-scanned TLS cert -> surfaced in discovered[]
+        self.save_map({
+            "nodes": [{"id": "gw-edge-1", "label": "Edge-GW", "ip": "192.0.2.55",
+                       "services": [{"name": "HTTPS", "port": 443, "certDaysLeft": 12}]}],
+            "links": [],
+        })
+        st, certs = self.call("GET", "/api/passwords/certs?cmdbItemId=dev:gw-edge-1&match=192.0.2.55")
+        self.assertEqual(st, 200, certs)
+        self.assertEqual(len(certs["certs"]), 1)
+        self.assertEqual(len(certs["discovered"]), 1)
+        self.assertEqual(certs["discovered"][0]["source"], "discovered")
+
+        # Log private key access -> recorded in audit
+        st, _ = self.call("POST", "/api/passwords/certs/access", {"id": cid, "action": "open"})
+        self.assertEqual(st, 200)
+        st, aud = self.call("GET", "/api/passwords/audit")
+        self.assertIn("cert_key_open", {e["action"] for e in aud["entries"]})
+
+        # Expiry calendar includes both the vault TLS cert and the secret rotation date
+        st, cal = self.call("GET", "/api/v24/expiry-calendar")
+        self.assertEqual(st, 200, cal)
+        kinds = {e["kind"] for e in cal["events"]}
+        self.assertIn("ssl", kinds)
+        self.assertIn("secret_rotation", kinds)
+        self.assertTrue(any(e["target"] == "gw-edge.example.test" for e in cal["events"]))
+
+        # Delete certificate cleanly
+        st, _ = self.call("POST", "/api/passwords/certs/delete", {"id": cid})
+        self.assertEqual(st, 200)
+        st, certs2 = self.call("GET", "/api/passwords/certs?cmdbItemId=dev:gw-edge-1")
+        self.assertEqual(len(certs2["certs"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

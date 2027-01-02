@@ -113,7 +113,8 @@
         <div style="display:flex;flex-direction:column;gap:12px">${card("layers", t("cmdbNeeds", "What it needs"), needs(d), "need", t("cmdbNeedAdd", "Add dependency"), "plus")}
         ${card("alert", t("cmdbDepends", "What depends on it"), depending(d.depends))}
         ${d.connections.length || !(i.ownItem || i.kept) ? card("link", t("hueConnected", "Connected to").replace(/\s*:$/, ""), connected(d.connections)) : ""}
-        <div class="z9-elsewhere">${card("ticket", t("cmdbTickets", "Tickets and incidents"), tickets(d), "ticket", t("mobNewTkt", "New ticket"), "plus")}</div></div>`}
+        <div class="z9-elsewhere">${card("ticket", t("cmdbTickets", "Tickets and incidents"), tickets(d), "ticket", t("mobNewTkt", "New ticket"), "plus")}</div>
+        <div data-cmdb-secrets></div></div>`}
       </div>
       ${card("clock", t("cmdbHistory", "History"), history(d.history))}</div>`;
     const on = (sel, run) => box.querySelectorAll(sel).forEach((el) => el.addEventListener("click", () => run(el)));
@@ -142,6 +143,7 @@
     box.querySelectorAll("[data-do]").forEach((b) => press(b, run[b.dataset.do]));
     box.querySelectorAll("[data-unneed]").forEach((b) => press(b, async () => { await postJson("/api/cmdb/item/need", { key: i.key, other: b.dataset.unneed, rel: "" }); await again(); }));
     if (d.asset) window.Z9ItamCard.bind(box, d.asset, again);
+    window.Z9CmdbSecretsCard?.mount(box.querySelector("[data-cmdb-secrets]"), i, again);
     press(box.querySelector("[data-id]"), () => changeId(i, again));
     press(box.querySelector("[data-cable]"), async () => {
       const { rows } = await fetchJson("/api/v39/port-matrix");

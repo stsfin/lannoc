@@ -18,7 +18,7 @@ def _require_user(req: Any) -> str:
 def _send_err(req: Any, exc: Exception) -> None:
     if isinstance(exc, KeyedError):
         status = 403 if exc.key in ("pwErrNoShareRight", "pwErrNoWriteRight", "pwErrNoReadRight") else 400
-        if exc.key in ("pwErrFolderNotFound", "pwErrItemNotFound", "pwErrShareGone"):
+        if exc.key in ("pwErrFolderNotFound", "pwErrItemNotFound", "pwErrShareGone", "pwErrCertNotFound"):
             status = 404
         req.send(status, exc.refusal())
     elif isinstance(exc, ValueError):
@@ -182,6 +182,7 @@ def _route_items(req: Any) -> None:
         user = _require_user(req)
         gids = store.user_group_ids(req.settings(), user)
         fid = req.query("folderId", "").strip()
+        cmdb_id = req.query("cmdbItemId", "").strip()
         doc = store.load_doc(req.data_dir)
         allowed: dict[str, list[str]] = {}
         for f in doc["folders"]:
@@ -193,6 +194,8 @@ def _route_items(req: Any) -> None:
         out = []
         for it in doc["items"]:
             if fid and it.get("folderId") != fid:
+                continue
+            if cmdb_id and it.get("cmdbItemId") != cmdb_id:
                 continue
             if it.get("folderId") not in allowed:
                 continue
@@ -341,6 +344,67 @@ def _route_share_claim(req: Any) -> None:
         _send_err(req, exc)
 
 
+def _route_certs(req: Any) -> None:
+    try:
+        user = _require_user(req)
+        saved = req.settings()
+        gids = store.user_group_ids(saved, user)
+        fid = req.query("folderId", "").strip()
+        cmdb_id = req.query("cmdbItemId", "").strip()
+        match_q = req.query("match", "").strip()
+        doc = store.load_doc(req.data_dir)
+        allowed: dict[str, list[str]] = {}
+        for f in doc["folders"]:
+            r = store.effective_rights(f, user, gids)
+            if r:
+                allowed[f["id"]] = r
+        if fid and fid not in allowed:
+            raise KeyedError("pwErrNoReadRight", "You do not have permission to open this folder.")
+        out = []
+        for c in (doc.get("certs") or []):
+            if fid and c.get("folderId") != fid:
+                continue
+            if cmdb_id and c.get("cmdbItemId") != cmdb_id:
+                continue
+            if c.get("folderId") not in allowed:
+                continue
+            out.append({**c, "myRights": allowed[c["folderId"]]})
+        tokens = {x.strip() for x in match_q.split(",") if x.strip()} if match_q else None
+        discovered = store.discovered_certs_for(req.topology(), saved, tokens) if (not cmdb_id or tokens) else []
+        req.send(200, {"ok": True, "certs": out, "discovered": discovered})
+    except Exception as exc:
+        _send_err(req, exc)
+
+
+def _route_cert_save(req: Any) -> None:
+    try:
+        user = _require_user(req)
+        rec = store.save_cert(req.data_dir, req.settings(), user, req.body())
+        req.send(200, {"ok": True, "cert": rec})
+    except Exception as exc:
+        _send_err(req, exc)
+
+
+def _route_cert_delete(req: Any) -> None:
+    try:
+        user = _require_user(req)
+        cid = str(req.body().get("id") or "").strip()
+        store.delete_cert(req.data_dir, req.settings(), user, cid)
+        req.send(200, {"ok": True})
+    except Exception as exc:
+        _send_err(req, exc)
+
+
+def _route_cert_access(req: Any) -> None:
+    try:
+        user = _require_user(req)
+        b = req.body()
+        store.log_cert_access(req.data_dir, req.settings(), user, str(b.get("id") or "").strip(), str(b.get("action") or "open"))
+        req.send(200, {"ok": True})
+    except Exception as exc:
+        _send_err(req, exc)
+
+
 ROUTES = [
     ("GET",  "/api/passwords/status",         _route_status,        None),
     ("POST", "/api/passwords/setup",          _route_setup,         None),
@@ -361,4 +425,8 @@ ROUTES = [
     ("POST", "/api/passwords/shares/revoke",  _route_share_revoke,  None),
     ("GET",  "/api/passwords/share/meta",     _route_share_meta,    None),
     ("POST", "/api/passwords/share/claim",    _route_share_claim,   None),
+    ("GET",  "/api/passwords/certs",          _route_certs,         None),
+    ("POST", "/api/passwords/certs/save",     _route_cert_save,     None),
+    ("POST", "/api/passwords/certs/delete",   _route_cert_delete,   None),
+    ("POST", "/api/passwords/certs/access",   _route_cert_access,   None),
 ]

@@ -25,7 +25,7 @@ LOCAL_FILE = "data.db"
 DOCUMENTS: dict[str, dict[str, type]] = {
     "cmdb_items.json": {"types": list, "items": list, "details": dict},
     "itam.json": {"assets": dict, "stock": list, "licenses": list, "options": dict},
-    "passwords.json": {"keys": dict, "folders": list, "items": list, "history": list, "shares": list, "audit": list},
+    "passwords.json": {"keys": dict, "folders": list, "items": list, "history": list, "shares": list, "audit": list, "certs": list},
 }
 
 # The address of the database of Business Mode while it is on, or "". serve_map says it.

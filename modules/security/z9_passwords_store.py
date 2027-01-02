@@ -460,6 +460,7 @@ def save_item(
                 "version": 1,
                 "cmdbItemId": str(payload.get("cmdbItemId") or "").strip()[:80],
                 "customerId": str(payload.get("customerId") or folder.get("customerId") or "").strip()[:80],
+                "rotateAt": str(payload.get("rotateAt") or "").strip()[:10],
                 "createdBy": username,
                 "updatedBy": username,
                 "createdAt": now,
@@ -503,6 +504,8 @@ def save_item(
             item["cmdbItemId"] = str(payload.get("cmdbItemId") or "").strip()[:80]
         if "customerId" in payload:
             item["customerId"] = str(payload.get("customerId") or "").strip()[:80]
+        if "rotateAt" in payload:
+            item["rotateAt"] = str(payload.get("rotateAt") or "").strip()[:10]
         item["updatedBy"] = username
         item["updatedAt"] = now
         _add_audit(doc, "item_update", username, folder_id=fid, item_id=item["id"], detail=f"v{item['version']}")
@@ -665,3 +668,247 @@ def revoke_share(data_dir: Path, share_id: str, username: str, is_admin: bool) -
         return {"ok": True}
 
     return ds.change(data_dir, FILE, _mutate)
+
+
+# ── SSL/TLS certificates linked to CMDB items, devices & services ───────────
+MAX_PEM_BYTES = 65536
+
+
+def save_cert(
+    data_dir: Path,
+    saved_settings: dict[str, Any],
+    username: str,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    """Create or update an SSL/TLS certificate record; private keys stay AES-256-GCM encrypted in the browser."""
+    gids = user_group_ids(saved_settings, username)
+    fid = str(payload.get("folderId") or "").strip()
+    cid = str(payload.get("id") or "").strip()
+    name = str(payload.get("name") or payload.get("commonName") or "").strip()[:140]
+    if not name:
+        raise KeyedError("pwErrCertName", "Enter a certificate name or common name.")
+    cert_pem = str(payload.get("certPem") or "").strip()
+    chain_pem = str(payload.get("chainPem") or "").strip()
+    if len(cert_pem) > MAX_PEM_BYTES or len(chain_pem) > MAX_PEM_BYTES:
+        raise KeyedError("pwErrCertTooLarge", "Certificate PEM is too large.")
+    enc_key = payload.get("encPrivateKey")
+    if enc_key is not None and not isinstance(enc_key, dict):
+        raise KeyedError("pwErrInvalidItem", "Invalid encrypted password entry.")
+    sans_in = payload.get("sans") if isinstance(payload.get("sans"), list) else []
+    sans = [str(x).strip()[:160] for x in sans_in if str(x).strip()][:50]
+    devs_in = payload.get("deviceIds") if isinstance(payload.get("deviceIds"), list) else []
+    dev_ids = [str(x).strip()[:80] for x in devs_in if str(x).strip()][:50]
+    svcs_in = payload.get("services") if isinstance(payload.get("services"), list) else []
+    svcs = [str(x).strip()[:120] for x in svcs_in if str(x).strip()][:50]
+    now = now_iso()
+
+    def _mutate(doc: dict[str, Any]) -> dict[str, Any]:
+        folder = next((f for f in doc["folders"] if f.get("id") == fid), None)
+        if not folder:
+            raise KeyedError("pwErrFolderNotFound", "Folder not found.")
+        if "write" not in effective_rights(folder, username, gids):
+            raise KeyedError("pwErrNoWriteRight", "You do not have permission to change entries in this folder.")
+        kv = int(folder.get("keyVersion") or 1)
+        clean_enc = (
+            {"ciphertext": str(enc_key["ciphertext"]), "iv": str(enc_key["iv"]), "keyVersion": int(enc_key.get("keyVersion") or kv)}
+            if isinstance(enc_key, dict) and enc_key.get("ciphertext") and enc_key.get("iv")
+            else None
+        )
+        if not cid:
+            rec = {
+                "id": "pwc_" + secrets.token_hex(8),
+                "folderId": fid,
+                "cmdbItemId": str(payload.get("cmdbItemId") or "").strip()[:80],
+                "name": name,
+                "commonName": str(payload.get("commonName") or name).strip()[:160],
+                "sans": sans,
+                "issuer": str(payload.get("issuer") or "").strip()[:160],
+                "notBefore": str(payload.get("notBefore") or "").strip()[:10],
+                "notAfter": str(payload.get("notAfter") or "").strip()[:10],
+                "fingerprint": str(payload.get("fingerprint") or "").strip()[:128],
+                "certPem": cert_pem,
+                "chainPem": chain_pem,
+                "deviceIds": dev_ids,
+                "services": svcs,
+                "hasPrivateKey": bool(clean_enc),
+                "encPrivateKey": clean_enc,
+                "version": 1,
+                "createdBy": username,
+                "updatedBy": username,
+                "createdAt": now,
+                "updatedAt": now,
+            }
+            doc["certs"].append(rec)
+            _add_audit(doc, "cert_create", username, folder_id=fid, item_id=rec["id"], detail=name)
+            return rec
+
+        rec = next((c for c in doc["certs"] if c.get("id") == cid), None)
+        if not rec:
+            raise KeyedError("pwErrCertNotFound", "Certificate not found.")
+        old_folder = next((f for f in doc["folders"] if f.get("id") == rec.get("folderId")), None)
+        if not old_folder or "write" not in effective_rights(old_folder, username, gids):
+            raise KeyedError("pwErrNoWriteRight", "You do not have permission to change entries in this folder.")
+        if rec.get("encPrivateKey"):
+            doc["history"].insert(0, {
+                "id": "pwh_" + secrets.token_hex(6),
+                "itemId": rec["id"],
+                "folderId": rec["folderId"],
+                "kind": "cert",
+                "version": int(rec.get("version") or 1),
+                "ciphertext": rec["encPrivateKey"]["ciphertext"],
+                "iv": rec["encPrivateKey"]["iv"],
+                "keyVersion": int(rec["encPrivateKey"].get("keyVersion") or 1),
+                "savedBy": rec.get("updatedBy") or rec.get("createdBy") or "",
+                "savedAt": rec.get("updatedAt") or now,
+            })
+        rec.update(
+            folderId=fid,
+            cmdbItemId=str(payload.get("cmdbItemId") if "cmdbItemId" in payload else rec.get("cmdbItemId") or "").strip()[:80],
+            name=name,
+            commonName=str(payload.get("commonName") or name).strip()[:160],
+            sans=sans if "sans" in payload else rec.get("sans", []),
+            issuer=str(payload.get("issuer") if "issuer" in payload else rec.get("issuer") or "").strip()[:160],
+            notBefore=str(payload.get("notBefore") if "notBefore" in payload else rec.get("notBefore") or "").strip()[:10],
+            notAfter=str(payload.get("notAfter") if "notAfter" in payload else rec.get("notAfter") or "").strip()[:10],
+            fingerprint=str(payload.get("fingerprint") if "fingerprint" in payload else rec.get("fingerprint") or "").strip()[:128],
+            certPem=cert_pem if "certPem" in payload else rec.get("certPem", ""),
+            chainPem=chain_pem if "chainPem" in payload else rec.get("chainPem", ""),
+            deviceIds=dev_ids if "deviceIds" in payload else rec.get("deviceIds", []),
+            services=svcs if "services" in payload else rec.get("services", []),
+            version=int(rec.get("version") or 1) + 1,
+            updatedBy=username,
+            updatedAt=now,
+        )
+        if "encPrivateKey" in payload:
+            rec["encPrivateKey"] = clean_enc
+            rec["hasPrivateKey"] = bool(clean_enc)
+        _add_audit(doc, "cert_update", username, folder_id=fid, item_id=rec["id"], detail=f"{name} v{rec['version']}")
+        return rec
+
+    res = ds.change(data_dir, FILE, _mutate)
+    append_audit(data_dir, "passwords_cert_saved", actor=username, detail=name)
+    return res
+
+
+def delete_cert(data_dir: Path, saved_settings: dict[str, Any], username: str, cert_id: str) -> dict[str, Any]:
+    gids = user_group_ids(saved_settings, username)
+
+    def _mutate(doc: dict[str, Any]) -> dict[str, Any]:
+        rec = next((c for c in doc["certs"] if c.get("id") == cert_id), None)
+        if not rec:
+            raise KeyedError("pwErrCertNotFound", "Certificate not found.")
+        folder = next((f for f in doc["folders"] if f.get("id") == rec.get("folderId")), None)
+        if not folder or "write" not in effective_rights(folder, username, gids):
+            raise KeyedError("pwErrNoWriteRight", "You do not have permission to delete entries in this folder.")
+        doc["certs"] = [c for c in doc["certs"] if c.get("id") != cert_id]
+        doc["history"] = [h for h in doc["history"] if h.get("itemId") != cert_id]
+        _add_audit(doc, "cert_delete", username, folder_id=folder["id"], item_id=cert_id, detail=str(rec.get("name") or ""))
+        return {"ok": True}
+
+    return ds.change(data_dir, FILE, _mutate)
+
+
+def log_cert_access(data_dir: Path, saved_settings: dict[str, Any], username: str, cert_id: str, action: str) -> dict[str, Any]:
+    act = "cert_key_copy" if action == "copy" else "cert_key_open"
+    gids = user_group_ids(saved_settings, username)
+
+    def _mutate(doc: dict[str, Any]) -> dict[str, Any]:
+        rec = next((c for c in doc["certs"] if c.get("id") == cert_id), None)
+        if not rec:
+            raise KeyedError("pwErrCertNotFound", "Certificate not found.")
+        folder = next((f for f in doc["folders"] if f.get("id") == rec.get("folderId")), None)
+        rights = effective_rights(folder, username, gids) if folder else []
+        needed = "use" if act == "cert_key_copy" else "read"
+        if needed not in rights:
+            raise KeyedError("pwErrNoReadRight", "You do not have permission to open this certificate's private key.")
+        _add_audit(doc, act, username, folder_id=folder["id"], item_id=cert_id, detail=str(rec.get("name") or ""))
+        return {"ok": True}
+
+    return ds.change(data_dir, FILE, _mutate)
+
+
+def discovered_certs_for(
+    topo: dict[str, Any],
+    saved_settings: dict[str, Any],
+    match_tokens: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """Collect network-scanned TLS certificates and tracked/Let's Encrypt certificates that Z9 already watches."""
+    out: list[dict[str, Any]] = []
+    today = datetime.date.today()
+    tokens = {t.lower() for t in (match_tokens or set()) if t}
+
+    def _matches(*vals: str) -> bool:
+        if not tokens:
+            return True
+        hay = " ".join(str(v or "").lower() for v in vals)
+        return any(tok in hay for tok in tokens)
+
+    # 1. Tracked SSL certificates & Let's Encrypt domains from settings
+    for item in (saved_settings.get("trackedDomainsCerts") or []):
+        if not isinstance(item, dict) or item.get("type") != "ssl" or not item.get("target"):
+            continue
+        target = str(item["target"])
+        port = int(item.get("port") or 443)
+        if not _matches(target):
+            continue
+        out.append({
+            "source": "letsencrypt" if "let's encrypt" in str(item.get("issuer") or "").lower() else "watched",
+            "name": target if port == 443 else f"{target}:{port}",
+            "commonName": target,
+            "issuer": str(item.get("issuer") or ""),
+            "notAfter": str(item.get("expiresAt") or "")[:10],
+            "service": f"TCP/{port}",
+        })
+
+    # 2. Certificates discovered on topology nodes' services
+    for node in (topo.get("nodes") or []):
+        if not isinstance(node, dict):
+            continue
+        nid = str(node.get("id") or "")
+        label = str(node.get("label") or nid)
+        ip = str(node.get("ip") or "")
+        if not _matches(nid, label, ip):
+            continue
+        for svc in (node.get("services") or []):
+            if not isinstance(svc, dict) or not isinstance(svc.get("certDaysLeft"), int):
+                continue
+            port = int(svc.get("port") or 443)
+            exp = (today + datetime.timedelta(days=int(svc["certDaysLeft"]))).isoformat()
+            out.append({
+                "source": "discovered",
+                "name": f"{label}:{port}",
+                "commonName": ip or label,
+                "issuer": str(svc.get("certIssuer") or ""),
+                "notAfter": exp,
+                "deviceId": nid,
+                "service": str(svc.get("name") or f"TCP/{port}"),
+            })
+    return out
+
+
+def calendar_entries_for(
+    data_dir: Path,
+    saved_settings: dict[str, Any],
+    username: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Return (vault_certs, vault_rotations) accessible to this user for Z9's expiry calendar."""
+    try:
+        doc = load_doc(data_dir)
+    except Exception:
+        return [], []
+    if not doc.get("certs") and not doc.get("items"):
+        return [], []
+    gids = user_group_ids(saved_settings, username)
+    allowed = {f["id"]: f for f in doc["folders"] if effective_rights(f, username, gids)}
+    certs = [
+        {"name": c.get("name") or c.get("commonName") or "", "commonName": c.get("commonName") or "", "notAfter": c.get("notAfter") or "", "issuer": c.get("issuer") or "Vault TLS"}
+        for c in (doc.get("certs") or [])
+        if c.get("folderId") in allowed and c.get("notAfter")
+    ]
+    rotations = [
+        {"target": f"Secret ({allowed[it['folderId']]['name']})", "rotateAt": it.get("rotateAt") or "", "detail": it.get("cmdbItemId") or it.get("kind") or "login"}
+        for it in (doc.get("items") or [])
+        if it.get("folderId") in allowed and it.get("rotateAt")
+    ]
+    return certs, rotations
+

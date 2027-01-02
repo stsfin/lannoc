@@ -118,6 +118,10 @@ api /api/onboarding/complete
 api /api/onboarding/reset
 api /api/onboarding/status
 api /api/passwords/audit
+api /api/passwords/certs
+api /api/passwords/certs/access
+api /api/passwords/certs/delete
+api /api/passwords/certs/save
 api /api/passwords/directory
 api /api/passwords/folders
 api /api/passwords/folders/delete
@@ -1677,6 +1681,7 @@ id pw-e-gen
 id pw-e-kind
 id pw-e-notes
 id pw-e-pass
+id pw-e-rot
 id pw-e-save
 id pw-e-title
 id pw-e-url
@@ -1719,6 +1724,17 @@ id pw-unlock-err
 id pw-unlock-go
 id pw-unlock-pass
 id pw-unlock-recover
+id pwc-add-btn
+id pwc-cert
+id pwc-chain
+id pwc-cn
+id pwc-err
+id pwc-exp
+id pwc-folder
+id pwc-issuer
+id pwc-key
+id pwc-name
+id pwc-save
 id rack-grid-host
 id rack-summary
 id rack-view
@@ -4364,6 +4380,7 @@ window Z9CmdbLink
 window Z9CmdbList
 window Z9CmdbPage
 window Z9CmdbPick
+window Z9CmdbSecretsCard
 window Z9CommandPalette
 window Z9Copilot
 window Z9Core
@@ -4453,6 +4470,7 @@ window Z9OpsWindow
 window Z9Page
 window Z9PageAlerts
 window Z9PageRights
+window Z9PasswordsCerts
 window Z9PasswordsCrypto
 window Z9PasswordsImport
 window Z9PasswordsPage
