@@ -24,7 +24,7 @@ from z9_secret_box import KEY_FILENAME, decrypt_text, encrypt_text, is_encrypted
 
 
 _PSA_KEY = ".psa_secrets.key"
-_WITH_THE_MAP = ("rack_cabinets.json", "history.json")
+_WITH_THE_MAP = ("rack_cabinets.json", "v45_cable_book.json", "cmdb_items.json", "device-history.json", "history.json")
 _PURPOSES = ("bitlocker-recovery-v1", "filevault-recovery-v1", "runbook-secret-v1")
 
 

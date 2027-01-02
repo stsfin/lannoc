@@ -2,7 +2,7 @@
 
 Generated list of every `/api/...` route served by Z9 Control Center, grouped by the Python module that owns it.
 
-- **Total `/api/...` routes**: 1145
+- **Total `/api/...` routes**: 1154
 - **Signing in**: send the token that the sign-in (`POST /api/v34/business/login`) gives as `X-Z9-Token`, or an API key as `X-Api-Key` or `Authorization: Bearer <key>`. The older names of the headers, `X-LanMap-Token` and so on, [work too](old-names.md).
 - **Sign-in** routes that read are open to everybody unless a sign-in is required in *Settings → Security*.
 - **Administrator**: an account with the permission for it, or an API key.
@@ -540,6 +540,17 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | `POST` | `/api/v49/cmdb/push-preview` | `always` | `settings` | Administrator | Cmdb push preview |
 | `POST` | `/api/v49/cmdb/sync` | `always` | `settings` | Administrator | Cmdb sync |
 | `POST` | `/api/v49/cmdb/test` | `always` | `settings` | Administrator | Cmdb test |
+
+## `z9_cmdb_edit` (6)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/cmdb/item/delete` | `always` | `map` | Administrator | Delete |
+| `POST` | `/api/cmdb/item/details` | `always` | `map` | Administrator | Details |
+| `POST` | `/api/cmdb/item/need` | `always` | `map` | Administrator | {key, other, rel}: the item needs the other one. rel "" takes that away, also for one that is gone. |
+| `POST` | `/api/cmdb/item/save` | `always` | `map` | Administrator | Makes an item, or changes the name, type, customer and site of one that people made. |
+| `POST` | `/api/cmdb/type/delete` | `always` | `map` | Administrator | Type delete |
+| `POST` | `/api/cmdb/type/save` | `always` | `map` | Administrator | Type save |
 
 ## `z9_cmdb_page` (3)
 
@@ -1105,6 +1116,13 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 | Method | Path | Switch | Token scope | Who | What it does |
 |---|---|---|---|---|---|
 | `POST` | `/api/v51/ai/fuzzy-match` | `always` | `settings` | Administrator | Ai fuzzy match |
+
+## `z9_incident_links` (2)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v28/incidents/link` | `always` | `settings` | Administrator | {id, items: [keys] to add, ticket: number to add, removeItem: key, removeTicket: number} |
+| `POST` | `/api/v28/incidents/ticket` | `always` | `settings` | Administrator | {id, title}: a ticket for the incident, with its notes, and its devices and items. title: as the page shows it, in the language of whoever a |
 
 ## `z9_incident_log` (4)
 
@@ -2426,6 +2444,12 @@ Generated list of every `/api/...` route served by Z9 Control Center, grouped by
 |---|---|---|---|---|---|
 | `POST` | `/api/v57/tickets/checklist` | `always` | `settings` | Administrator | Checklist |
 | `POST` | `/api/v57/tickets/checklist-template` | `always` | `settings` | Administrator | Template |
+
+## `z9_ticket_cmdb` (1)
+
+| Method | Path | Switch | Token scope | Who | What it does |
+|---|---|---|---|---|---|
+| `POST` | `/api/v57/tickets/items` | `always` | `settings` | Administrator | {id, add: [keys], remove: [keys]} |
 
 ## `z9_ticket_dashboard` (1)
 

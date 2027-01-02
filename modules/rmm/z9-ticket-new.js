@@ -7,15 +7,24 @@
   const Desk = window.Z9TicketDesk;
   const Editor = window.Z9TextEditor;
   const { S, custOptions } = window.Z9RmmStore;
-  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", html: "", priority: "medium", assignee: "", checklist: "", no_mail: false };
+  const EMPTY = { source: "phone", customer_id: "", site: "", agent_id: "", requester_email: "", title: "", description: "", html: "", priority: "medium", assignee: "", checklist: "", no_mail: false, items: [] };
   let typed = null; // what stands on the page
 
   // The ways a technician can choose. "email": the ticket starts with an e-mail from us.
   const SOURCES = () => ({ phone: t("tktViaPhone", "They called"), call: t("tktViaCall", "We called"), person: t("tktViaPerson", "In person"), email: t("tktViaWrite", "We write an e-mail") });
   const draftText = () => (typed ? `${typed.title}${typed.description}` : "");
 
+  // A ticket that starts from somewhere else, such as an item of the CMDB. A text that somebody was writing is not thrown away for it.
+  let start = null;
+  Desk.startNew = (from) => {
+    if (typed && !draftText().trim()) typed = null;
+    start = from;
+  };
+
   Desk.views.new = (box, d, fresh) => {
-    if (!typed) typed = { ...EMPTY, customer_id: d.customer?.id || "", site: d.customer ? S.siteFilter : "", assignee: window.Z9UserMenu.account()?.username || "" };
+    if (!typed) typed = { ...EMPTY, customer_id: d.customer?.id || "", site: d.customer ? S.siteFilter : "", assignee: window.Z9UserMenu.account()?.username || "", ...start };
+    else if (start) typed.items = [...typed.items, ...start.items.filter((x) => typed.items.every((y) => y.key !== x.key))];
+    start = null;
     const field = (label, html, wide) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px${wide ? ";grid-column:1/-1" : ""}"><span>${esc(label)}</span>${html}</label>`;
     const input = (name, more = "") => `<input type="text" data-new="${name}" value="${esc(typed[name])}" ${more} />`;
     const select = (name, html) => `<select data-new="${name}">${html}</select>`;
@@ -38,6 +47,7 @@
           ${field(t("flowBlkCfgTitle", "Title"), input("title", 'maxlength="180"'), true)}
           ${field(t("bizUserGroupDescPh", "Description"), Editor.field({ id: "tkt-new-text", label: t("bizUserGroupDescPh", "Description"), rows: 8 }), true)}
           <div style="grid-column:1/-1;display:flex;flex-direction:column;gap:6px;align-items:flex-start">${Desk.files.button()}${Desk.files.place()}</div>
+          <div style="grid-column:1/-1">${Desk.cmdb.block(typed.items)}</div>
           <div style="grid-column:1/-1">${Desk.quiet.check(typed.no_mail)}</div>
           ${sends && !d.canMail ? `<div class="hint" style="grid-column:1/-1;margin:0;color:var(--amber)">${esc(t("tktMailErrSetUp", "E-mail is not set up yet (Settings, Email)."))}</div>` : ""}
           <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
@@ -59,7 +69,7 @@
       if (name === "description") typed.html = el.html;
       discard.hidden = !any();
       Desk.drafts.set("new", any() ? "📎" : "");
-      if (name === "customer_id") Object.assign(typed, { site: "", agent_id: "" });
+      if (name === "customer_id") Object.assign(typed, { site: "", agent_id: "", items: typed.items.filter((x) => !x.customerId || !el.value || x.customerId === el.value) });
       if (name === "site") typed.agent_id = "";
       if (name === "agent_id") { // the computer says whose it is
         const a = S.agents.find((x) => x.agent_id === el.value);
@@ -68,6 +78,7 @@
       if (["customer_id", "site", "agent_id", "source"].includes(name)) { redraw(); box.querySelector(`[data-new="${name}"]`)?.focus(); }
     }));
     box.querySelector("[data-quiet]").addEventListener("change", (e) => { typed.no_mail = e.target.checked; });
+    Desk.cmdb.bindNew(box, typed, redraw);
     const any = () => Boolean(draftText().trim()) || Desk.files.any("new");
     Desk.files.bindField(box, "new", () => { discard.hidden = !any(); Desk.drafts.set("new", any() ? "📎" : ""); });
     discard.hidden = !any();
@@ -83,7 +94,7 @@
       const missing = [["title"], ...(sends ? [["requester_email"], ["description"]] : [])].map(([n]) => n).find((n) => !typed[n].trim());
       if (missing) { box.querySelector(`[data-new="${missing}"]`).focus(); return; }
       const agent = S.agents.find((a) => a.agent_id === typed.agent_id);
-      const made = (await askServer("/api/v57/tickets/create", { ...typed, files: await Desk.files.ready("new"), hostname: agent?.hostname || "" })).ticket;
+      const made = (await askServer("/api/v57/tickets/create", { ...typed, items: typed.items.map((x) => x.key), files: await Desk.files.ready("new"), hostname: agent?.hostname || "" })).ticket;
       const text = typed.html;
       if (sends) Desk.files.move("new", made.id); // until they are sent
       forget();

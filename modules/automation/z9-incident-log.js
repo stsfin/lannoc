@@ -4,7 +4,8 @@
 
   const { t, esc, authHeaders, fetchJson, serverText, toast, redrawCard, askDelete } = window.Z9Core;
 
-  let cachedIncidents = [];
+  const Links = window.Z9IncidentLinks;
+  let cachedIncidents = [], ticketsOf = {};
   let showClosedIncidents = false;
   let incidentsShown = 12;
   const drafts = new Map();  // notes typed and not saved yet: the list is drawn again after every change
@@ -92,6 +93,7 @@
     try {
       const j = await fetchJson("/api/v28/incidents");
       cachedIncidents = Array.isArray(j.incidents) ? j.incidents : [];
+      ticketsOf = j.tickets || {};
     } catch (err) {
       const listEl = document.getElementById("v28-inc-list");
       if (listEl) listEl.textContent = `⚠ ${err.message}`;
@@ -131,7 +133,6 @@
       const sevCls = inc.severity === "critical" ? "err" : inc.severity === "warning" ? "warn" : "ok";
       const stCls = inc.closed ? "" : inc.status === "resolved" ? "ok" : "err";
       const stLbl = inc.closed ? t("incidentClosed", "Closed") : inc.status === "resolved" ? t("incidentResolved", "Resolved") : t("incidentOpen", "Open");
-      const nodesHtml = (inc.affectedNodes || []).slice(0, 6).map((n) => `<span class="v24-pill" style="font-size:10px">${esc(n.label || n.id)}</span>`).join(" ");
       const dt = inc.startedAt ? (window.Z9I18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
       return `
         <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
@@ -148,7 +149,7 @@
               <button type="button" class="btn xs danger" data-inc-del="${esc(inc.id)}">🗑</button>
             </div>
           </div>
-          ${nodesHtml ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${nodesHtml}</div>` : ""}
+          ${Links.html(inc, ticketsOf)}
           <div class="v28-inc-notes">
             <textarea data-inc-root="${esc(inc.id)}" placeholder="${esc(t("incidentRootPh", "Root cause notes…"))}">${esc(inc.rootCause || "")}</textarea>
             <textarea data-inc-res="${esc(inc.id)}" placeholder="${esc(t("incidentResPh", "Resolution / fix notes…"))}">${esc(inc.resolution || "")}</textarea>
@@ -163,6 +164,7 @@
       el.addEventListener("input", () => drafts.set(key, el.value));
     });
 
+    Links.bind(listEl, cachedIncidents, loadIncidents);
     listEl.querySelectorAll("[data-inc-save]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.incSave;

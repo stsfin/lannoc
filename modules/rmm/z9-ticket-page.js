@@ -12,13 +12,16 @@
     onLang: () => window.Z9TicketDesk?.openAt(window.Z9TicketDesk.place()),
   });
 
-  function openTicket(id) {
-    window.Z9Features.open("ops", () => {
-      window.Z9TicketDesk.openAt({ view: "ticket", id });
-      if (page.isThere()) page.open();
-      else window.Z9OpsWindow.open("tickets");
-    });
-  }
+  const openAt = (place, before = () => {}) => window.Z9Features.open("ops", () => {
+    const Desk = window.Z9TicketDesk;
+    before(Desk);
+    Desk.openAt(place);
+    if (page.isThere()) page.open();
+    else window.Z9OpsWindow.open("tickets");
+  });
+  const openTicket = (id) => openAt({ view: "ticket", id });
+  // from: what the page for a new ticket begins with, such as {customer_id, items: [{key, name}]}.
+  const newTicket = (from) => openAt({ view: "new", id: "" }, (Desk) => Desk.startNew(from));
 
-  window.Z9TicketPage = { openTicket };
+  window.Z9TicketPage = { openTicket, newTicket };
 })();

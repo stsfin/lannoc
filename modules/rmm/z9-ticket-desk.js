@@ -100,7 +100,7 @@
     const tickets = (d.tickets || []).filter((tk) => isPicked(tk.customer_id, S.siteFilter && tk.site ? tk.site : undefined));
     if (place.view === "ticket" && !(d.tickets || []).some((tk) => tk.id === place.id)) place = { view: "list", id: "" };
     const go = (view, id = "") => { place = { view, id }; box.scrollIntoView({ block: "start" }); return again(true); };
-    await views[place.view === "list" && queue === "dashboard" ? "dashboard" : place.view](box, { tickets, all: d.tickets || [], people, tools: d.ai || {}, canMail: d.can_mail, templates: d.checklist_templates || [], again, go, id: place.id, customer: S.customers.find((c) => c.id === S.custFilter) }, fresh);
+    await views[place.view === "list" && queue === "dashboard" ? "dashboard" : place.view](box, { tickets, all: d.tickets || [], people, tools: d.ai || {}, canMail: d.can_mail, templates: d.checklist_templates || [], incidents: d.incidents || {}, again, go, id: place.id, customer: S.customers.find((c) => c.id === S.custFilter) }, fresh);
     tellSubpage();
   }
 

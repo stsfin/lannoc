@@ -14,6 +14,18 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 - **By hand**: **＋ Log Incident**, with a title, severity (critical, warning, info) and notes.
 - **From the Incident Timeline & Runbooks card** (Audit): the ＋ button logs an incident with only a title. The card lists the incidents of this log that are not closed, and its ✓ / ↺ button resolves and reopens them.
 
+## Devices, items and tickets
+
+Below the title of an incident stand:
+
+- **Its devices**, as Z9 saw them go offline. Click one to open its page in the [CMDB](cmdb.md).
+- **Items of the CMDB**: *Attach item* adds what else is concerned, such as a service or an application. The incident then also stands on the page of that item.
+- **Tickets**: *Link a ticket* adds one that exists. *Create ticket* makes a new one with the title, the cause and the items and devices of the incident, and opens it. Its priority follows the severity: critical, high for a warning, low for information.
+
+The cross beside an item or a ticket removes only the link. The ticket shows the incident too, and a click on it opens the *Audit* page. Resolving an incident doesn't close its tickets, and closing a ticket doesn't resolve the incident.
+
+A ticket of a customer that your account may not see is not shown.
+
 ## Recovery steps for a device
 
 **📖 Runbooks** on the *Incident Timeline & Runbooks* card opens a window where you write down how to get a device working again. Choose the device, write the steps (up to 8,000 characters) and click **Save**. Save an empty text to remove them.
@@ -44,6 +56,8 @@ A list of incidents with severity, status, affected devices, and root-cause and 
 - `POST /api/v28/incidents`: create (`title` required), or update by `id` (admin).
 - `POST /api/v28/incidents/close-resolved`: close all resolved incidents; answers `{ "closed": N }` (admin).
 - `POST /api/v28/incidents/delete` `{ "id": … }` (admin).
+- `POST /api/v28/incidents/link` `{ "id": …, "items": […], "ticket": …, "removeItem": …, "removeTicket": … }`: change what an incident is linked to (admin).
+- `POST /api/v28/incidents/ticket` `{ "id": …, "title": … }`: make a ticket from it (admin).
 - `POST /api/v42/incidents/add` and `/api/v42/incidents/resolve` (admin): the runbook card's older routes. They write to this log too.
 
 ## Moved from older versions
@@ -58,4 +72,5 @@ Older versions kept the runbook card's incidents in `settings.json` (`v42Inciden
 ## Program files
 
 - `modules/automation/z9_incident_log.py`: The log of incidents
+- `modules/automation/z9_incident_links.py`: The items and tickets of an incident, and a ticket made from it
 - `modules/automation/z9_postmortems.py`: Post-mortems: a report about an outage that is over

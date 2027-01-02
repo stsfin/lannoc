@@ -519,6 +519,7 @@ import z9_neighbour_links as _neighbour_links  # noqa: E402
 import z9_routing_tunnels as _routing_tunnels  # noqa: E402
 import z9_port_matrix as _port_matrix  # noqa: E402
 import z9_cmdb_page as _cmdb_page  # noqa: E402
+import z9_cmdb_edit as _cmdb_edit  # noqa: E402
 import router_fw_client as _router_fw  # noqa: E402
 import z9_prusa as _prusa_mod  # noqa: E402
 import z9_backup_audit as _backup_audit_mod  # noqa: E402
@@ -550,6 +551,7 @@ import z9_cloud_accounts as _cloud_accounts  # noqa: E402
 import z9_public_ip as _public_ip  # noqa: E402
 import z9_git_backup as _z9_git_backup_routes_mod  # noqa: E402
 import z9_incident_log as _z9_incident_log_routes_mod  # noqa: E402
+import z9_incident_links as _z9_incident_links_mod  # noqa: E402
 import z9_config_drift  # noqa: E402
 import z9_endpoint_rules as _endpoint_rules  # noqa: E402
 import z9_custom_probes as _custom_probes  # noqa: E402
@@ -580,6 +582,7 @@ import z9_ticket_pending as _z9_ticket_pending_mod  # noqa: E402
 import z9_ticket_people as _z9_ticket_people_mod  # noqa: E402
 import z9_ticket_dashboard as _z9_ticket_dashboard_mod  # noqa: E402
 import z9_ticket_tags as _z9_ticket_tags_mod  # noqa: E402
+import z9_ticket_cmdb as _z9_ticket_cmdb_mod  # noqa: E402
 import z9_ticket_links as _z9_ticket_links_mod  # noqa: E402
 import z9_ticket_mail as _z9_ticket_mail_mod  # noqa: E402
 import z9_ticket_mail_texts as _z9_ticket_mail_texts_mod  # noqa: E402
@@ -890,7 +893,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _change_feed,
     _neighbour_links,
     _routing_tunnels,
-    _port_matrix, _cmdb_page,
+    _port_matrix, _cmdb_page, _cmdb_edit, _z9_incident_links_mod,
     _router_fw,
     z9_secret_refs,
     z9_client_networks,
@@ -999,6 +1002,7 @@ ROUTED_FEATURES: tuple[Any, ...] = (
     _z9_ticket_pending_mod,
     _z9_ticket_dashboard_mod,
     _z9_ticket_tags_mod,
+    _z9_ticket_cmdb_mod,
     _z9_ticket_links_mod,
     _z9_ticket_mail_mod,
     _z9_ticket_mail_texts_mod,
@@ -1339,7 +1343,7 @@ DEVICE_POWER_POST_PATHS = frozenset({"/api/wol", "/api/power-action", "/api/v33/
 # And "map:write" for these, as for saving the map: they change nothing else.
 MAP_WRITE_POST_PATHS = frozenset({"/api/v38/ipam/import-csv", "/api/v39/lldp/apply", "/api/v29/annotations"})
 # Tickets: for every account whose RMM role may do more than look. Deleting one needs "settings:write".
-TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags", "/api/v57/tickets/checklist-template", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-wiki", "/api/v57/tickets/ai-draft", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
+TICKET_POST_PATHS = frozenset({"/api/v57/tickets/create", "/api/v57/tickets/update", "/api/v57/tickets/bulk", "/api/v57/tickets/merge", "/api/v57/tickets/split", "/api/v57/tickets/link", "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags", "/api/v57/tickets/items", "/api/v57/tickets/checklist-template", "/api/v57/tickets/reply", "/api/v57/tickets/ai-summary", "/api/v57/tickets/ai-wiki", "/api/v57/tickets/ai-draft", "/api/v57/tickets/ai-write", "/api/v57/tickets/ai-title"})
 # RMM routes for whoever may change the settings of the server, whatever the RMM role says.
 RMM_SETTINGS_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/webrtc-config", "/api/v56/rmm-agent/rd/recording-config", "/api/v56/rmm-agent/sos/config", "/api/v56/rmm-agent/user-groups/signin-map", "/api/v56/rmm-agent/update-check-github",
@@ -1479,6 +1483,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v28/incidents",
     "/api/v28/incidents/delete",
     "/api/v28/incidents/close-resolved",
+    "/api/v28/incidents/link",
+    "/api/v28/incidents/ticket",
     "/api/v29/annotations",
     "/api/v29/port-baseline",
     "/api/v29/profiles",
@@ -1578,6 +1584,12 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/cable-book",
     "/api/v45/cable-book/delete",
     "/api/cmdb/item/id",
+    "/api/cmdb/item/save",
+    "/api/cmdb/item/delete",
+    "/api/cmdb/item/details",
+    "/api/cmdb/item/need",
+    "/api/cmdb/type/save",
+    "/api/cmdb/type/delete",
     "/api/v45/ai/config",
     "/api/v45/ai/models",
     "/api/v45/fw-matrix",
@@ -1895,7 +1907,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/tickets/merge",
     "/api/v57/tickets/split",
     "/api/v57/tickets/link",
-    "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags",
+    "/api/v57/tickets/checklist", "/api/v57/tickets/pending", "/api/v57/tickets/tags", "/api/v57/tickets/items",
     "/api/v57/tickets/checklist-template",
     "/api/v57/tickets/reply",
     "/api/v57/tickets/ai-summary",

@@ -71,6 +71,7 @@
           ${fact(t("tktLast", "Last contact"), esc(when(tk.last_contact_at)))}
           ${Desk.tags.side(tk, d)}
           ${Desk.checklist.side(tk, d)}
+          ${Desk.cmdb.side(tk, d)}
           ${Desk.links.side(tk, d)}
           ${Desk.kb.side(tk)}
           ${ai.side(tk, d.tools)}${Desk.wiki.side(tk, d.tools)}
@@ -151,6 +152,7 @@
     Desk.quiet.bind(box, tk);
     Desk.tags.bind(box, tk, d);
     Desk.checklist.bind(box, tk, d);
+    Desk.cmdb.bind(box, tk, d);
     Desk.links.bind(box, tk, d);
     Desk.wiki.bind(box, tk, d);
     ai.bind(box, d.tools, d.again, () => text, keep);

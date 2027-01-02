@@ -5,12 +5,18 @@ All notable changes to **Z9 Control Center** *(formerly LAN NOC)* are documented
 ## [Unreleased]
 
 ### Added & Changed
-- **CMDB**: one list of all devices, endpoints, racks and cables that Z9 knows, with a page for each. It shows what the item is connected to, what loses its connection or power if it fails, and its history. An endpoint and its device on the map are one item. See [the manual](docs/manual/cmdb.md).
+- **CMDB**: one list of all devices, endpoints, racks and cables that Z9 knows, with a page for each and a heading of its own in the sidebar. It shows what the item is connected to, what fails with it, and its history. An endpoint and its device on the map are one item. See [the manual](docs/manual/cmdb.md).
+- **Applications, Services, Cloud and Your Own Types**: add operating systems, applications, databases, business services, cloud resources and SaaS to the CMDB, and make types of your own for anything else. See [the manual](docs/manual/cmdb.md#items-and-types-of-your-own).
+- **Owner, Stage and Configuration**: every item can have an owner, a technical contact, a team, a lifecycle stage, technical specifications and its configuration, with links to articles in the knowledge base or to web addresses. See [the manual](docs/manual/cmdb.md#owner-stage-specifications-and-configuration).
+- **Dependencies**: write down what an item runs on or uses. The page of a server or switch then also shows the databases and services that stop with it. See [the manual](docs/manual/cmdb.md#dependencies).
+- **CMDB Items in Tickets**: attach items to a ticket, or start a ticket from the page of an item. The item shows all its tickets and incidents. See [the manual](docs/manual/ticket-desk.md#items-of-the-cmdb).
+- **Incidents with Items and Tickets**: attach items to an incident, link it to a ticket or make a ticket from it. See [the manual](docs/manual/incident-log.md#devices-items-and-tickets).
 - **IDs That Stay**: every item has an ID that does not change, and a QR code that opens its page. You can give it an ID of your own instead. Double IDs, double serial numbers and links to something that is gone are listed under *To check*. See [the manual](docs/manual/cmdb.md#ids).
 - **One List of Cables**: the cables of the map and the cable book are now one list, and you can add wall jack, patch panel, room and notes to a cable of the map. Entries with the same ID or switch port are joined by themselves. See [the manual](docs/manual/cmdb.md#one-list-of-cables).
 - **More in the Device History**: it now also shows changes of the name, serial number and ID.
 
 ### Fixed
+- **Cable Book Missing in Off-site Backups**: the off-site backup now also contains the cable book and the history of devices. Make a new backup after the update.
 - **Serial Numbers and Prices Lost**: what you saved in the asset register could disappear when another browser with an older copy of the map saved it. That browser now gets the newer map first.
 - **Type and Color in the Cable Book**: an entry without a type or color was saved as a blue Cat6A cable. The fields now stay empty.
 

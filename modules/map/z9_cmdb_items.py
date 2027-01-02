@@ -1,4 +1,5 @@
-"""The items of the CMDB: devices, endpoints, racks and cables in one list, each read from the place where it is kept.
+"""The items of the CMDB in one list: devices, endpoints, racks and cables, each read from the place where it is kept, and the items that
+people made themselves (z9_cmdb_store.py).
 
 Every item has a key that never changes ("device:sw-1", "endpoint:…", "rack:…", "cable:…") and an ID to read and print: one that
 somebody gave it, or one made from the key. Both open it. An endpoint that is linked to a device on the map is one item with it.
@@ -11,6 +12,7 @@ from typing import Any
 
 from z9_cable_book import read_book
 from z9_cable_register import NOT_ON_MAP, all_cables, node_name
+from z9_cmdb_store import all_keys, details_of, read_store
 from z9_common import node_ips, node_macs
 
 # What makers leave in the place of a serial number.
@@ -108,6 +110,24 @@ def _cable(row: dict[str, Any], entry: dict[str, Any], on_map: dict[str, Any], l
     return item
 
 
+def _own(row: dict[str, Any]) -> dict[str, Any]:
+    """An item of one's own. Its kind is its type, and its key stays when it gets another type."""
+    item = _item("item", str(row["id"]), "CI", row.get("tag"), str(row.get("name") or ""), ownItem=str(row["id"]), customerId=str(row.get("customerId") or ""),
+                 site=str(row.get("site") or ""), place=str(row.get("site") or ""))
+    return {**item, "kind": str(row.get("type") or "")}
+
+
+def _add_details(items: list[dict[str, Any]], store: dict[str, Any], all_seen: bool) -> None:
+    """What people wrote about the items. all_seen: the list has every item, so what is not in it is gone."""
+    known = {key: i for i in items for key in reversed(all_keys(i))}
+    for item in items:
+        d = details_of(store, all_keys(item))
+        item.update({k: str(d.get(k) or "") for k in ("stage", "owner", "technical", "team")})
+        item["needs"] = [{"key": known[n["key"]]["key"], "rel": n.get("rel")} for n in d.get("needs") or [] if n.get("key") in known]
+        if all_seen:
+            item["faults"] += [{"kind": "gone", "name": str(n.get("name") or n.get("key")), "need": str(n.get("key"))} for n in d.get("needs") or [] if n.get("key") not in known]
+
+
 def _mark_doubles(items: list[dict[str, Any]]) -> None:
     for field, fault in (("id", "double_id"), ("serial", "double_serial")):
         same: dict[str, list[dict[str, Any]]] = {}
@@ -121,7 +141,7 @@ def _mark_doubles(items: list[dict[str, Any]]) -> None:
 
 
 def build_items(topology: dict[str, Any], book: list[dict[str, Any]], racks: list[dict[str, Any]], agents: list[dict[str, Any]],
-                warranties: list[dict[str, Any]]) -> list[dict[str, Any]]:
+                warranties: list[dict[str, Any]], store: dict[str, Any] | None = None, all_seen: bool = True) -> list[dict[str, Any]]:
     nodes = [n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict) and n.get("id") and str(n.get("category") or "") != "wan"]
     on_map = {str(n["id"]): n for n in (topology or {}).get("nodes") or [] if isinstance(n, dict) and n.get("id")}
     link_ids = {str(k.get("id") or "") for k in (topology or {}).get("links") or [] if isinstance(k, dict)}
@@ -140,13 +160,14 @@ def build_items(topology: dict[str, Any], book: list[dict[str, Any]], racks: lis
     endpoints = [_endpoint(a, paper(a), on_map) for a in agents if str(a.get("agent_id") or "") not in shown]
     entries = {str(e.get("id") or ""): e for e in book}
     cables = [_cable(r, entries.get(r["bookId"]) or {}, on_map, link_ids) for r in all_cables(topology, book)]
-    items = [*devices, *endpoints, *(_rack(r, on_map) for r in racks), *cables]
+    items = [*devices, *endpoints, *(_rack(r, on_map) for r in racks), *cables, *(_own(x) for x in (store or {}).get("items") or [])]
+    _add_details(items, store or {"details": {}}, all_seen)
     _mark_doubles(items)
     return items
 
 
 def load_items(req: Any) -> list[dict[str, Any]]:
-    """The items that the caller may see: of the endpoints only those of the customers of their role."""
+    """The items that the caller may see: of the endpoints and of the items that people made only those of the customers of their role."""
     from z9_msp_fleet_data import customer_scope
     return items_for(req.data_dir, req.topology(), customer_scope(req))
 
@@ -154,7 +175,10 @@ def load_items(req: Any) -> list[dict[str, Any]]:
 def items_for(data_dir: Path, topology: dict[str, Any], scope: list[str] | None) -> list[dict[str, Any]]:
     from z9_msp_fleet_data import fleet_agents, fleet_warranties
     from z9_racks import saved_racks
-    return build_items(topology, read_book(data_dir), saved_racks(data_dir), fleet_agents(data_dir, scope), fleet_warranties(data_dir, scope))
+    from z9_rmm_roles import in_scope
+    store = read_store(data_dir)
+    store["items"] = [x for x in store["items"] if in_scope(scope, x.get("customerId"), x.get("site"))]
+    return build_items(topology, read_book(data_dir), saved_racks(data_dir), fleet_agents(data_dir, scope), fleet_warranties(data_dir, scope), store, scope is None)
 
 
 def find_item(items: list[dict[str, Any]], ref: str) -> dict[str, Any] | None:

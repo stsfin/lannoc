@@ -24,8 +24,14 @@ api /api/cloud-backup/oauth-callback
 api /api/cloud-backup/oauth-url
 api /api/cloud-backup/test
 api /api/cmdb/item
+api /api/cmdb/item/delete
+api /api/cmdb/item/details
 api /api/cmdb/item/id
+api /api/cmdb/item/need
+api /api/cmdb/item/save
 api /api/cmdb/items
+api /api/cmdb/type/delete
+api /api/cmdb/type/save
 api /api/diagnostics
 api /api/dirigera/clear-nodes
 api /api/dirigera/pair/complete
@@ -159,6 +165,8 @@ api /api/v28/dns-blocker/config
 api /api/v28/incidents
 api /api/v28/incidents/close-resolved
 api /api/v28/incidents/delete
+api /api/v28/incidents/link
+api /api/v28/incidents/ticket
 api /api/v29/annotations
 api /api/v29/ansible/inventory
 api /api/v29/ha-power-sensors
@@ -593,6 +601,7 @@ api /api/v57/tickets/create
 api /api/v57/tickets/dashboard
 api /api/v57/tickets/delete
 api /api/v57/tickets/file
+api /api/v57/tickets/items
 api /api/v57/tickets/link
 api /api/v57/tickets/merge
 api /api/v57/tickets/pending
@@ -4243,10 +4252,13 @@ window Z9CableBook
 window Z9CableForm
 window Z9CableList
 window Z9CardBadges
+window Z9CmdbForms
 window Z9CmdbItem
+window Z9CmdbKinds
 window Z9CmdbLink
 window Z9CmdbList
 window Z9CmdbPage
+window Z9CmdbPick
 window Z9CommandPalette
 window Z9Copilot
 window Z9Core
@@ -4293,6 +4305,7 @@ window Z9Icons
 window Z9Images
 window Z9ImportMatch
 window Z9Inbox
+window Z9IncidentLinks
 window Z9InspectorRmm
 window Z9IntegrationCard
 window Z9Jump

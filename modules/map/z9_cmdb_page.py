@@ -1,4 +1,5 @@
-"""The pages of the CMDB (/api/cmdb/*): the list of all items, and one item with what it is connected to, what depends on it and its history."""
+"""The pages of the CMDB (/api/cmdb/*): the list of all items, and one item with what it is connected to, what depends on it and its history.
+What people write into it is saved in z9_cmdb_edit.py."""
 from __future__ import annotations
 
 import urllib.parse
@@ -11,6 +12,7 @@ from z9_cables import has_cable, link_ends, page_address
 from z9_cable_register import node_name
 from z9_change_log import list_change_requests
 from z9_cmdb_items import find_item, load_items
+from z9_cmdb_store import all_keys, details_of, read_store, set_item_tag
 from z9_common import KeyedError
 from z9_device_history import add_changes, epoch_of, get_device_history, now_text, read_changes
 from z9_failover_simulation import simulate_chaos_failover
@@ -18,7 +20,7 @@ from z9_qr_code import qr_svg
 from z9_racks import saved_racks, set_rack_tag
 from z9_ups import get_ups_power_mappings
 
-_IN_LIST = ("key", "kind", "id", "ownId", "otherIds", "name", "about", "place", "serial", "online", "faults", "category", "agentId", "macs", "ips", "hostname")
+_IN_LIST = ("key", "kind", "id", "ownId", "otherIds", "name", "about", "place", "serial", "online", "faults", "category", "agentId", "macs", "ips", "hostname", "stage", "owner", "technical", "team", "customerId", "site")
 
 
 def _row(rel: str, other: dict[str, Any] | None, name: str, about: str = "", **more: Any) -> dict[str, Any]:
@@ -73,7 +75,7 @@ def connections(item: dict[str, Any], items: list[dict[str, Any]], topology: dic
 
 def what_depends(item: dict[str, Any], items: list[dict[str, Any]], saved: dict[str, Any], topology: dict[str, Any], racks: list[dict[str, Any]],
                  ups: dict[str, list[str]]) -> list[dict[str, Any]]:
-    """The devices that lose their power or their way to the network when this item fails."""
+    """What fails with this item: the devices that lose their power or their way to the network, and everything that people said needs one of these."""
     by_key = {i["key"]: i for i in items}
     cut: list[str] = []
     links: list[str] = []
@@ -86,8 +88,21 @@ def what_depends(item: dict[str, Any], items: list[dict[str, Any]], saved: dict[
         cut = [s["nodeId"] for r in racks if r.get("id") == item["rackId"] for s in r.get("slots") or [] if s.get("nodeId")]
     elif item.get("nodeId"):
         cut = [item["nodeId"]]
-    if not cut and not links:
-        return []
+    found: list[tuple[str, str]] = []
+    if cut or links:
+        found = _cut_off(cut, links, by_key, saved, topology, ups)
+    rows = [_row(why, by_key.get(f"device:{nid}"), nid) for nid, why in found if f"device:{nid}" in by_key]
+    down = list(dict.fromkeys([item["key"], *(f"device:{nid}" for nid in cut), *(r["key"] for r in rows)]))
+    for key in down:  # grows while it runs: what needs an application fails with the server of the application
+        for other in items:
+            if other["key"] not in down and any(n["key"] == key for n in other["needs"]):
+                down.append(other["key"])
+                rows.append(_row("needs", other, "", by_key[key]["name"] if key in by_key and key != item["key"] else ""))
+    return rows
+
+
+def _cut_off(cut: list[str], links: list[str], by_key: dict[str, Any], saved: dict[str, Any], topology: dict[str, Any], ups: dict[str, list[str]]) -> list[tuple[str, str]]:
+    """The devices without power or without a way to the network, as the map shows it."""
     dark: list[str] = []
     queue = list(cut)
     while queue:  # what hangs on a UPS goes dark with it
@@ -96,12 +111,37 @@ def what_depends(item: dict[str, Any], items: list[dict[str, Any]], saved: dict[
                 dark.append(nid)
                 queue.append(nid)
     gone = simulate_chaos_failover(saved, topology, [*cut, *dark], links)["isolated"]
-    found = [(nid, "power") for nid in dark] + [(x["id"], "network") for x in gone]
-    return [_row(why, by_key.get(f"device:{nid}"), nid) for nid, why in found if f"device:{nid}" in by_key]
+    return [(nid, "power") for nid in dark] + [(x["id"], "network") for x in gone]
 
 
-def history_of(item: dict[str, Any], data_dir: Path, events: dict[str, Any], scope: list[str] | None) -> list[dict[str, Any]]:
+def details(item: dict[str, Any], items: list[dict[str, Any]], data_dir: Path, scope: list[str] | None) -> dict[str, Any]:
+    """What people wrote about the item, with the titles of the articles that the caller may read, and the items it needs and that need it."""
+    from z9_runbook_wiki import list_runbook_wiki
+    store = read_store(data_dir)
+    d = details_of(store, all_keys(item))
+    facts = {k: d.get(k) or {"rows": [], "links": []} for k in ("specs", "config")}
+    titles: dict[str, str] = {}
+    if any(x.get("article") for f in facts.values() for x in f["links"]):
+        titles = {a["id"]: str(a.get("title") or "") for a in list_runbook_wiki(data_dir)["articles"]
+                  if scope is None or not a.get("customer_id") or a["customer_id"] in scope}
+    by_key = {i["key"]: i for i in items}
+    return {
+        **{k: {"rows": f["rows"], "links": [{**x, "title": titles.get(x["article"], "")} if x.get("article") else x for x in f["links"]]} for k, f in facts.items()},
+        "notes": str(d.get("notes") or ""),
+        "needs": [_row(n["rel"], by_key[n["key"]], "", by_key[n["key"]]["about"]) for n in item["needs"]],
+        "neededBy": [_row(n["rel"], i, "", i["about"]) for i in items for n in i["needs"] if n["key"] == item["key"]],
+    }
+
+
+def tickets_of(item: dict[str, Any], data_dir: Path, scope: list[str] | None) -> list[dict[str, Any]]:
+    """The tickets that name this item, or its endpoint."""
     from z9_msp_fleet_data import fleet_tickets
+    mine = set(all_keys(item))
+    rows = [t for t in fleet_tickets(data_dir, scope) if t.get("id") and (mine.intersection(x.get("key") for x in t.get("items") or []) or (item.get("agentId") and t.get("agent_id") == item["agentId"]))]
+    return sorted(({"id": str(t["id"]), "title": str(t.get("title") or ""), "status": str(t.get("status") or "open"), "at": str(t.get("created_at") or "")} for t in rows), key=lambda t: epoch_of(t["at"]), reverse=True)
+
+
+def history_of(item: dict[str, Any], data_dir: Path, events: dict[str, Any], tickets: list[dict[str, Any]], incidents: list[dict[str, Any]]) -> list[dict[str, Any]]:
     nid = item.get("nodeId") or ""
     keys = [item["key"]]
     rows = get_device_history(data_dir, nid, events)["entries"] if nid else []
@@ -111,14 +151,13 @@ def history_of(item: dict[str, Any], data_dir: Path, events: dict[str, Any], sco
     words = {str(x).strip().lower() for x in (nid, item["id"], item["name"], item.get("hostname"), *(item.get("ips") or [])) if x}
     rows += [{"ts": c.get("ts"), "field": "change", "from": "", "to": " · ".join(str(c[k]) for k in ("id", "title") if c.get(k))}
              for c in list_change_requests(data_dir)["changes"] if str(c.get("device") or "").strip().lower() in words]
-    if item.get("agentId"):
-        rows += [{"ts": t.get("created_at"), "field": "ticket", "from": "", "to": " · ".join(str(t[k]) for k in ("id", "title") if t.get(k)), "ticket": str(t["id"])}
-                 for t in fleet_tickets(data_dir, scope) if t.get("agent_id") == item["agentId"] and t.get("id")]
+    rows += [{"ts": t["at"], "field": "ticket", "from": "", "to": " · ".join(x for x in (t["id"], t["title"]) if x), "ticket": t["id"]} for t in tickets]
+    rows += [{"ts": x["startedAt"], "field": "incident", "from": "", "to": x["title"], "titleKey": x["titleKey"], "titleParams": x["titleParams"]} for x in incidents]
     return sorted(rows, key=lambda e: epoch_of(e.get("ts")), reverse=True)[:80]
 
 
 def _route_items(req: Any) -> None:
-    req.send(200, {"ok": True, "items": [{k: i[k] for k in _IN_LIST if k in i} for i in load_items(req)]})
+    req.send(200, {"ok": True, "items": [{k: i[k] for k in _IN_LIST if k in i} for i in load_items(req)], "types": read_store(req.data_dir)["types"]})
 
 
 def _wanted(items: list[dict[str, Any]], ref: str) -> dict[str, Any]:
@@ -129,6 +168,7 @@ def _wanted(items: list[dict[str, Any]], ref: str) -> dict[str, Any]:
 
 
 def _route_item(req: Any) -> None:
+    from z9_incident_links import incidents_of
     from z9_msp_fleet_data import customer_scope, fleet_customers
     items, scope = load_items(req), customer_scope(req)
     try:
@@ -141,11 +181,13 @@ def _route_item(req: Any) -> None:
     topo, racks, ups = req.topology(), saved_racks(req.data_dir), get_ups_power_mappings(req.data_dir)
     # The code has the ID that is made from the key, which also works after somebody gave it another one.
     link = item["cable"]["open"] if item["kind"] == "cable" else "/?" + urllib.parse.urlencode({"item": item["otherIds"][0]})
+    tickets, incidents = tickets_of(item, req.data_dir, scope), incidents_of(req.data_dir, all_keys(item))
     req.send(200, {
-        "ok": True, "item": item, "link": link, "qr": qr_svg(page_address(req) + link, 112),
+        "ok": True, "item": item, "details": details(item, items, req.data_dir, scope), "types": read_store(req.data_dir)["types"],
+        "tickets": tickets, "incidents": incidents, "link": link, "qr": qr_svg(page_address(req) + link, 112),
         "connections": connections(item, items, topo, racks, ups),
         "depends": what_depends(item, items, req.settings(), topo, racks, ups),
-        "history": history_of(item, req.data_dir, req.service("history").get_payload(), scope),
+        "history": history_of(item, req.data_dir, req.service("history").get_payload(), tickets, incidents),
     })
 
 
@@ -176,7 +218,9 @@ def _set_id(req: Any, item: dict[str, Any], new: str) -> None:
             _save_on_map(req, on_link)
         if row["bookId"]:
             set_entry_id(req.data_dir, row["bookId"], new)
-    if item["kind"] == "endpoint" or (item["kind"] == "cable" and not item["cable"]["linkId"]):  # the others are recorded where they are saved
+    if item.get("ownItem"):
+        set_item_tag(req.data_dir, item["ownItem"], new)
+    if item["kind"] == "endpoint" or item.get("ownItem") or (item["kind"] == "cable" and not item["cable"]["linkId"]):  # the others are recorded where they are saved
         add_changes(req.data_dir, {item["key"]: [{"ts": now_text(), "field": "item_id", "from": item["id"], "to": new, "by": req.actor()}]})
 
 

@@ -12,15 +12,23 @@ What is built but still has to be tried on real devices is in [TO-TEST.md](TO-TE
   - LabelWriter 550: the same commands over USB, but the printer must then be connected to the Z9 server. It still takes only rolls made by DYMO.
   - LabelWriter 450: slightly different commands.
 - **Guest Wi-Fi vouchers on a label printer** *(2027, after the DYMO printers above)*: *exists*: one guest password for everybody, with a poster and a QR code ([manual](manual/guest-wifi.md)). *To do*: a voucher for each guest, with a time limit, made by a UniFi controller with a guest portal, and printed as a small label: network, code and how long it is valid. One click in Z9 makes and prints it, so the front desk needs no access to the controller. A real button next to the printer could come later. The idea is from a [Raspberry Pi with a button and a LabelWriter 450](https://community.ui.com/questions/RPI-Dashbutton-Turn-RaspberryPI-with-Dymo-LabelWriter-into-a-Vouchermachine/64f32ca7-2f1c-4362-a3cd-0b811ea142cb). Its code has no licence and is ten years old, so only the idea is of use.
-- **IT asset management (ITAM)** *(2027)*: *exists*: a page for each item in the CMDB ([manual](manual/cmdb.md)), serial number, price, purchase date and end of warranty for devices on the map, with a replacement forecast and a CSV export ([manual](manual/asset-register.md)), warranty dates of computers from their maker ([manual](manual/hardware-warranty.md)), and the list of installed programs on each endpoint. *To do*:
+- **IT asset management (ITAM)** *(2027)*: *exists*: a page for each item in the CMDB with its owner and lifecycle stage ([manual](manual/cmdb.md)), serial number, price, purchase date and end of warranty for devices on the map, with a replacement forecast and a CSV export ([manual](manual/asset-register.md)), warranty dates of computers from their maker ([manual](manual/hardware-warranty.md)), and the list of installed programs on each endpoint. *To do*:
   - Who has it: a person, or a customer and site, with the dates it was handed out and returned, and a history.
-  - Status from purchase to disposal: ordered, in stock, in use, in repair, retired, disposed of. Today a device deleted from the map takes its entry with it. A retired one has to stay, with the date and how it was disposed of.
+  - A heading of its own in the sidebar, below the CMDB.
+  - Status from purchase to disposal: the stage is set by hand today, without a date. A device deleted from the map takes its entry with it. A retired one has to stay, with the date and how it was disposed of.
   - Things without a network address, such as monitors, docks, phones and spare parts, and how many are in stock.
   - Software licenses: how many were bought, until when, what they cost and who has one, compared with the programs found on the endpoints. Z9 warns before a license ends and when more are in use than bought.
   - Depreciation: the value today, from the price, the purchase date and the years of use.
   - One set of dates: the asset register takes over the warranty that was looked up at the maker. Today it has to be entered there by hand.
 
+- **Everything links to everything** *(2027)*: *exists*: the page of an item in the CMDB shows its tickets, incidents, articles, owner, dependencies and history ([manual](manual/cmdb.md)). *To do*: the same links on every page that is about the item: the endpoint in RMM, the device on the map, the rack, and the article in the knowledge base, which should list the items that link to it.
+- **The CMDB on the standby server** *(2027)*: *exists*: the standby server gets the map, the endpoints and the tickets ([manual](manual/backups-and-standby-ha.md)). *To do*: also the racks, the cable book and what was added in the CMDB.
+
+### automation
+- **Blocks for the CMDB in flows** *(2027)*: *exists*: flows can open tickets, and the CMDB has an API ([manual](manual/cmdb.md#permissions)). *To do*: blocks that create and update items: owner, stage, specifications, configuration and dependencies. And one that looks an item up, so that later blocks can use its details, for example to open a ticket for its owner.
+
 ### rmm
+- **Tickets and articles on the page of an endpoint** *(2027)*: *exists*: the tickets of an endpoint are on its page in the CMDB. *To do*: show them, and the articles linked to it, on its page in RMM. Below them similar tickets and articles, by the alert, the model or the program, to help find a fix that is already known.
 - **System icons in the endpoint list** *(2027)*: *exists*: the page of an endpoint shows the logo of its system, and TrueNAS hosts have theirs in a badge in the list. *To do*: every row of the list gets an icon in front of the name: Windows, Linux, macOS, TrueNAS or network probe. All have the same width, so that the names stay in line.
 
 ## Deferred

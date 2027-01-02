@@ -49,6 +49,13 @@ def add_changes(data_dir: Path, found: dict[str, list[dict[str, Any]]]) -> None:
         _save_dev_hist(data_dir, store)
 
 
+def forget_changes(data_dir: Path, key: str) -> None:
+    with _hist_lock:
+        store = _load_dev_hist(data_dir)
+        if store.pop(key, None) is not None:
+            _save_dev_hist(data_dir, store)
+
+
 def read_changes(data_dir: Path, keys: list[str], node_id: str = "") -> list[dict[str, Any]]:
     """The changes under these keys, and those of every cable and rack that the device had to do with."""
     with _hist_lock:

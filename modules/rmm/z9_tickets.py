@@ -159,6 +159,7 @@ def create_ticket(data_dir: Path | str, body: dict[str, Any], actor: str = "admi
         "agent_id": str(body.get("agent_id") or "").strip()[:64],
         "hostname": str(body.get("hostname") or "").strip()[:120],
         "kb_article_id": str(body.get("kb_article_id") or "").strip()[:48],
+        "items": body.get("cmdb_items") or [],  # z9_ticket_cmdb
         "source": str(body.get("source") or "manual").strip()[:48],
         "external_id": str(body.get("external_id") or "").strip()[:96],
         "sla_due_at": sla_due,
@@ -443,6 +444,8 @@ def route_v57_tickets_list(req: Any) -> None:
     from z9_rmm_roles import in_scope
     from z9_ticket_ai import tools
     from z9_ticket_ai_own import own_tools
+    from z9_incident_links import incidents_by_ticket
+    res["incidents"] = incidents_by_ticket(req.data_dir)
     res.update(can_mail=mail_ready(account(req.settings())), ai={**tools(req.data_dir, req.settings()), "own": [{"id": x["id"], "name": x["name"]} for x in own_tools(req.settings())]}, checklist_templates=templates(req.data_dir))  # which buttons the page has
     _, scope = _ticket_scope(req)
     if scope is not None:
@@ -451,8 +454,11 @@ def route_v57_tickets_list(req: Any) -> None:
 
 
 def route_v57_tickets_create(req: Any) -> None:
-    body = _checked(req, {k: v for k, v in _with_site(req, req.body(allow_empty=False)).items() if k not in ("mail_ids", "kept_files")})
+    body = _checked(req, {k: v for k, v in _with_site(req, req.body(allow_empty=False)).items() if k not in ("mail_ids", "kept_files", "cmdb_items")})
     if _ticket_scope(req, (body.get("customer_id"), body.get("site")))[0]:
+        if body.get("items"):
+            from z9_ticket_cmdb import chosen_items
+            body["cmdb_items"] = chosen_items(req, body["items"], body.get("customer_id"))
         req.send_result(create_ticket(req.data_dir, body, actor=req.actor()))
 
 

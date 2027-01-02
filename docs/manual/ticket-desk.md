@@ -48,7 +48,16 @@ Below it is the field for a note or an answer. *Add note* keeps the text in Z9. 
 
 **Text that isn't sent yet** stays with its ticket while you look at another one. The list marks that ticket. Z9 asks before it throws the text away with *Discard text*, and your browser asks before it closes the page. The text is only in this browser tab, so it is gone after you reload the page.
 
-On the right are the facts: status, priority, person, customer, site, e-mail address, endpoint, and how the ticket came in. What you change there is saved at once. *Assign to me* takes the ticket. Below them are the [tags](#tags), the [checklist](#checklists), [linked tickets](#merge-split-and-link) and, with Local AI, the [AI tools](tickets-by-email.md#ai-help). The button with the name of the computer opens its page in RMM. If you choose another customer, the site is emptied.
+On the right are the facts: status, priority, person, customer, site, e-mail address, endpoint, and how the ticket came in. What you change there is saved at once. *Assign to me* takes the ticket. Below them are the [tags](#tags), the [checklist](#checklists), the [items of the CMDB](#items-of-the-cmdb), [linked tickets](#merge-split-and-link) and, with Local AI, the [AI tools](tickets-by-email.md#ai-help). The button with the name of the computer opens its page in RMM. If you choose another customer, the site is emptied.
+
+## Items of the CMDB
+
+Under *Configuration items* stands what the ticket is about: a device, a cable, an application, a service or anything else in the [CMDB](cmdb.md).
+
+- *Attach item* opens a list to search in. Items of another customer are not offered. Click an item on the ticket to open its page, or the cross to take it off. A ticket can have up to 30.
+- The page of the item shows the ticket, and has a button *New ticket* that starts one with the item in it.
+- If the ticket is merged into another one, its items go along.
+- *Incidents* below shows the [incidents](incident-log.md#devices-items-and-tickets) that the ticket is linked to.
 
 ## The link to a ticket
 
@@ -146,7 +155,8 @@ Press *New ticket*.
    - *We write an e-mail*: the ticket starts with an e-mail from you. Z9 sends the title and the description to the customer. If that fails, the ticket is kept and the text waits in its field for another try.
 2. Choose the **customer** and the **site**. You need them later for billing. If you choose the endpoint first, Z9 fills in its customer and site.
 3. Enter a title and a description, and choose the priority and who gets the ticket.
-4. Tick *Don't send notifications to the customer* if Z9 should send them nothing by itself. Which e-mails that are is set under [Tickets by email](tickets-by-email.md#turning-e-mails-into-tickets). You can change it later at the side of the ticket.
+4. Attach the [items of the CMDB](#items-of-the-cmdb) that it is about, if you know them.
+5. Tick *Don't send notifications to the customer* if Z9 should send them nothing by itself. Which e-mails that are is set under [Tickets by email](tickets-by-email.md#turning-e-mails-into-tickets). You can change it later at the side of the ticket.
 
 Beside the form are the open tickets of the customer. Look there first, so that nobody opens the same ticket twice.
 
@@ -185,6 +195,7 @@ Tickets are in `v57_enterprise.json` in the data folder. Z9 keeps the newest 500
 - `modules/rmm/z9_tickets.py`: Tickets and the two-way link to a helpdesk system (PSA)
 - `modules/rmm/z9_ticket_checklist.py`: Checklists of tickets and the templates they come from
 - `modules/rmm/z9_ticket_links.py`: What tickets have to do with each other: a duplicate goes into another ticket, one message starts a ticket of its own, and links between tickets
+- `modules/rmm/z9_ticket_cmdb.py`: The items of the CMDB that a ticket is about
 - `modules/rmm/z9_ticket_pending.py`: Tickets that wait until a date
 - `modules/rmm/z9_ticket_tags.py`: Tags of tickets: words of your own to find tickets that belong together
 - `modules/rmm/z9_ticket_people.py`: Who is told about a ticket: everybody about a new one, whoever a note names with @username, and whoever has one that comes back

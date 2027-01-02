@@ -17,7 +17,7 @@ The cards are under *Settings → Alerts, Backups & Reports*, the Map Bundle is 
 - **Local Map Snapshots**:
   - Automatically saves timestamped snapshots (`topology-v<N>-<timestamp>.json`) before topology changes, imports, setup wizard, or resets, and every 24 hours or 7 days with *Local Auto*. It keeps the newest ones, as many as you set (10 at first), and one a day for up to 14 earlier days. Restoring backs up the current map first.
 - **Encrypted Offsite Backup & Restore**:
-  - Bundles map, settings, racks, history, RMM endpoints (`rmm_agents.json`), tickets (`v57_enterprise.json`), PSA (`z9_psa_ext.json`), wiki (`runbook_wiki.json`), LAPS (`laps_escrow_v30.json`), and FileVault (`rmm_filevault_escrow.json`), and with a passphrase the [accounts](accounts.md#backups-and-the-standby-server), into one encrypted archive (`LNOCBK1`) synced to a local/SMB folder, WebDAV, or S3/MinIO.
+  - Bundles map, settings, racks, the cable book (`v45_cable_book.json`), what was added in the CMDB (`cmdb_items.json`, `device-history.json`), history, RMM endpoints (`rmm_agents.json`), tickets (`v57_enterprise.json`), PSA (`z9_psa_ext.json`), wiki (`runbook_wiki.json`), LAPS (`laps_escrow_v30.json`), and FileVault (`rmm_filevault_escrow.json`), and with a passphrase the [accounts](accounts.md#backups-and-the-standby-server), into one encrypted archive (`LNOCBK1`) synced to a local/SMB folder, WebDAV, or S3/MinIO.
   - Runs automatically every 24 hours when enabled, or every 7 days if *Local Auto* is set to 7 days (retries after 1 hour on failure and alerts).
   - Restore previews archive contents and lets you selectively restore the map, settings, and/or endpoints + tickets + wiki.
 - **Migration Bundle (JSON) & Map Bundle (ZIP)**:

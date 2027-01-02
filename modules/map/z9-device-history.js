@@ -31,13 +31,30 @@
       unmounted: t("cmdbOutOfRack", "Out of the rack"),
       change: t("cmdbChange", "Change record"),
       ticket: t("mobDevTktFor", "Ticket"),
+      incident: t("mobKindInc", "Incident"),
+      item_added: t("cmdbItemAdded", "Item created"),
+      need_added: t("cmdbNeedAdded", "Dependency added"),
+      need_removed: t("cmdbNeedRemoved", "Dependency removed"),
+      stage: t("cmdbStage", "Lifecycle stage"),
+      owner: t("cmdbOwner", "Owner"),
+      technical: t("cmdbTechnical", "Technical contact"),
+      team: t("cmdbTeam", "Team"),
+      notes: t("commonProbeNotes", "Notes"),
+      specs: t("cmdbSpecs", "Technical specifications"),
+      config: t("navConfig", "Configuration"),
     };
     return map[f] || f;
   }
 
   // What happened, in one line. name: the cable or the device in the rack that it was about.
+  // The lifecycle stages of an item in the CMDB.
+  const STAGES = () => ({
+    planned: t("changeLogPlanned", "Planned"), ordered: t("cmdbStOrdered", "Ordered"), stock: t("cmdbStStock", "In storage"), in_use: t("cmdbStInUse", "In use"),
+    repair: t("cmdbStRepair", "In repair"), retired: t("cmdbStRetired", "Retired"), disposed: t("cmdbStDisposed", "Disposed of"),
+  });
+
   function detail(e) {
-    const word = (v) => (e.field === "status" ? (v === "online" ? t("onlineWord", "Online") : v === "offline" ? t("offlineWord", "Offline") : v)
+    const word = (v) => (e.field === "stage" ? STAGES()[v] || v : e.field === "status" ? (v === "online" ? t("onlineWord", "Online") : v === "offline" ? t("offlineWord", "Offline") : v)
       : String(v || "").replace(" ⇄", ` (${t("rackDesRearOpt", "Rear")})`)); // what the server writes for the rear of a rack
     const change = e.from && e.to ? `${word(e.from)} → ${word(e.to)}` : trMsg(word(e.to || e.from));
     return [e.name, e.rack, change].filter(Boolean).join(" · ");
@@ -76,7 +93,7 @@
     }
   }
 
-  window.Z9DeviceHistory = { label: fieldLabel, detail };
+  window.Z9DeviceHistory = { STAGES, label: fieldLabel, detail };
 
   function drawAgain() {
     document.getElementById("v26-dev-history-box")?.remove();
